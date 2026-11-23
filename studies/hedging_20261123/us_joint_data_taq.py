@@ -39,8 +39,8 @@ def latest(date, mapping, root):
         count(*) records,count(distinct row(best_bid,best_ask,best_bidsizeshares,best_asksizeshares,
           qu_cond,nbbo_qu_cond,qu_source,natbbo_ind)) states
       FROM recent WHERE r=1 GROUP BY sym_root ORDER BY sym_root"""
-    # Larger joint books can exceed two minutes on unusually active 2022 trading days.
-    timeout=240 if tag.startswith("2022") else 120
+    # The April 2025 stress sample exceeds two minutes even for a one-minute slice.
+    timeout=600 if tag.startswith("2025") else (240 if tag.startswith("2022") else 120)
     return cached("nbbo_"+tag,sql,(roots,),root,timeout_seconds=timeout)
 
 

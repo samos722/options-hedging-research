@@ -326,8 +326,8 @@ def us_replay_result(group):
         fallback_windows=int(data.fallback.sum()),etf_tickets=data.etf_tickets.mean(),
         actual_initial_nominal_usd=data.nominal_usd.mean(),tail_mass=.05*len(data),
         infeasible_decision_share=data.infeasible.sum()/decisions if decisions else np.nan,
-        stress_down_iv_up_worst_bp=data.market_down_iv_up.max(),
-        stressed_relative_worst_bp=data.common_relative.max(),
+        stress_down_iv_up_worst_bp=data.market_down_iv_up.max() if "market_down_iv_up" in data else np.nan,
+        stressed_relative_worst_bp=data.common_relative.max() if "common_relative" in data else np.nan,
         worst_daily_loss_bp=data.daily_loss_bp.max(),
         cost_scope="观测报价，模拟佣金、线性滑点、日历日融资；只做多，主账无额外非线性冲击")
 
@@ -358,6 +358,11 @@ def additional_us_rows():
                          ("us_paired_style_synchronized_windows.csv.gz","共同单日风险历史")]:
         add(pd.read_csv(HERE/source),"2022分组、15:45、反向订单配对、"+label,source,
             ["adv_band","cap_band"],valuation="existing_mark")
+    source="us_two_session_windows.csv.gz"
+    for history,g in pd.read_csv(HERE/source).groupby("history_rule"):
+        data=g[g.method.isin(["forced_even","two_cost"])].copy()
+        data["decisions"]=data.discretionary_decisions
+        add(data,"2022分组、两日下单和回补费用、"+history,source,["adv_band","cap_band"],valuation="existing_mark")
     periods=[("2016–2021","昨收",[f"us_long_{y}_prior_windows.csv.gz" for y in range(2016,2022)]),
              ("2025","昨收",["us_long_2025_prior_windows.csv.gz"])]
     if (HERE/"us_long_2025_preclose_windows.csv.gz").is_file():
@@ -371,11 +376,25 @@ def additional_us_rows():
     return rows
 
 
+def china_two_session_rows():
+    source="china_two_session_2025_windows.csv"
+    w=pd.read_csv(HERE/source)
+    rows=[]
+    for rule,g in w.groupby("method"):
+        rows.append(paired_row(g,0.)|dict(market="中国股票与模型期权",size_rule="fixed_total",source=source,
+            family="2025深市两日补单、14:30最近成交",adv_band="low",cap_band="small",names=100,method=rule,
+            eligible_calendar_windows=24,coverage_fraction=len(g)/24,tail_mass=.05*len(g),
+            stamp_tax_saved_bp=g.stamp_tax_saved_bp.mean(),infeasible_decision_share=g.infeasible.sum()/g.decision_count.sum(),
+            cost_scope="1.5亿元固定名义，整手最低佣金、价差、冲击、卖出印花税及实际日历融资"))
+    return rows
+
+
 def main():
     legacy = china_rows() + us_rows()
     assert len(legacy) == 172
     table = pd.DataFrame(legacy + us_portfolio_rows() + china_transfer_rows() + additional_us_rows()
-                         + china_full_universe_rows() + china_verified_action_rows() + china_intraday_rows())
+                         + china_full_universe_rows() + china_verified_action_rows() + china_intraday_rows()
+                         + china_two_session_rows())
     first = ["market", "family", "names", "size_rule", "adv_band", "cap_band", "sector", "industry_book",
              "method", "windows", "allowance_bp", "policy", "assessment", "net_gain_bp", "cost_saved_bp",
              "gross_holding_gain_bp", "daily_es95_bp", "alt_es95_bp", "es_change_bp"]

@@ -20,7 +20,7 @@ class MissingObservations(Exception):
     pass
 
 
-def intraday_window(entry,cov,path,source,last_trade=False):
+def intraday_window(entry,cov,path,source,last_trade=False,evaluator=None):
     assets=path.members+FUNDS
     raw=source["panels"][6].loc[:,assets]
     prior=raw.index[raw.index<=path.dates[0]][-120:]
@@ -33,7 +33,7 @@ def intraday_window(entry,cov,path,source,last_trade=False):
         return pd.DataFrame({code:frame[field].reindex(stamps).to_numpy() for code,frame in marks.items()},
                             index=calendar)
     pre,vol,close=matrix("close",14,30),matrix("volume",14,30),matrix("close",15,0)
-    tick=np.r_[np.full(100,.01),[.001,.001]]
+    tick=np.r_[np.full(len(path.members),.01),[.001,.001]]
     checked=(close-raw.loc[calendar]).abs().lt(tick/2)
     unresolved=int((~checked.loc[path.dates]).sum().sum())
     if unresolved:
@@ -83,6 +83,11 @@ def intraday_window(entry,cov,path,source,last_trade=False):
             sell_tax=np.r_[np.full(stock_count,rate[k]),0.,0.],execution=execution,decision=k,
             first_rate=RATE*path.calendar_days[k-1],second_rate=RATE*path.calendar_days[k],
             known_cash_per_unit=path.cash_dividends[k]))
+    if evaluator is not None:
+        next_signal=(pre/close).loc[prior[1:]].to_numpy()[good]
+        priced=checked.loc[prior[1:]].all(axis=1).to_numpy()[good]
+        next_signal[~priced]=np.nan
+        return evaluator(entry,cov,path,scenes,next_signal,execution,rate)
     audits={}
     rows=replay(cov,path,capital,["paired_orders"],scenes=scenes,audits=audits,sell_tax=rate,execution=execution)
     for k,(_,filled) in enumerate(audits["paired_orders"],start=1):

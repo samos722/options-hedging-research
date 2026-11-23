@@ -59,7 +59,7 @@ class Scenarios:
     decision: int = 0
     known_cash_per_unit: np.ndarray | None = None
 
-    def score(self,orders,held,cash,capital):
+    def wealth_and_cost(self,orders,held,cash,capital):
         """All candidate orders have fixed units submitted before observing the first shock."""
         magnitude = abs(orders)
         cost = magnitude@self.trade_spread.T+(magnitude**1.5)@self.impact_unit.T*np.sqrt(capital)
@@ -75,7 +75,11 @@ class Scenarios:
         cash_gain = orders@(self.second_prices-self.first_prices).T
         before = cash_at_first+self.second_prices@held-self.option_value
         wealth = before[None,:]+cash_gain-cost-interest
-        return top_mean(-wealth),wealth.mean(1),-(cost+interest).mean(1)
+        return wealth,cost+interest
+
+    def score(self,orders,held,cash,capital):
+        wealth,cost=self.wealth_and_cost(orders,held,cash,capital)
+        return top_mean(-wealth),wealth.mean(1),-cost.mean(1)
 
 
 def scenarios(path):

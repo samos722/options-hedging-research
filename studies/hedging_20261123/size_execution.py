@@ -123,7 +123,7 @@ class MarketPath:
         return marks.mean(axis=-1) if self.weights is None else marks@self.weights
 
     def delta(self, spot, age):
-        n = len(spot)
+        n = spot.shape[-1]
         scale = self.sigma[:n]*np.sqrt(self.expiry_days-age)
         deltas = ndtr(np.log(spot/self.strike)/scale+.5*scale)
         return deltas/n if self.weights is None else deltas*self.weights
