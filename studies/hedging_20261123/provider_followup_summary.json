@@ -1,0 +1,7 @@
+{
+  "cases": 27,
+  "provider_positive_volume": 27,
+  "finite_price_bound_cases": 26,
+  "archive_matches": 6,
+  "reconstruction_matches": 20
+}

@@ -4,6 +4,9 @@
 
 ## 先看哪些结果
 
+- **理论与历史检验**：[成本最小化与风险预算](paired_results.md)列出同一十日评价期的历史节费、风险和净收益；[公式推导](paired_theory.md)给出 ETF 比例的解析解与失效条件。
+- **新增数据核验**：[WRDS／Yahoo 对账](data_quality.md)覆盖原 711 只名册，区分行情准确性、复权现金流、缺失文件和执行标志；旧回测并未因此整体获得认证。
+- **新增研究方向**：[文献、机制实验与创新假设](research_direction.md)包括 36 个 gamma 分散化情景、32 个因子对冲可行性问题，以及[融资日数敏感性](funding_calendar.md)。
 - [研究报告](hedging_report.pdf)汇总历史重建、逐类判断、按成本与净收益排名及同收盘／下一收盘的差异。[分类决策表](research_decisions.csv)和[逐段指标](decision_metrics.csv)提供机读版本。
 - [双目标选择](dual_objectives.md)列出周年日同收盘下各类别实际比较的规则数、过线候选、两个训练段得分及原期限敏感性。[后移报单](lagged_execution.md)解释随机 50 只如何出现结论翻转。
 - [事前 β 分组](systematic_allocation.md)及其[前一收盘定单复验](lagged_small.md)比较相同名单和调仓名额下，系统分配与固定随机分配是否产生不同尾部。

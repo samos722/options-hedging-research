@@ -42,7 +42,11 @@ def quote(code, raw=False):
     if late is None:
         assert raw, code
         return early, "early_only"
-    return pd.concat([early.loc[early.index < "2016-01-04"], late.loc["2016-01-04":]]), "spliced"
+    pieces = [early.loc[early.index < "2016-01-04"], late.loc["2016-01-04":]]
+    # IPOs after the splice can have an empty early slice; omit it explicitly
+    # so pandas dtype inference does not depend on deprecated empty-concat rules.
+    nonempty = [piece for piece in pieces if len(piece)]
+    return (pd.concat(nonempty) if nonempty else late.iloc[:0]), "spliced"
 
 
 def date_int(index):

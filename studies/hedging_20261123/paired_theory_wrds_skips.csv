@@ -1,0 +1,11 @@
+date,reason
+2021-02-03,missing_future_50_5
+2021-02-03,missing_future_50_10
+2021-02-03,missing_future_100_5
+2021-02-03,missing_future_100_10
+2021-03-10,missing_etf_history
+2021-04-08,missing_etf_history
+2021-05-11,missing_etf_history
+2021-06-08,missing_etf_history
+2021-07-07,missing_etf_history
+2021-08-04,missing_etf_history

@@ -1,0 +1,12 @@
+{
+  "tail_comparisons": 576,
+  "max_tail_difference_bp": 5.684341886080802e-14,
+  "intraday_complete_day_rows": 1,
+  "intraday_same_1430_information_without_1500_rows": 0,
+  "missing_historical_sources": [
+    "src/config.py",
+    "src/final_etf236.py",
+    "src/etf_daily.py"
+  ],
+  "interpretation": "Original whole-day _read cannot directly serve a causal 14:30 availability mask; this does not establish bias in every historical close-based test."
+}
