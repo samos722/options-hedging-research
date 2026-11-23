@@ -141,6 +141,31 @@ def funded_cash():
             )
 
 
+def stratified_tail():
+    from style_calendar_bounds import simultaneous
+
+    # Within-year dates can move; years with different constant outcomes must keep their weight.
+    dates = pd.DataFrame({"signal": range(20), "year": [2019] * 13 + [2021] * 7})
+    rows = pd.concat(
+        [
+            dates.assign(
+                names=n,
+                method="center",
+                daily_loss_bp=np.where(dates.year == 2019, 12.0, 4.0),
+                net_gain_bp=np.where(dates.year == 2019, 1.0, -2.0) * n / 50,
+            )
+            for n in (50, 100)
+        ]
+    )
+    rows["alt_loss_bp"] = rows.daily_loss_bp - rows.net_gain_bp
+    ci = simultaneous(
+        rows, dates, 3, group_columns=["names", "method"], strata_column="year"
+    )
+    np.testing.assert_allclose(ci.net_joint_lo, ci.net_gain_bp, atol=1e-12)
+    np.testing.assert_allclose(ci.es_joint_hi, ci.es_change_bp, atol=1e-12)
+    np.testing.assert_allclose(ci.net_gain_bp, [-0.05, -0.1], atol=1e-12)
+
+
 def licensed():
     from copy import deepcopy
     from us_joint_hedge import full_order
@@ -210,6 +235,7 @@ if __name__ == "__main__":
 
     integer_menu()
     funded_cash()
+    stratified_tail()
     if "--licensed" in sys.argv:
         licensed()
     print(

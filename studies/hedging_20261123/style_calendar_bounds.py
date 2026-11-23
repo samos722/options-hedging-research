@@ -18,12 +18,26 @@ def ragged_es(loss):
     return (np.where(weights>0,ranked,0)*weights).sum(axis=1)/mass
 
 
-def simultaneous(w,c,block,group_columns=GROUP,require_joint_coverage=False):
+def simultaneous(w,c,block,group_columns=GROUP,require_joint_coverage=False,*,strata_column=None):
     dates=np.array(sorted(c.signal.unique()))
     n=len(dates)
     rng=np.random.default_rng(23112026+block)
-    starts=rng.integers(n,size=(10000,int(np.ceil(n/block))))
-    ix=((starts[:,:,None]+np.arange(block))%n).reshape(len(starts),-1)[:,:n]
+    if strata_column is None:
+        starts=rng.integers(n,size=(10000,int(np.ceil(n/block))))
+        ix=((starts[:,:,None]+np.arange(block))%n).reshape(len(starts),-1)[:,:n]
+    else:
+        calendar = c[["signal", strata_column]].drop_duplicates().set_index("signal").reindex(dates)
+        if calendar[strata_column].isna().any():
+            raise ValueError("every scheduled date must belong to one stratum")
+        indices = []
+        for _, stratum in calendar.groupby(strata_column, sort=True):
+            positions = np.flatnonzero(np.isin(dates, stratum.index))
+            count = len(positions)
+            starts = rng.integers(count, size=(10000, int(np.ceil(count/block))))
+            local = ((starts[:, :, None] + np.arange(block)) % count).reshape(len(starts), -1)[:, :count]
+            indices.append(positions[local])
+        ix = np.concatenate(indices, axis=1)
+        assert ix.shape == (10000, n)
     requested=len(ix)
     if require_joint_coverage:
         keep=np.ones(len(ix),dtype=bool)
