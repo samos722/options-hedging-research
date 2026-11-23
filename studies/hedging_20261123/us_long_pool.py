@@ -15,7 +15,7 @@ from us_option_pilot import cached
 from us_style_pool import ELIGIBLE
 
 CACHE=OUT/"us_long_tail"
-YEARS=(2014,2015,2016,2017,2018,2019,2020,2021,2023,2025)
+YEARS=(2013,2014,2015,2016,2017,2018,2019,2020,2021,2023,2025)
 
 
 @lru_cache

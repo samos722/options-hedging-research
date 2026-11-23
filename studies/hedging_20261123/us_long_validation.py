@@ -21,7 +21,7 @@ from us_long_pool import CACHE,YEARS,calendar,dates_for,draws,opening,source_lim
 from us_option_pilot import cached
 
 EARLY_2025={"2025-07-03","2025-11-28","2025-12-24"}
-EARLY_BY_YEAR={2014:{"2014-07-03","2014-11-28","2014-12-24"},2015:{"2015-11-27","2015-12-24"},2019:{"2019-07-03","2019-11-29","2019-12-24"},
+EARLY_BY_YEAR={2013:{"2013-07-03","2013-11-29","2013-12-24"},2014:{"2014-07-03","2014-11-28","2014-12-24"},2015:{"2015-11-27","2015-12-24"},2019:{"2019-07-03","2019-11-29","2019-12-24"},
                2020:{"2020-11-27","2020-12-24"},2021:{"2021-11-26"},
                2023:{"2023-07-03","2023-11-24"},2025:EARLY_2025}
 METHODS={"daily":0,"joint":0,"stocks":0,"joint_plus5":5,"joint_plus10":10,"joint_plus25":25}
@@ -31,7 +31,7 @@ METHODS={"daily":0,"joint":0,"stocks":0,"joint_plus5":5,"joint_plus10":10,"joint
 def raw(start):
     p,_=opening(start)
     d=draws(start,p)
-    if int(start[:4]) in (2014,2015):
+    if int(start[:4]) in (2013,2014,2015):
         # The three-year validation registers only a 50-name source panel per registered early year.
         d[100]=None
     ids=d[100] if d[100] is not None else d[50]

@@ -13,7 +13,8 @@ import psycopg2
 
 from split_policy import HERE
 from us_legacy_sip import collect, audit_tape
-from us_legacy_source_close import gather as gather_closes, apply as apply_closes
+from us_legacy_source_splits import SPLITS, adjust_forward
+from us_legacy_source_close import gather as gather_closes, apply as apply_closes, crossed
 from us_long_pool import CACHE, dates_for, opening, starts, source_limits
 from us_long_validation import EARLY_BY_YEAR, raw, load, sized
 from us_joint_data_taq import read_snapshot
@@ -27,6 +28,7 @@ from us_option_pilot import source_connection
 from us_tail_fee_source_2019 import strict_status, verify_clock, verify_initial_oi
 
 _DATES = {
+    2013: "01-02 01-16 01-31 02-14 03-01 03-15 04-01 04-15 04-29 05-13 05-28 06-11 06-25 07-10 07-24 08-07 08-21 09-05 09-19 10-03 10-17 10-31 11-14 11-29 12-13",
     2015: "01-02 01-16 02-02 02-17 03-03 03-17 03-31 04-15 04-29 05-13 05-28 06-11 06-25 07-10 07-24 08-07 08-21 09-04 09-21 10-05 10-19 11-02 11-16 12-01 12-15",
     2014: "01-02 01-16 01-31 02-14 03-03 03-17 03-31 04-14 04-29 05-13 05-28 06-11 06-25 07-10 07-24 08-07 08-21 09-05 09-19 10-03 10-17 10-31 11-14 12-01 12-15",
 }
@@ -34,10 +36,17 @@ REGISTRY = {year: tuple(f"{year}-{md}" for md in dates.split()) for year, dates 
 
 
 SPECIAL = {
+    "2013-12-13": (("PCAR", 100173861, 55.0, 0.90, 0.0, "2013-12-13", "2013-12-18", "2014-01-07", 33733),),
+    "2014-08-21": (("HFC", 104939662, 49.50, 0.50, 0.0, "2014-08-12", "2014-08-25", "2014-09-15", 35095),),
+    "2014-11-14": (("HFC", 103628570, 43.0, 0.50, 0.0, "2014-11-17", "2014-11-25", "2014-12-17", 35629),),
     "2014-01-31": (("MWV", 101345737, 35.0, 1.0, 0.25, "2014-02-03", "2014-02-04", "2014-03-03", 34049),),
     "2014-03-03": (("HOT", 102814859, 80.0, 0.65, 0.35, "2014-02-25", "2014-03-07", "2014-03-28", 34207),),
 }
 NOTES = {
+    "2013-05-13": "CL standard two-for-one stock and contract split from 2013-05-16, OCC 32447",
+    "2013-10-17": "KMR fractional 0.017610-share distribution, ex Oct 29 and payable Nov 14",
+    "2013-10-31": "NYX delisting Nov 13 in the stock and cash acquisition by IntercontinentalExchange",
+    "2014-09-05": "CLR two-for-one contract and inventory split from 2014-09-11, OCC 35172",
     "2015-04-15": "GOOG fractional stock distribution and cash in lieu from 2015-04-27, OCC 36629",
     "2015-05-28": "PPL/TLN multiple-stock deliverable from 2015-06-02, OCC 36769",
     "2015-06-25": "MAS/BLD multiple-stock deliverable from 2015-07-01, OCC 36919",
@@ -47,9 +56,9 @@ NOTES = {
 
 
 def supplement(start, z, b, base):
-    if start in NOTES and z.issue_counts["contract_or_row"]:
+    if start in NOTES and z.market_status != "complete":
         z.source_event_note = NOTES[start]
-    memos = []
+    memos = [str(adjust_forward(z, b, base, raw))] if start in SPLITS else []
     for terms in SPECIAL.get(start, ()):
         memo = adjust_special(z, b, terms, base=base)
         if memo is not None:
@@ -62,7 +71,7 @@ def collect_extras(year):
     base = CACHE / str(year)
     with source_connection():
         gather_closes(days, base, EARLY_BY_YEAR[year], load, raw)
-        for start in sorted(set(days) & set(SPECIAL)):
+        for start in sorted(set(days) & (set(SPECIAL) | set(SPLITS))):
             z, b = load(start, 50, "preclose")
             supplement(start, z, b, base)
 
@@ -204,6 +213,9 @@ def load_book(start, n=50, supplemental=True):
         meta.update(checks)
         if checks:
             meta["source_stage"] = "pending_close_audit" if checks.get("pending_closes") else "supplemental"
+    if hasattr(z, "forward_split"):
+        meta["split_ratio"] = z.forward_split.ratio
+        meta["split_effective"] = z.forward_split.effective
     z.block_unknown_capacity = not z.history_complete
     status = strict_status(z)
     if formed != "formed":
@@ -257,6 +269,30 @@ def audit(year, only_ready=False, write=True):
             verify_history_and_draw(start, z, b, market, pool)
             if hasattr(z, "special_cash_proofs"):
                 verify_adjusted_panel(z)
+                snap["cash_terms_sha256"] = source_fingerprint(
+                    base / "contract_evidence",
+                    sorted("occ_series_" + str(row["optionid"]) for row in z.special_cash_proofs.values()),
+                )
+            if meta.get("close_checks"):
+                # The raw stock panel retains the CIZ crossed cells even after verified-close replacement.
+                original, _ = load(start, 50, "prior")
+                close_days = sorted({str(when.date()) for when, _ in crossed(original)})
+                receipts = [
+                    [day, json.loads((base / "legacy_close" / day / "checked.json").read_text())]
+                    for day in close_days
+                ]
+                snap["close_evidence_sha256"] = sha256(
+                    json.dumps(receipts, sort_keys=True).encode()
+                ).hexdigest()
+            if hasattr(z, "forward_split"):
+                i = int(b.index[b.optionid.eq(z.forward_split.optionid)][0])
+                snap["split_evidence_sha256"] = source_fingerprint(
+                    base / "contract_evidence",
+                    [
+                        f"split_series_{z.forward_split.optionid}",
+                        f"split_distribution_{i}",
+                    ],
+                )
             assert audit_tape(start, dates, b, funds.permno.to_list(), early, base) == proof
             tape = read_snapshot(start, base)
             good = tape.mid.notna()
@@ -301,7 +337,10 @@ if __name__ == "__main__":
     args = parser.parse_args()
     year = args.year
     base = CACHE / str(year)
-    early = EARLY_BY_YEAR[year]
+    if args.fetch or args.fetch_closes:
+        with source_connection():
+            source_limits(year)
+            planned_starts(year)
     if args.start and args.start not in REGISTRY[year]:
         raise ValueError(args.start)
     if args.fetch:
