@@ -4,6 +4,9 @@
 
 ## 先看哪些结果
 
+- [八类组合按年锁定的决策表](../../deliverables/portfolio_decisions.md)列出 2025 年真正转移成功和失败的候选、ETF 贡献、行情覆盖及联合区间。
+- [美国 2025 年 15:45 真实上市期权](us_long_preclose_results.md)与[深市同一批 24 个日期的两种时钟](china_split_preclose.md)按各自市场的每日逐股基准比较，分列成本、持仓与绝对尾部。
+
 - [两日实际补单成本与持仓偏离](two_session_results.md)与[美国上市合约同规则核验](us_two_session_results.md)比较简单隔日回补和显式两日优化，并将实际反向需求和日后成交限制分开核算。
 - [共同期权估值修订的精确 ES 差界](common_mark_results.md)检验国内模型 IV 和美国实际报价范围能否使既有对冲路径的尾部排名反转。
 

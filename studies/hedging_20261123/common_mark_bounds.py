@@ -120,6 +120,18 @@ def analyze():
     g=pd.concat([fixed,extra]).sort_values("signal")
     assert len(g)==140 and g.signal.is_unique
     study("CN_prior_paired",g.daily_loss_bp,g.alt_loss_bp,[])
+    adds=HERE/"china_split_universe_additions.csv"
+    if adds.exists():
+        new=pd.read_csv(adds)
+        ordinary=pd.concat([g,new[new.source.eq("ordinary_exact")]])
+        assert len(ordinary)==169 and ordinary.signal.is_unique
+        study("CN_prior_ordinary169",ordinary.daily_loss_bp,ordinary.alt_loss_bp,[])
+        reorg=new[new.source.eq("reorganization_no_otc_discretion")]
+        incomplete=new[~new.source.isin(["ordinary_exact","reorganization_no_otc_discretion"])]
+        for scenario in incomplete.itertuples():
+            full=pd.concat([ordinary,reorg,incomplete.loc[[scenario.Index]]])
+            assert len(full)==171 and full.signal.is_unique
+            study(f"CN_prior_171_{scenario.daily_round}_{scenario.paired_round}",full.daily_loss_bp,full.alt_loss_bp,[])
     china=pd.read_csv(HERE/"china_two_session_2025_windows.csv")
     cn=china_bounds(china.signal.unique())
     bands.extend(cn.assign(market="CN_model").to_dict("records"))

@@ -97,12 +97,13 @@ def scenarios(path):
 
 
 class Selector:
-    def __init__(self,cov,capital,scenes,ref_states,method):
+    def __init__(self,cov,capital,scenes,ref_states,method,allow_funds=True):
         n = len(cov)-len(FUNDS)
         self.stock_cov = np.ascontiguousarray(cov[:n,:n])
         self.cross, self.fund_cov = cov[:n,n:],cov[n:,n:]
         self.sigma = np.sqrt(self.stock_cov.diagonal())
         self.capital,self.scenes,self.reference,self.method = capital,scenes,ref_states,method
+        self.allow_funds=allow_funds
         self.log = []
 
     def __call__(self,k,T,spot,held,delta,capacity,adv,cash):
@@ -145,7 +146,7 @@ class Selector:
         orders,labels = [],[]
         for label,stock in zip(["hold","half","full","largest","marginal"],stock_choices):
             fund_orders = [("keep",np.zeros(2))]
-            if self.method!="mean_stock":
+            if self.method!="mean_stock" and self.allow_funds:
                 cover = etf_cover(x-stock*spot[:n],self.cross,self.fund_cov,lo,hi)
                 fund_orders += [("close",close_etf),("cover",cover/spot[n:]-etf_held)]
             for overlay,etf in fund_orders:
@@ -158,7 +159,8 @@ class Selector:
             orders=scene.execution.round_order(orders,held,capacity)
         es,mean,carry = scene.score(orders,held,cash,self.capital)
         excess = es-budget
-        if self.method=="local_guard_etf":
+        stress_log = {}
+        if self.method in ("local_guard_etf", "whole_guard_etf"):
             baseline=np.r_[full,close_etf]
             if scene.execution is not None:
                 baseline=scene.execution.round_order(baseline,held,capacity)
@@ -172,7 +174,17 @@ class Selector:
                 if scene.execution is not None:
                     cost+=scene.execution.extra(np.atleast_2d(order),spot[None,:],k)[:,0].reshape(np.shape(cost))
                 return cost
-            adverse=fee(orders)-fee(baseline)+.10*abs((orders-baseline)@spot)
+            if self.method == "whole_guard_etf":
+                difference = held - ref_position
+                accrued_cash = cash - ref_cash - scene.first_rate * (max(-cash,0.) - max(-ref_cash,0.))
+                if scene.known_cash_per_unit is not None:
+                    accrued_cash += difference @ scene.known_cash_per_unit
+                wealth_gap = accrued_cash + difference @ spot
+                exposure = (difference + orders - ref_order) @ spot
+                adverse = fee(orders) - fee(ref_order) - wealth_gap + .10 * abs(exposure)
+                stress_log["whole_stress_shortfall_bp"] = adverse * BP
+            else:
+                adverse=fee(orders)-fee(baseline)+.10*abs((orders-baseline)@spot)
             excess=np.maximum(excess,adverse)
         eligible = excess<=1e-12
         turnover = abs(orders)@spot
@@ -184,8 +196,10 @@ class Selector:
         else:
             tied = excess<=excess.min()+1e-14
         pick = np.argmin(np.where(tied,turnover,np.inf))
+        selected_stress = {name: float(values[pick]) for name, values in stress_log.items()}
         self.log.append(dict(infeasible=not eligible.any(),excess=(es[pick]-budget)*BP,
-            stock=labels[pick][0],overlay=labels[pick][1],etf_order=abs(orders[pick,n:]).max()>1e-14))
+            stock=labels[pick][0],overlay=labels[pick][1],etf_order=abs(orders[pick,n:]).max()>1e-14,
+            **selected_stress))
         return orders[pick].copy()
 
 

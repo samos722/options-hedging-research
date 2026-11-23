@@ -389,12 +389,91 @@ def china_two_session_rows():
     return rows
 
 
+def china_split_rows():
+    file="china_split_universe_summary.csv"
+    table=pd.read_csv(HERE/file).query("sample not in ['prior140']")
+    rows=[]
+    for r in table.itertuples():
+        formed={-1:171,0:86,10:85}[r.phase]
+        rows.append(dict(market="中国股票与模型期权",size_rule="fixed_total",source=file,names=100,
+            family=f"深市送转条款、前收盘、{r.sample}、相位{r.phase}",adv_band="low",cap_band="small",
+            method="paired_orders",allowance_bp=0,policy="保留逐股每日对冲",
+            assessment="模型条款敏感性，尾部区间允许恶化",windows=r.windows,
+            eligible_calendar_windows=formed,coverage_fraction=r.windows/formed,tail_mass=r.tail_mass,
+            net_gain_bp=r.net_gain_bp,cost_saved_bp=r.cost_saved_bp,gross_holding_gain_bp=r.holding_gain_bp,
+            daily_es95_bp=r.daily_es95_bp,alt_es95_bp=r.paired_es95_bp,es_change_bp=r.es_change_bp,
+            net_lo=r.gain_lo,net_hi=r.gain_hi,es_lo=r.es_lo,es_hi=r.es_hi,daily_tickets=r.daily_tickets,
+            alt_tickets=r.paired_tickets,worst_alt_loss_bp=r.paired_worst_bp,
+            cost_scope="模型合约送转保持经济权益，整手、最低佣金、半价差、冲击、税和融资"))
+    file="china_split_preclose_summary.csv"
+    for r in pd.read_csv(HERE/file).query("sample!='original18'").itertuples():
+        eligible = 24 if r.phase == -1 else 12
+        rows.append(dict(market="中国股票与模型期权",size_rule="fixed_total",source=file,names=100,
+            family=f"深市送转条款、2025年14:30、{r.sample}、相位{r.phase}",adv_band="low",cap_band="small",
+            method="paired_orders",allowance_bp=0,policy="保留逐股每日对冲",
+            assessment="按当地整手和公司行动回放，按同钟每日基准验收",windows=r.windows,
+            eligible_calendar_windows=eligible,coverage_fraction=r.windows/eligible,tail_mass=r.windows*.05,
+            net_gain_bp=r.net_gain_bp,cost_saved_bp=r.cost_saved_bp,gross_holding_gain_bp=r.holding_gain_bp,
+            daily_es95_bp=r.daily_es95_bp,alt_es95_bp=r.paired_es95_bp,es_change_bp=r.es_change_bp,
+            net_lo=r.gain_lo,net_hi=r.gain_hi,es_lo=r.es_lo,es_hi=r.es_hi,daily_tickets=r.daily_tickets,
+            alt_tickets=r.paired_tickets,cost_scope="模型合约送转保持经济权益，整手、最低佣金、半价差、冲击、税和融资"))
+    return rows
+
+
+def china_style_clock_rows():
+    results=[]
+    years=(2024,2025)
+    sources=[f"china_intraday_styles_{year}_windows.csv.gz" for year in years]
+    if not all((HERE/f).exists() for f in sources+["style_calendar_bounds.csv"]):
+        return results
+    frames=[pd.read_csv(HERE/f) for f in sources]
+    limits=pd.read_csv(HERE/"style_calendar_bounds.csv").query("block==6").set_index(
+        ["names","adv_band","cap_band","method"])
+    for label,files,w in [("2024",sources[0],frames[0]),("2025",sources[1],frames[1]),
+                          ("2024–2025",",".join(sources),pd.concat(frames))]:
+        summary_file=(f"china_intraday_styles_{label}_summary.csv" if label!="2024–2025"
+                      else "china_intraday_styles_pooled_summary.csv")
+        summary=pd.read_csv(HERE/summary_file).set_index(["names","adv_band","cap_band","method"])
+        for key,g in w.groupby(["names","adv_band","cap_band","method"]):
+            n,adv,cap,method=key
+            s=summary.loc[key]
+            result=paired_row(g,0.)|dict(market="中国股票与模型期权",size_rule="fixed_total",source=files,
+                family=f"深市全名册分组、14:30最近成交、{label}",adv_band=adv,cap_band=cap,names=n,
+                method=method,eligible_calendar_windows=s.formed,coverage_fraction=len(g)/s.formed,
+                tail_mass=s.tail_mass,stamp_tax_saved_bp=g.stamp_tax_saved_bp.mean(),
+                infeasible_decision_share=g.infeasible.sum()/g.decision_count.sum(),
+                cost_scope="整手、最低佣金、模拟半价差与非线性冲击、卖出印花税、实际日历负现金融资")
+            if label=="2024–2025":
+                z=limits.loc[key]
+                result.update(net_joint_lo=z.net_joint_lo,es_joint_hi=z.es_joint_hi,
+                              joint_reference="style_calendar_bounds.csv; 6-window blocks, 32 comparisons")
+            results.append(result)
+    file="china_full_stress_summary.csv"
+    expanded=pd.read_csv(HERE/"china_full_stress_bounds.csv").query(
+        "block==6 and method=='whole_guard_etf'").set_index("names")
+    for r in pd.read_csv(HERE/file).query("method=='whole_guard_etf'").itertuples():
+        eligible=48 if r.period=="pooled" else 24
+        data=dict(market="中国股票与模型期权",size_rule="fixed_total",source=file,names=r.names,
+            family=f"深市盘中全账共同压力、{r.period}",adv_band="high",cap_band="large",method=r.method,
+            allowance_bp=0,policy="保留逐股每日对冲",assessment="全账压力条件的同型组合迁移，研究候选",
+            windows=r.windows,eligible_calendar_windows=eligible,coverage_fraction=r.windows/eligible,
+            tail_mass=.05*r.windows,net_gain_bp=r.net_gain_bp,cost_saved_bp=r.cost_saved_bp,
+            gross_holding_gain_bp=r.gross_holding_gain_bp,daily_es95_bp=r.daily_es95_bp,alt_es95_bp=r.alt_es95_bp,
+            es_change_bp=r.es_change_bp,daily_tickets=r.daily_tickets,alt_tickets=r.alt_tickets,
+            infeasible_decision_share=r.infeasible/r.decisions,cost_scope="整手、最低佣金、价差、冲击、卖出印花税和融资")
+        if eligible==48:
+            data.update(net_joint_lo=expanded.loc[r.names,"net_joint_lo"],es_joint_hi=expanded.loc[r.names,"es_joint_hi"],
+                        joint_reference="china_full_stress_bounds.csv; 6-window blocks, 34 comparisons")
+        results.append(data)
+    return results
+
+
 def main():
     legacy = china_rows() + us_rows()
     assert len(legacy) == 172
     table = pd.DataFrame(legacy + us_portfolio_rows() + china_transfer_rows() + additional_us_rows()
                          + china_full_universe_rows() + china_verified_action_rows() + china_intraday_rows()
-                         + china_two_session_rows())
+                         + china_two_session_rows() + china_style_clock_rows() + china_split_rows())
     first = ["market", "family", "names", "size_rule", "adv_band", "cap_band", "sector", "industry_book",
              "method", "windows", "allowance_bp", "policy", "assessment", "net_gain_bp", "cost_saved_bp",
              "gross_holding_gain_bp", "daily_es95_bp", "alt_es95_bp", "es_change_bp"]
