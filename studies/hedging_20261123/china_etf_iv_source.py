@@ -13,7 +13,7 @@ from scipy.optimize import brentq
 from scipy.special import ndtr
 
 from china_independent_source import fund_rows
-from china_szse_option_source import SINA, ROOT, official, payload, risk_sheet
+from china_szse_option_source import SINA, ROOT, implied, official, payload, risk_sheet
 from delta_bands import DATA
 from provider_audit import OUT
 
@@ -123,7 +123,9 @@ def plan_date(d):
         both = at.groupby("strike").cp.agg(
             lambda g: set(g) == {"C", "P"} and len(g) == 2
         )
-        strikes = sorted(both.index[both], key=lambda k: (abs(k - s), k))[:3]
+        strikes = sorted(
+            both.index[both], key=lambda k: (abs(round(1000 * k) - round(1000 * s)), k)
+        )[:3]
         selected.extend(at[at.strike.isin(strikes)].index)
     return dict(
         date=d,
@@ -201,7 +203,17 @@ def term(candidates, spot):
         c, p = legs.loc[["C", "P"], "price"].values
         f = strike + c - p
         if np.isfinite([c, p]).all() and 0 < c < f and 0 < p < strike:
-            pairs.append((abs(c - p), abs(spot - strike), strike, c, p, f, legs))
+            pairs.append(
+                (
+                    abs(round(10000 * c) - round(10000 * p)),
+                    abs(round(1000 * spot) - round(1000 * strike)),
+                    strike,
+                    c,
+                    p,
+                    f,
+                    legs,
+                )
+            )
     if not pairs:
         return None
     _, _, k, c, p, f, legs = min(pairs, key=lambda t: t[:3])
@@ -214,6 +226,11 @@ def term(candidates, spot):
 
     iv = brentq(residual, 1e-9, 12)
     assert abs(residual(iv)) < 1e-9
+    # Independent single-leg inversion in the parity forward coordinate.
+    for is_call, price in ((True, c), (False, p)):
+        np.testing.assert_allclose(
+            implied(f, k, tau / 365, is_call, price, 0.0)[0], iv, rtol=0, atol=1e-10
+        )
     return dict(
         tau=tau,
         iv=iv,
