@@ -33,8 +33,33 @@
 
 另以建账前的 120 日估计各标的对 IGV 的偏回归系数。保持 SPY 不动、IGV 上下移动 10%、股票按各自系数响应、全簿 IV 增 10 个点时，7 个共同窗内行业账的行业上行／下行最差压力损失为每日 **617.06／514.66 bp**，SPY/QQQ **609.85／508.26 bp**，SPY/IGV **591.22／492.21 bp**。所以 IGV 对该行业冲击有保护，广泛市场下跌加 IV 抬升时则出现上表中的额外损失。压力幅度和重估来自模型，实际十日终值来自历史报价。9 个互不重叠的窗口不足以可靠估计长期 ES95；多算行业、对照和多种方法不会增加独立日期数。[压力公式与回放](us_industry_basis.py)
 
+## 已有持仓和期末清盘
+
+以用户已持有的期权、股票和现金为期初账，十日后仍持仓并按中价计量，9 个共同窗口内行业每日账的最差区间损失由模拟卖出再买回时的 301.54 bp 降到 **169.13 bp**。这两种口径在同一窗口给双方加回相同的期权费用和价差，SPY/IGV 相对每日的平均净收益仍是 +0.18 bp。若最后一天预定回购期权并尝试卖清股票和 ETF，前九日订单保持原样，行业账 SPY/IGV 和 SPY/QQQ 的净增益为 **+0.46 和 +1.78 bp**。受 1% 历史股票成交额限制，行业每日账 9 窗均有部分股票来不及卖出；残余最高占初始名义 1.73%，已按可核准收盘价估值。该场景未把残余头寸当作已回收现金。[已有持仓与清仓公式](us_boundary_protocol.md) [三种边界的逐窗结果](us_boundary_industry_windows.csv.gz)
+
 ## 冲击成本的敏感性
 
 在相同已下单数量、相同报价及原 1 bp 额外滑点之外，另扣按成交额、过去 20 日波动率和成交额参与率平方根估算的冲击，重算每日现金与融资。行业账 SPY/IGV 在系数 0、0.2、0.5 下，平均净增益为 **+0.18、+0.03、−0.19 bp**；SPY/QQQ 则是 **+1.74、+1.81、+1.90 bp**。当系数为 0.2，行业基金方案平均发生 0.68 bp 冲击，每日逐股为 0.54 bp；交易笔数较少仍可能因订单较集中而付出更多冲击。系数是敏感性假设，没有成交回执支持其校准。零系数逐一复现 200 条原净收益路径。[逐窗冲击与融资](us_industry_impact.csv.gz) [美国市场冲击研究](https://arxiv.org/abs/1412.2152)
 
-从本目录运行 `us_industry_pool.py`、`us_industry_study.py --clock prior`、`us_industry_impact.py --clock prior` 和 `us_industry_basis.py --clock prior` 可复现。原始许可行情与来源校验和保存在本地忽略目录。尾盘使用已核验的 15:45 NBBO 的实验沿用同一批合约和名单，用 `us_industry_study.py --fetch-taq` 采集后将时钟切至 `preclose`；本页数值均来自前收盘信息的比较。
+从本目录运行 `us_industry_pool.py`、`us_industry_study.py --clock prior`、`us_industry_impact.py --clock prior` 和 `us_industry_basis.py --clock prior` 可复现。原始许可行情与来源校验和保存在本地忽略目录。尾盘使用已核验的 15:45 NBBO 的实验沿用同一批合约和名单，用 `us_industry_study.py --fetch-taq` 采集后将时钟切至 `preclose`。以上各节的结果采用前收盘信息。
+
+## 2022 年 15:45 美东的实际股票与 ETF 报价
+
+同一批固定合约与相同的九个共同窗口改用 15:45 美东股票 NBBO，加上昨收期权 delta、gamma 估算申报时的 delta。行业组在 6,000 个股票日中得到 5,928 个有效双边报价，可实际更新 5,894 次；对照分别为 5,931 个与 5,904 次。SPY、QQQ、IGV 各有 120/120 个有效基金日。缺报沿用最近可用昨收 delta。候选委托在相同的 CRSP 收盘模型中成交，比较基准也使用同一尾盘信号。持仓期内无法核算的整本及 120 日历史不足的回退与前收盘实验一致。[逐月行情与信号核验](us_industry_preclose_source_checks.csv) [整本可用性](us_industry_preclose_coverage.csv)
+
+| 固定 500 万美元 | 尾盘对冲工具 | 较当日逐股平均净增益，bp | 平均节费，bp | 最差整账损失，bp | 市场下跌压力损失，bp | 每窗平均笔数 |
+|---|---|---:|---:|---:|---:|---:|
+| 行业集中 | 每日逐股 | 0 | 0 | 294.12 | 509.14 | 494 |
+| 行业集中 | 仅股票择单 | +5.21 | 0.92 | 289.25 | 504.53 | 336 |
+| 行业集中 | 可加 SPY | +6.62 | 0.96 | 272.52 | 473.22 | 349 |
+| 行业集中 | 可加 SPY、QQQ | +7.02 | 1.01 | 271.87 | 454.47 | 331 |
+| 行业集中 | 可加 SPY、IGV | +5.84 | 0.72 | 282.95 | 520.53 | 321 |
+| 分散对照 | 每日逐股 | 0 | 0 | 259.22 | 434.23 | 496 |
+| 分散对照 | 可加 SPY、QQQ | +4.11 | 1.32 | 258.48 | 416.62 | 262 |
+| 分散对照 | 可加 SPY、IGV | +4.11 | 1.32 | 258.48 | 416.62 | 262 |
+
+行业簿用 IGV 时每窗比用 QQQ 少赚 **1.18 bp**，九窗中一次领先、三次落后、五次持平。每个标的只卖一张合约时，IGV 和 QQQ 较每日分别为 **+2.24 和 +0.89 bp**。两者的 +1.35 bp 平均差主要来自七月一个窗口的 +14.87 bp。行业簿实得终值与压力损失的排序也会随风险情景改变。在七个有完整历史的共同窗口，行业方向上行时 IGV/QQQ 的最差压力损失分别为 444.23/487.72 bp，行业方向下行时为 493.75/441.91 bp。九个日期不足以可靠估计长期尾部损失。[逐窗收益与票数](us_industry_preclose_windows.csv.gz) [共同窗口汇总](us_industry_preclose_summary.csv) [行业冲击与历史拟合](us_industry_preclose_basis.csv)
+
+对冻结订单加算冲击后，系数 0、0.2、0.5 下行业簿的 IGV 平均净增益分别为 5.84、5.79、5.73 bp，QQQ 分别为 7.02、7.17、7.40 bp。以建账前日 OI 的 10% 为上限，两组仍均无法组成固定 50 只簿；放宽至 100% 后，行业有 5 个可算窗，对照有 3 个，两组无共同日期。行业这 5 窗中，IGV／QQQ 的净增益为 8.38／8.42 bp。不同规模和容量条件须分别解读。[新增冲击敏感性](us_industry_preclose_impact.csv.gz) [容量状态](us_industry_capacity_preclose_coverage.csv) [容量受限结果](us_industry_capacity_preclose_summary.csv)
+
+全部 12 个固定窗口可通过 `us_industry_study.py --fetch-taq` 重建股票与基金源，再运行 `us_industry_preclose_checks.py` 重核证券身份、SIP 时间、报价与代理。按顺序运行 `us_industry_study.py --clock preclose`、`us_industry_impact.py --clock preclose`、`us_industry_basis.py --clock preclose` 和 `us_capacity_sizing.py --clock preclose`，用 `us_industry_preclose_checks.py --results` 独立核对现金账及派生表。

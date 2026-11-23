@@ -40,7 +40,7 @@ def latest(date, mapping, root):
           qu_cond,nbbo_qu_cond,qu_source,natbbo_ind)) states
       FROM recent WHERE r=1 GROUP BY sym_root ORDER BY sym_root"""
     # Larger joint books can exceed two minutes on unusually active 2022 trading days.
-    timeout=240 if tag.startswith("2022") and len(roots)>300 else 120
+    timeout=240 if tag.startswith("2022") else 120
     return cached("nbbo_"+tag,sql,(roots,),root,timeout_seconds=timeout)
 
 
@@ -52,7 +52,7 @@ def obtain(start):
     collect(start,dates,book,funds,dc,CACHE,EARLY)
 
 
-def collect(start,dates,book,funds,dc,base,early,complete_grid=False):
+def collect(start,dates,book,funds,dc,base,early,complete_grid=False,quote_reader=latest):
     """Get at most one terminal quote-state per symbol per regular decision day."""
     root = base/start/"taq"
     ids = book.permno.astype(int).tolist()+funds.permno.astype(int).tolist()
@@ -82,7 +82,7 @@ def collect(start,dates,book,funds,dc,base,early,complete_grid=False):
                   day.cusip.eq(day.ncusip)&day.ticker.eq(day.ticker_link))
         day["strict_map"]=master_ok & linked
         day["verified_map"]=master_ok & (linked|~has)
-        qt=latest(dt,day,root)
+        qt=quote_reader(dt,day,root)
         if start=="2024-06-03":
             old=pd.read_csv(PREVIOUS/f"nbbo_{tag}.csv").set_index("sym_root").sort_index()
             assert old.index.isin(qt.sym_root).all()

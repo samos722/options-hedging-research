@@ -60,8 +60,10 @@ def verify_sources(start,tape,base=TAPE,market_data=None):
                q.nbbo_qu_cond.fillna("").isin(["","R","RR"])&q.ask.ge(q.bid)&q.bid.gt(0)&
                q.bid_size.gt(0)&q.ask_size.gt(0)&((q.ask-q.bid)/midday).le(.02))
         got=rows.set_index("permno").reindex(ids)
-        np.testing.assert_array_equal(got.verified_map,verified)
-        np.testing.assert_array_equal(got.strict_map,strict)
+        absent=~pd.Index(ids).isin(rows.permno)
+        assert stocks.loc[absent,"cusip"].isna().all()
+        np.testing.assert_array_equal(got.verified_map.eq(True),verified)
+        np.testing.assert_array_equal(got.strict_map.eq(True),strict)
         np.testing.assert_allclose(got.mid,midday.where(valid),equal_nan=True)
         np.testing.assert_allclose(got.loc[valid,"age_sec"],age[valid],atol=1e-10)
 

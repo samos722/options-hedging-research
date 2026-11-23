@@ -10,7 +10,7 @@ from split_policy import HERE
 from us_guard_study import allocations, risks
 from us_industry_pool import CACHE, fixed, industry
 from us_joint_data import asset_records, panel
-from us_joint_data_taq import collect, read_snapshot
+from us_joint_data_taq import read_snapshot
 from us_joint_run import replay
 from us_option_pilot import cached
 from us_style_data import EARLY
@@ -147,14 +147,12 @@ if __name__=="__main__":
     parser=ArgumentParser()
     parser.add_argument("--fetch",action="store_true")
     parser.add_argument("--fetch-taq",action="store_true")
+    parser.add_argument("--workers",type=int,choices=[1,2,3],default=3)
     parser.add_argument("--clock",choices=["prior","preclose"],default="prior")
     args=parser.parse_args()
     if args.fetch_taq:
-        for start in starts():
-            if read_snapshot(start,TAPE) is not None:
-                continue
-            p,sector,controls,_,_,funds,market,_=raw(start)
-            collect(start,dates_for(start)[0],p.loc[np.r_[sector,controls]],funds,market,TAPE,EARLY)
+        from us_industry_taq import acquire
+        acquire(args.workers)
     elif args.fetch:
         for start in starts():
             raw(start)
