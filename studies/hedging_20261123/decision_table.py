@@ -1016,6 +1016,32 @@ def china_stock_cost_rows():
             eligible_calendar_windows=r.registered,fully_valued_windows=0,allowance_bp=0,policy="保留逐股每日对冲",
             source=file,valuation="clock_identification_bounds",assessment="部分识别；均值和ES差均含零；区间未含抽样误差",
             net_lo=r.net_gain_lo,net_hi=r.net_gain_hi,es_lo=r.es_change_lo,es_hi=r.es_change_hi))
+    file = "delta_bands/china_early_paired_summary.csv"
+    for r in pd.read_csv(HERE/file).itertuples():
+        rows.append(dict(market="深市股票与模型个股期权", family=f"早年深圳同一未知报价配对界/佣金{r.commission_bp}bp",
+            method="band02", names=50, adv_band="high", cap_band="large", size_rule="fixed_total",
+            windows=r.books, eligible_calendar_windows=r.books, fully_valued_windows=0,
+            allowance_bp=0, policy="保留逐股每日对冲", source=file, valuation="clock_identification_bounds",
+            assessment="相同一分钱价格路径；净差界可达，ES列为外界，两种符号均有可行样例",
+            net_lo=r.net_gain_lo, net_hi=r.net_gain_hi, es_lo=r.es_change_lo, es_hi=r.es_change_hi))
+    file = "delta_bands/china_stress_assignment_summary.csv"
+    bounds_file = "delta_bands/china_stress_assignment_bounds.csv"
+    bounds = pd.read_csv(HERE/bounds_file).groupby(keys[:3]).agg(
+        lo=("net_joint_lo","min"), hi=("es_joint_hi","max"), blocks=("block","nunique"))
+    assert bounds.blocks.eq(2).all()
+    for r in pd.read_csv(HERE/file).itertuples():
+        row = result(r, f"逐股重选五段压力/{r.period}", file, r.names, r.adv_band, r.cap_band)
+        row.update(assessment="同一批模拟账研发，逐股五段压力、原费用目标及整账放行对照",
+                   spread_saved_bp=r.spread_saved_bp, impact_saved_bp=r.impact_saved_bp,
+                   commission_saved_bp=r.commission_saved_bp, funding_saved_bp=r.funding_saved_bp,
+                   stamp_tax_saved_bp=r.stamp_tax_saved_bp)
+        if r.windows == 1:
+            row.update(tail_mass=np.nan, daily_realized_loss_bp=r.daily_realized_loss_bp,
+                       alt_realized_loss_bp=r.alt_realized_loss_bp)
+        if r.method == "stress_subset" and r.period == "pooled":
+            bound = bounds.loc[(r.names,r.adv_band,r.cap_band)]
+            row.update(net_joint_lo=bound.lo, es_joint_hi=bound.hi, joint_reference=bounds_file)
+        rows.append(row)
     return rows
 
 

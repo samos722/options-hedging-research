@@ -14,8 +14,8 @@ from horizon_band_china import bars_for_year, forecast, historical_bars
 from provider_audit import OUT
 
 
-def long_history():
-    from china_independent_source import NAMES, verified
+def historical_panels(year, members):
+    from china_independent_source import verified
 
     fields = [
         "stkcd",
@@ -30,8 +30,8 @@ def long_history():
     ]
     frames = []
     calendars = []
-    for year in range(2021, 2026):
-        path = verified(OUT / "china_historical_universe" / f"shenzhen_a_{year}.csv")
+    for archive_year in range(year - 5, year):
+        path = verified(OUT / "china_historical_universe" / f"shenzhen_a_{archive_year}.csv")
         raw = pd.read_csv(
             path, usecols=fields, dtype={"stkcd": str}, parse_dates=["trddt"]
         )
@@ -39,7 +39,7 @@ def long_history():
         calendars.append(
             pd.DatetimeIndex(raw.loc[active, "trddt"].unique()).sort_values()
         )
-        frames.append(raw[raw.stkcd.isin(NAMES)].copy())
+        frames.append(raw[raw.stkcd.isin(members)].copy())
     dates = calendars[0].append(calendars[1:])
     rows = pd.concat(frames, ignore_index=True)
     active = rows.filling.eq(0) & rows.dnshrtrd.gt(0)
@@ -54,12 +54,19 @@ def long_history():
 
     def panel(col):
         return rows.pivot(index="trddt", columns="stkcd", values=col).reindex(
-            index=dates, columns=NAMES
+            index=dates, columns=members
         )
 
     returns = panel("adjprcwd").pct_change(fill_method=None)
     reference = panel("dretwd")
     close = panel("clsprc")
+    return dates, returns, reference, close, panel("buy"), panel("sell")
+
+
+def long_history():
+    from china_independent_source import NAMES
+
+    dates, returns, reference, close, buy, sell = historical_panels(2026, NAMES)
     # Both vendor fields have finite stored precision. Quantify discrepancies separately.
     comparable = np.isfinite(returns) & np.isfinite(reference)
     difference = (returns - reference).abs()
@@ -77,8 +84,8 @@ def long_history():
         dates,
         returns.to_numpy(),
         close,
-        panel("buy"),
-        panel("sell"),
+        buy,
+        sell,
         bars_for_year(2025, first_year=2021),
         days=len(dates),
     )

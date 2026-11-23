@@ -194,6 +194,62 @@ def physical_audit(p, src, taxes, scale, states, ledger, lots, dist, mask):
     return checks, accounting
 
 
+def delivery_ledgers(entry, path, src, scale, taxes, masks, diag, *, methods=METHODS):
+    windows, actions, days = [], [], []
+    path.preclose_prices = path.preclose_prices * scale
+    path.prices = path.raw_prices * scale / path.raw_prices[0]
+    check_contract(path, scale)
+    schedule = event_schedule(path, src["events"])
+    setup = (
+        path,
+        CAPITAL,
+        1,
+        np.zeros((2, len(path.members))),
+        "lag_limits_long",
+    )
+    base = None
+    for method in ("daily", *methods):
+        lots = CalendarLots(path, scale)
+        dist = ShareAccount(path, schedule, scale, "exact", False, [])
+        mask = masks.get(method)
+        choose = (
+            None if mask is None else policy(mask, np.full(len(mask), 1 / len(mask)))
+        )
+        states = []
+        ledger = account(
+            *setup,
+            execution=lots,
+            distribution_account=dist,
+            sell_tax=taxes,
+            joint_policy=choose,
+            state_history=states,
+        )
+        cash, tape = physical_audit(
+            path, src, taxes, scale, states, ledger, lots, dist, mask
+        )
+        meta = dict(signal=entry["signal"], terminal=entry["terminal"], method=method)
+        actions.extend(meta | row for row in cash)
+        days.extend(meta | row for row in tape)
+        if base is None:
+            base = ledger
+        windows.append(
+            meta
+            | compare(base, ledger)
+            | dict(
+                reason=diag["reason"],
+                paths=diag["paths"],
+                selected_names=0 if mask is None else mask.sum(),
+                mask_fingerprint=sha256(
+                    (
+                        np.zeros(len(path.members), bool) if mask is None else mask
+                    ).tobytes()
+                ).hexdigest()[:16],
+                shares_distributions=len(cash),
+            )
+        )
+    return windows, actions, days
+
+
 def score():
     from china_independent_source import CALENDAR, load
 
@@ -211,61 +267,10 @@ def score():
         diag, masks, _ = select(p, src, history(p, src, bars))
 
         def evaluate(entry, cov, path, scenes, ratio, ex, taxes):
-            path.preclose_prices = path.preclose_prices * scale
-            path.prices = path.raw_prices * scale / path.raw_prices[0]
-            check_contract(path, scale)
-            schedule = event_schedule(path, src["events"])
-            setup = (
-                path,
-                CAPITAL,
-                1,
-                np.zeros((2, len(path.members))),
-                "lag_limits_long",
-            )
-            base = None
-            for method in ("daily", *METHODS):
-                lots = CalendarLots(path, scale)
-                dist = ShareAccount(path, schedule, scale, "exact", False, [])
-                mask = masks.get(method)
-                choose = (
-                    None
-                    if mask is None
-                    else policy(mask, np.full(len(mask), 1 / len(mask)))
-                )
-                states = []
-                ledger = account(
-                    *setup,
-                    execution=lots,
-                    distribution_account=dist,
-                    sell_tax=taxes,
-                    joint_policy=choose,
-                    state_history=states,
-                )
-                cash, tape = physical_audit(
-                    path, src, taxes, scale, states, ledger, lots, dist, mask
-                )
-                meta = dict(signal=e["signal"], terminal=e["terminal"], method=method)
-                actions.extend(meta | row for row in cash)
-                days.extend(meta | row for row in tape)
-                if base is None:
-                    base = ledger
-                windows.append(
-                    meta
-                    | compare(base, ledger)
-                    | dict(
-                        reason=diag["reason"],
-                        paths=diag["paths"],
-                        selected_names=0 if mask is None else mask.sum(),
-                        mask_fingerprint=sha256(
-                            (
-                                np.zeros(len(path.members), bool)
-                                if mask is None
-                                else mask
-                            ).tobytes()
-                        ).hexdigest()[:16],
-                        shares_distributions=len(cash),
-                    )
-                )
+            w, a, d = delivery_ledgers(entry, path, src, scale, taxes, masks, diag)
+            windows.extend(w)
+            actions.extend(a)
+            days.extend(d)
 
         intraday_window(e, c, p, src, last_trade=True, evaluator=evaluate)
     assert len(windows) == 20 and len(days) == 200 and len(actions) == 30

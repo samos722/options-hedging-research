@@ -98,13 +98,13 @@ def select(p, src, hist):
     return diag, masks, predicted
 
 
-def paired(p, src, masks, ex, taxes):
+def paired(p, src, masks, ex, taxes, *, methods=METHODS):
     n = len(p.members)
     setup = (p, CAPITAL, 1, np.zeros((2, n)), "lag_limits_long")
     schedule = event_schedule(p, src["events"])
     result = {}
     tapes = []
-    for name in ("daily", *METHODS):
+    for name in ("daily", *methods):
         dist = DistributionAccount(p.dates, schedule)
         states, orders = [], []
         selected = None if name == "daily" else policy(masks[name], np.full(n, 1 / n))

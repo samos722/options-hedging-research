@@ -6,7 +6,7 @@ from hashlib import sha256
 import numpy as np
 import pandas as pd
 from scipy.optimize import Bounds, LinearConstraint, milp
-from scipy.sparse import bmat, csc_matrix, eye
+from scipy.sparse import bmat, csc_matrix, eye, hstack
 
 from china_band import outside
 from china_band_run import notices
@@ -26,7 +26,7 @@ GROUP = ["names", "adv_band", "cap_band"]
 EPS_BP = 1e-9
 
 
-def assign(daily, gains, *, objective=None):
+def assign(daily, gains, *, objective=None, stress_gains=None, incumbent=None):
     """Solve the finite-path problem and independently validate the returned mask."""
     paths, names = gains.shape
     if (
@@ -54,6 +54,19 @@ def assign(daily, gains, *, objective=None):
     constraint = LinearConstraint(
         matrix, np.r_[-daily - risk, -np.inf], np.r_[np.full(paths, np.inf), 0]
     )
+    constraints = [constraint]
+    if stress_gains is not None:
+        if (
+            stress_gains.ndim != 2
+            or stress_gains.shape[1] != names
+            or not np.isfinite(stress_gains).all()
+        ):
+            raise ValueError("Each stress needs one finite wealth gain per stock")
+        padded = hstack(
+            [csc_matrix(stress_gains), csc_matrix((len(stress_gains), paths + 1))],
+            format="csc",
+        )
+        constraints.append(LinearConstraint(padded, 0, np.inf))
     bounds = Bounds(
         np.r_[np.zeros(names), -np.inf, np.zeros(paths)],
         np.r_[np.ones(names), np.full(paths + 1, np.inf)],
@@ -62,12 +75,16 @@ def assign(daily, gains, *, objective=None):
         np.r_[-avg, np.zeros(paths + 1)],
         integrality=np.r_[np.ones(names), np.zeros(paths + 1)],
         bounds=bounds,
-        constraints=constraint,
+        constraints=constraints,
         options={"node_limit": 128, "mip_rel_gap": 1e-4},
     )
     best = np.zeros(names, bool)
     best_gain = best_risk_change = 0.0
     masks = [np.ones(names, bool)]
+    if incumbent is not None:
+        if incumbent.dtype != bool or incumbent.shape != (names,):
+            raise ValueError("Expected one boolean incumbent decision per stock")
+        masks.append(incumbent)
     if result.x is not None and np.isfinite(result.x[:names]).all():
         raw = result.x[:names]
         if np.max(np.abs(raw - np.rint(raw))) <= 1e-6 and np.all(
@@ -78,7 +95,8 @@ def assign(daily, gains, *, objective=None):
         payoff = gains @ mask
         gain = payoff.mean() if objective is None else avg @ mask
         excess = top_mean(-daily - payoff)[0] - risk
-        if excess <= EPS_BP and gain > best_gain + EPS_BP:
+        stress_ok = stress_gains is None or (stress_gains @ mask >= -EPS_BP).all()
+        if stress_ok and excess <= EPS_BP and gain > best_gain + EPS_BP:
             best, best_gain, best_risk_change = mask, gain, excess
     bound = getattr(result, "mip_dual_bound", None)
     upper = np.nan if bound is None else -bound

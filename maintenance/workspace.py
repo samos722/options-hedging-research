@@ -661,7 +661,75 @@ def check_hedge_assignment():
                 agree(es95([-float(x[k+"_loss_"+side]) for x in g]),r[k+"_es_"+side])
         agree(float(r["band_es_lo"])-float(r["daily_es_hi"]),r["es_change_lo"])
         agree(float(r["band_es_hi"])-float(r["daily_es_lo"]),r["es_change_hi"])
-    print("Verified US and Shenzhen hedge accounts, including five historical stress paths per 2026 window and both admission rules.")
+    cases = defaultdict(list)
+    prefix = "china_stress_assignment"
+    key_fields = ("signal", "names", "adv_band", "cap_band", "method")
+    books = {}
+    switches = defaultdict(list)
+    for year in (2024, 2025, 2026):
+        rows = records(f"{prefix}_{year}_windows.csv.gz")
+        for r in rows:
+            key = tuple(r[k] for k in key_fields)
+            assert key not in books and r["archive_last"] < r["risk_history_first"] <= r["signal"] < r["terminal"]
+            books[key] = r
+        for r in records(f"{prefix}_{year}_stress.csv.gz"):
+            key = tuple(r[k] for k in key_fields)
+            agree(float(r["daily_loss_bp"]) - float(r["alt_loss_bp"]), r["net_gain_bp"])
+            assert r["last"] < books[key]["risk_history_first"]
+            cases[key].append(r)
+        for r in records(f"{prefix}_{year}_choices.csv.gz"):
+            key = tuple(r[k] for k in key_fields[:-1])
+            switches[key].append(r)
+    assert len(books) == (319+13)*3 and len(switches) == 332
+    for key, group in switches.items():
+        assert len(group) == len({r["symbol"] for r in group}) == int(key[1])
+        for method in ("stress_subset", "fees_es", "veto"):
+            book = books[(*key,method)]
+            selected = [r for r in group if r[method] == "1"]
+            agree(len(selected), book["selected_names"])
+            stress = sorted(cases[(*key,method)], key=lambda r:r["first"])
+            if stress:
+                assert len(stress) == 5 and all(a["last"] < b["first"] for a,b in zip(stress,stress[1:]))
+                agree(min(float(r["net_gain_bp"]) for r in stress), book["worst_stress_net_bp"])
+            if method == "stress_subset":
+                if book["reason"] == "solved":
+                    assert len(stress)==5 and float(book["worst_stress_net_bp"])>=-1.01e-9
+                    assert int(book["paths"])>=60 and float(book["predicted_es_diff_bp"])<=2e-8
+                else:
+                    assert not selected
+            if key[0].startswith("2026"):
+                for field in ("net_gain_bp","D_bp","cost_saved_bp","spread_saved_bp","commission_saved_bp",
+                              "impact_saved_bp","funding_saved_bp","stamp_tax_saved_bp"):
+                    agree(sum(float(r[field]) for r in selected), book[field])
+                agree(sum(float(r["fills_saved"]) for r in selected),int(book["daily_fills"])-int(book["alt_fills"]))
+    for summary in records(f"{prefix}_summary.csv"):
+        style = tuple(summary[k] for k in key_fields[1:])
+        group = [r for key,r in books.items() if key[1:]==style]
+        period = summary["period"]
+        if period=="pooled":
+            group = [r for r in group if r["year"] in ("2024","2025")]
+        elif period=="2026_feb_jul":
+            group = [r for r in group if "2026-02" <= r["signal"] < "2026-08"]
+        elif period=="2026_nov":
+            row, = [r for r in group if r["signal"].startswith("2026-11")]
+            for old,new in (("daily_loss_bp","daily_realized_loss_bp"),("alt_loss_bp","alt_realized_loss_bp"),
+                            ("net_gain_bp","net_gain_bp")):
+                agree(row[old], summary[new])
+            assert not summary["es_change_bp"]
+            continue
+        else:
+            group = [r for r in group if r["year"]==period]
+        check_group(group,summary)
+    paired = records("china_early_paired_windows.csv")
+    for summary in records("china_early_paired_summary.csv"):
+        cohort = [r for r in paired if r["commission_bp"]==summary["commission_bp"]]
+        assert len(cohort)==3
+        for side in ("lo","hi"):
+            field = "net_gain_"+side
+            agree(sum(float(r[field]) for r in cohort)/3,summary[field])
+        assert float(summary["es_change_lo"]) <= float(summary["feasible_es_lo"]) < 0
+        assert float(summary["es_change_hi"]) >= float(summary["feasible_es_hi"]) > 0
+    print("Verified US and Shenzhen hedge accounts, 332 portfolio assignments, 650 single-stock outcomes and the early paired bounds.")
 
 
 def check(local=False):

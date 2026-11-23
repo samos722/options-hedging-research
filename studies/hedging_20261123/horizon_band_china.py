@@ -118,8 +118,7 @@ def forecast(
         ix = np.asarray(stress_index)
         gross = 1 + hist
         if (
-            stock_paths
-            or u is not None
+            u is not None
             or ix.ndim != 2
             or ix.shape[1] != 10
             or len(ix) == 0
@@ -211,13 +210,17 @@ def forecast(
     if stress_index is not None:
         if not good.all():
             raise ValueError("Nonpositive price on a registered stress path")
-        return wealth * BP, charge * BP
-    report = prediction(wealth[:, good] * BP, charge[:, good] * BP, u=u) | extra
+        if not stock_paths:
+            return wealth * BP, charge * BP
+        report = dict(reason="stress", paths=len(ix)) | extra
+    else:
+        report = prediction(wealth[:, good] * BP, charge[:, good] * BP, u=u) | extra
     if not stock_paths:
         return report
-    if not certified[good].all() or good.sum() < 60:
-        if good.sum() >= 60:
-            report["reason"] = "uncertain_funding_branch"
+    if stress_index is None and good.sum() < 60:
+        return report, None
+    if not certified[good].all():
+        report["reason"] = "uncertain_funding_branch"
         return report, None
     gain = (cash_gap + (held[1] - held[0]) * unit * price)[good] * BP
     np.testing.assert_allclose(
