@@ -1,0 +1,9 @@
+names,adv_band,cap_band,new_sessions,new_stock_close_matched,new_etf_close_matched,stock_active_1430,stock_restored,stock_unavailable,max_age,etf_active_1430,new_halt_cells,new_nontrading_buy_directions,new_nontrading_sell_directions,different_reference_tick_error_cny,new_stock_cash_events
+50,high,large,10,500,20,500,0,0,0,20,0,9,5,0.0,0
+50,high,small,10,500,20,499,1,0,1,20,0,13,1,0.003573000000002935,1
+50,low,large,10,500,20,496,4,0,1,20,0,6,4,0.0,0
+50,low,small,10,500,20,487,13,0,4,20,0,9,6,0.0,0
+100,high,large,10,1000,20,1000,0,0,0,20,0,17,7,0.0,0
+100,high,small,10,1000,20,999,1,0,1,20,0,21,7,0.003573000000002935,1
+100,low,large,10,1000,20,990,10,0,1,20,0,10,8,0.0,0
+100,low,small,10,1000,20,980,20,0,4,20,0,13,19,0.0,0

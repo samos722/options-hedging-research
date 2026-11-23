@@ -1,0 +1,18 @@
+check,cases,max_abs_error,unit,signal,names,adv_band,cap_band
+strict_boundary,24,0.0,decision,2024-01-08,50,high,large
+physical_scenario_es,9,1.4956924587750109e-12,bp,2024-01-08,50,high,large
+causal_tape_alternate_k1,1,0.0,portfolio inventory,2024-01-08,50,high,large
+causal_tape_band02_k1,1,0.0,portfolio inventory,2024-01-08,50,high,large
+causal_tape_band05_k1,1,0.0,portfolio inventory,2024-01-08,50,high,large
+causal_tape_band10_k1,1,0.0,portfolio inventory,2024-01-08,50,high,large
+causal_tape_band05_es_k1,1,0.0,portfolio inventory,2024-01-08,50,high,large
+causal_tape_alternate_k5,5,0.0,portfolio inventory,2024-01-08,50,high,large
+causal_tape_band02_k5,5,0.0,portfolio inventory,2024-01-08,50,high,large
+causal_tape_band05_k5,5,0.0,portfolio inventory,2024-01-08,50,high,large
+causal_tape_band10_k5,5,0.0,portfolio inventory,2024-01-08,50,high,large
+causal_tape_band05_es_k5,5,0.0,portfolio inventory,2024-01-08,50,high,large
+causal_tape_alternate_k9,9,0.0,portfolio inventory,2024-01-08,50,high,large
+causal_tape_band02_k9,9,0.0,portfolio inventory,2024-01-08,50,high,large
+causal_tape_band05_k9,9,0.0,portfolio inventory,2024-01-08,50,high,large
+causal_tape_band10_k9,9,0.0,portfolio inventory,2024-01-08,50,high,large
+causal_tape_band05_es_k9,9,0.0,portfolio inventory,2024-01-08,50,high,large
