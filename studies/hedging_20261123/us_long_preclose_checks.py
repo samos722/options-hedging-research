@@ -1,18 +1,21 @@
-"""Reconcile 2025 preclose paired ledgers, snapshots and capacity across both clocks."""
+"""Reconcile annual preclose paired ledgers, snapshots and capacity across both clocks."""
+from argparse import ArgumentParser
 import json
 import numpy as np
 import pandas as pd
 
 from conditional_tail_policy import top_mean
 from us_joint_data_taq import read_snapshot
-from us_long_pool import CACHE
+from us_long_pool import CACHE, starts
 from split_policy import HERE
 
 
 def size_and_date_sensitivity(windows):
     main = windows.query("size_rule=='oi_10pct' and boundary=='existing_mark'")
     dates = set.intersection(*(set(g.start) for _, g in main.groupby("names")))
-    assert len(dates) == 7
+    assert len(dates)>1 and set(main.names)=={50,100}
+    if set(main.year)=={2025}:
+        assert len(dates)==7
     rows = []
     for (names, method), group in main.groupby(["names", "method"]):
         for calendar, sample in [("all", group), ("same_dates", group[group.start.isin(dates)])]:
@@ -80,18 +83,20 @@ def terminal_mark_sensitivity(windows):
     return pd.DataFrame(output)
 
 
-def main():
-    prefix="us_long_2025_"
+def main(year=2025):
+    prefix=f"us_long_{year}_"
     cov=pd.read_csv(HERE/(prefix+"preclose_coverage.csv"))
     prior=pd.read_csv(HERE/(prefix+"prior_coverage.csv"))
     keys=["start","names"]
     m=cov.merge(prior,on=keys,suffixes=("","_prior"),validate="one_to_one")
-    assert len(m)==len(cov)==len(prior)==48
+    dates=starts(year)
+    assert sorted(cov.start.unique())==dates
+    assert len(m)==len(cov)==len(prior)==2*len(dates)
     for field in ["status","one_contract","oi_10pct","oi_100pct","terminal"]:
         pd.testing.assert_series_equal(m[field],m[field+"_prior"],check_names=False)
     checks=[]
     for day,g in cov[cov.regular_sessions.notna()].groupby("start"):
-        root=CACHE/"2025"
+        root=CACHE/str(year)
         frame=read_snapshot(day,root)
         manifest=json.loads((root/day/"preclose.json").read_text())
         cert=json.loads((root/day/"preclose_checked.json").read_text())
@@ -127,4 +132,6 @@ def main():
 
 
 if __name__=="__main__":
-    main()
+    parser=ArgumentParser()
+    parser.add_argument("--year",type=int,choices=[2020,2025],default=2025)
+    main(parser.parse_args().year)

@@ -8,6 +8,8 @@
 
 [按组合类型的研究决策表](../deliverables/portfolio_decisions.md)给出 2024 年锁定、2025 年复验的八行决策。深市两年共有 319 个可估值的组合日期，三个跨年点估计达标组合均属高成交额。同步考虑全部 32 个比较后，尚无可按同一风险预算升级的规则。美国 2025 年的[尾盘真实上市期权核验](../studies/hedging_20261123/us_long_preclose_results.md)列出七个 100 只窗口的正向候选以及单日、持仓和成交约束的敏感性。
 
+[美国盘中 delta 的四种估计](../studies/hedging_20261123/us_delta_results.md)表明，同日最终 delta 的误差可以下降，同时整账净收益和 ES 变差。独立的 TSLA 单日同时钟样本在线性更新下误差最小。
+
 [两日补单回放](../studies/hedging_20261123/two_session_results.md)显示，2025 年深市低成交额、小市值 100 只组合的两日费用规则平均节费 0.10 bp，持仓偏离损失 0.94 bp。美国同类窗口加入次日预测后比简单隔日回补少 0.03 bp。另已推导[共同估值误差对整账 ES 差的精确界](../studies/hedging_20261123/common_mark_results.md)，用实际合约报价范围与国内期权模型扰动分别核算。
 
 [按当日深市全体合格 A 股重建组合](../studies/hedging_20261123/china_universe_results.md)后，原 711 只名册中的高成交额、大市值 50 只规则在同日期上出现反转。国内使用真实股票行情和模型 call。低成交额、同档小市值 100 只的成对延期在[重建的 171 个十日窗口](../studies/hedging_20261123/china_split_universe.md)平均净提高 0.94 bp，卖方整账 ES 差的区间仍包含恶化。[2025 年全部 24 个同日期窗口](../studies/hedging_20261123/china_split_preclose.md)使用 14:30 最近实际成交后，净收益差 −0.11 bp，ES 差 +2.72 bp。美国同类 100 只组在 2022 年真实上市合约回放中有三个主动窗口，另六窗按每日对冲。

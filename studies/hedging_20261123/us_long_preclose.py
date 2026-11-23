@@ -9,12 +9,14 @@ import psycopg2
 
 from us_joint_data_taq import collect, read_snapshot
 from us_long_pool import CACHE, dates_for, source_limits, starts
-from us_long_validation import EARLY_2025, raw
+from us_long_validation import EARLY_BY_YEAR, raw
 from us_style_checks import verify_sources
 
 
 def obtain(start):
-    base = CACHE/"2025"
+    year=int(start[:4])
+    early=EARLY_BY_YEAR[year]
+    base = CACHE/str(year)
     dates, _ = dates_for(start)
     source = raw(start)
     if source is None:
@@ -28,14 +30,14 @@ def obtain(start):
     for attempt in range(3):
         try:
             if read_snapshot(start,base) is None:
-                collect(start,dates,book,funds,market,base,EARLY_2025,complete_grid=True)
+                collect(start,dates,book,funds,market,base,early,complete_grid=True)
             break
         except (psycopg2.OperationalError, psycopg2.errors.QueryCanceled):
             if attempt==2:
                 raise
             sleep(2**attempt)
     tape = read_snapshot(start,base)
-    regular = [day for day in dates[1:] if day not in EARLY_2025]
+    regular = [day for day in dates[1:] if day not in early]
     expected = pd.MultiIndex.from_product([regular,list(ids)+funds.permno.tolist()],names=["date","permno"])
     assert tape.set_index(["date","permno"]).index.sort_values().equals(expected.sort_values())
     verify_sources(start,tape,base,(funds,market))
@@ -52,8 +54,9 @@ if __name__=="__main__":
     parser=ArgumentParser()
     parser.add_argument("--workers",type=int,choices=[1,2,3],default=2)
     parser.add_argument("--first",action="store_true")
+    parser.add_argument("--year",type=int,choices=sorted(EARLY_BY_YEAR),default=2025)
     args=parser.parse_args()
-    first,last=source_limits(2025)
-    eligible=[s for s in starts(2025) if first<=s and dates_for(s)[0][-1]<=last]
+    first,last=source_limits(args.year)
+    eligible=[s for s in starts(args.year) if first<=s and dates_for(s)[0][-1]<=last]
     with ThreadPoolExecutor(args.workers) as executor:
         list(executor.map(obtain,eligible[:1] if args.first else eligible))

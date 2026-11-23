@@ -23,10 +23,15 @@ def past_volatility(z):
 
 def execution(m,z,clock,fallback,methods):
     w,_,trace=replay(m,clock,debug=True,fallback=fallback,method_budgets=dict.fromkeys(methods,0))
+    return price_orders(m,z,w,{(k,key):q for k,key,q in trace})
+
+
+def price_orders(m,z,w,orders):
+    """Replay observed fills, keeping the policy frozen as impact and financing change."""
     original=w.set_index("method")
+    methods=original.index
     vol=past_volatility(z)
     rows=[]
-    orders={(k,key):q for k,key,q in trace}
     for eta in ETAS:
         accounts={key:Account(m) for key in methods}
         missing=dict.fromkeys(methods,0)

@@ -18,14 +18,14 @@ def ragged_es(loss):
     return (np.where(weights>0,ranked,0)*weights).sum(axis=1)/mass
 
 
-def simultaneous(w,c,block):
+def simultaneous(w,c,block,group_columns=GROUP):
     dates=np.array(sorted(c.signal.unique()))
     n=len(dates)
     rng=np.random.default_rng(23112026+block)
     starts=rng.integers(n,size=(10000,int(np.ceil(n/block))))
     ix=((starts[:,:,None]+np.arange(block))%n).reshape(len(starts),-1)[:,:n]
     rows,draws=[],[]
-    for key,g in w.groupby(GROUP):
+    for key,g in w.groupby(group_columns):
         g=g.set_index("signal").reindex(dates)
         base,alt=g.daily_loss_bp.to_numpy(),g.alt_loss_bp.to_numpy()
         gain=g.net_gain_bp.to_numpy()
@@ -35,7 +35,7 @@ def simultaneous(w,c,block):
         b=ragged_es(alt[ix])-ragged_es(base[ix])
         a=np.nanmean(gain[ix],axis=1)
         est=np.nanmean(gain)
-        rows.append(dict(zip(GROUP,key))|dict(windows=valid.sum(),calendar=n,tail_mass=.05*valid.sum(),
+        rows.append(dict(zip(group_columns,key))|dict(windows=valid.sum(),calendar=n,tail_mass=.05*valid.sum(),
             net_gain_bp=est,es_change_bp=es,block=block,raw_net_lo=np.quantile(a,.05),raw_es_hi=np.quantile(b,.95)))
         # Invert the joint sampling pivot for a lower mean bound and an upper risk bound.
         draws.append(np.stack([a-est,es-b],axis=1))

@@ -367,6 +367,15 @@ def additional_us_rows():
              ("2025","昨收",["us_long_2025_prior_windows.csv.gz"])]
     if (HERE/"us_long_2025_preclose_windows.csv.gz").is_file():
         periods.append(("2025","15:45",["us_long_2025_preclose_windows.csv.gz"]))
+    for year in (2020,2024,2025):
+        source=f"us_delta_{year}_windows.csv.gz"
+        if not (HERE/source).exists():
+            continue
+        frame=pd.read_csv(HERE/source).rename(columns={"signal":"delta_signal","daily_fallback":"fallback"})
+        bands={} if year==2024 else {"adv_band":"high","cap_band":"large"}
+        for estimator,g in frame.groupby("delta_signal"):
+            add(g,f"{year}、15:45、delta 信号 {estimator}",source,[],valuation="existing_mark",
+                impact_sensitivity_source=f"us_delta_{year}_impact.csv.gz",**bands)
     for period,clock,sources in periods:
         data=pd.concat([pd.read_csv(HERE/path) for path in sources])
         for boundary,g in data.groupby("boundary"):

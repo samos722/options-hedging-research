@@ -21,6 +21,7 @@ from us_long_pool import CACHE,YEARS,calendar,dates_for,draws,opening,source_lim
 from us_option_pilot import cached
 
 EARLY_2025={"2025-07-03","2025-11-28","2025-12-24"}
+EARLY_BY_YEAR={2020:{"2020-11-27","2020-12-24"},2025:EARLY_2025}
 METHODS={"daily":0,"joint":0,"stocks":0,"joint_plus5":5,"joint_plus10":10,"joint_plus25":25}
 
 
@@ -67,12 +68,12 @@ def load(start,n,clock="prior"):
     book=p.loc[ids]
     reader=lambda _:None
     if clock=="preclose":
-        if y!=2025:
+        if y not in EARLY_BY_YEAR:
             raise ValueError("Historical early-close calendars must be verified first")
         from us_joint_data_taq import read_snapshot
         reader=partial(read_snapshot,base=CACHE/str(y))
     z=panel(start,n,dates,hist,p,book,options,om,funds,assets,events,calendar(y),
-            EARLY_2025 if y==2025 else set(),reader)
+            EARLY_BY_YEAR.get(y,set()) if clock=="preclose" else (EARLY_2025 if y==2025 else set()),reader)
     return z,book
 
 
@@ -98,12 +99,12 @@ def main(year,clock="prior",wait_for_tape=False):
         if clock=="preclose" and first<=s and end<=last and raw(s) is not None:
             root=CACHE/str(year)/s
             snapshot=root/"preclose.json"
-            if wait_for_tape and not snapshot.exists():
+            proof=root/"preclose_checked.json"
+            if wait_for_tape and not proof.exists():
                 print("Awaiting 15:45 source records for",s,flush=True)
-            while wait_for_tape and not snapshot.exists():
+            while wait_for_tape and not proof.exists():
                 sleep(10)
             source=json.loads(snapshot.read_text())
-            proof=root/"preclose_checked.json"
             if not proof.exists() or json.loads(proof.read_text())["source_sha256"]!=source["sha256"]:
                 from us_long_preclose import obtain
                 obtain(s)
@@ -202,8 +203,8 @@ if __name__=="__main__":
     parser.add_argument("--clock",choices=["prior","preclose"],default="prior")
     parser.add_argument("--wait-for-tape",action="store_true")
     args=parser.parse_args()
-    if args.clock=="preclose" and (args.pool_history or args.years!=[2025]):
-        parser.error("Verified early-close calendar currently covers 2025")
+    if args.clock=="preclose" and (args.pool_history or any(y not in EARLY_BY_YEAR for y in args.years)):
+        parser.error("Preclose runs require a verified early-close calendar and a single-year reporting mode")
     if args.pool_history:
         if args.years!=list(range(2016,2022)):
             parser.error("Pooling is registered for 2016–2021 only")
