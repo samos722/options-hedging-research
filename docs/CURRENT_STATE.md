@@ -1,6 +1,6 @@
 # 当前状态与证据边界
 
-按每股 gamma 与票据成本分配带宽，原样迁至美股后四年，50／100 股分别每十日净增 0.130／0.173 bp，两组的零额外尾险均未获确认；同窗固定 0.02 带的净增更高。深市 2026 年原 12 窗净增 0.194 bp，整账 ES 增加 0.362 bp。[数学推导、交易时钟与分组结果](../studies/hedging_20261123/us_renewal_results.md) · [深市费用与尾险](../studies/hedging_20261123/china_renewal_results.md)
+按每股 gamma 与票据成本分配带宽，原样迁至美股后四年，50／100 股分别每十日净增 0.130／0.173 bp，两组的零额外尾险均未获确认；同窗固定 0.02 带的净增更高。深市 2026 年原 12 窗净增 0.194 bp，整账 ES 增加 0.362 bp。每日最多交易一次的模型在零额外尾险训练约束下选回固定 0.02；后四年 50 股的中价尾险差联合上界为 −0.137 bp，100 股相应为 +0.005 bp。[每日时钟的优化与比较](../studies/hedging_20261123/us_discrete_results.md) · [2018 年独立盘口检查](../studies/hedging_20261123/us_renewal_2018_results.md) · [数学推导、交易时钟与分组结果](../studies/hedging_20261123/us_renewal_results.md) · [深市费用与尾险](../studies/hedging_20261123/china_renewal_results.md)
 
 对美国 69 本高成交额 50 股组合，原 0.02 窄带按实际期权中价的净增及 ES 改善成立于研究费率；期权始末均按 ask 后，ES 差 −0.405 bp，联合上界 +0.024 bp。按期初 gamma 集中度与价差优化的映射在随后 46 本平均费后净增 +0.136 bp，整个报价带下最坏 ES 差 +0.365 bp，仍未守住零额外尾险额度。[真实报价及传导](../studies/hedging_20261123/us_iv_proxy_results.md) · [组合优化的留出检验](../studies/hedging_20261123/us_quote_gate_results.md)
 

@@ -23,6 +23,8 @@ python us_fixed_book_checks.py
 
 研究用命令 `python us_fixed_book.py "$workdir/book" "$workdir/renewal" --renewal-bands --valuation-check` 会并排回放每日、固定 0.02 和在 2013 年冻结的逐股成本带。输入 `close_gamma` 为供应商在各个收盘给出的每股期权 gamma，决策按前一收盘和已生效拆股更新。缺 gamma 的名字在该次调仓向每日目标靠拢。额外的 `renewal_widths.csv` 逐日列出有资格的股票数、公共风险价格及相对带宽的第 10、50、90 百分位。所有费用按导入的费表重算。[数学模型和跨期检验](us_renewal_results.md)
 
+将该命令的 `--renewal-bands` 换为 `--daily-clock-bands`，可在同一本实际持仓上另跑三种仅在每个决策时点观察一次的模型带宽。每个交易日使用当前账户费表计算候选的最低佣金、点差、滑点及冲击，`daily_clock_widths.csv` 报告可定标范围和选择网格端点的股票数。零额外尾险训练预算选择固定 0.02（`band02`）；+1 和 +5 bp 的训练预算选择较宽的 `grid_quarter`。回放同时输出各候选的实现损益，额度是否通过须用多个独立窗口的整账风险判断。[每日时钟模型及实证](us_discrete_results.md)
+
 若要检查期权估值如何影响整账亏损，可在任一回放命令附上 `--valuation-check`。新增的 `option_valuations.csv` 给出每个策略在五种日终口径下的实际窗口损失（正值为亏损，单位为期初名义的 bp）：两端中价、期初中价且期末 bid 或 ask、两端均 bid 或均 ask。期权张数按两个端点分别读取，包含已核实的拆股调整。每种口径沿用原来的股票交易、费用和现金。多窗串联时可按共同口径分别计算每日与候选的损失 ES，再相减；单窗只能计算损失。逐合约报价变化的压力范围另见[美国报价检验](us_iv_proxy_results.md)。
 
 | 文件 | 内容 |

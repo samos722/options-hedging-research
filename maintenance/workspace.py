@@ -900,6 +900,29 @@ def check_renewal_results(records, agree):
         agree(float(i["holding_gain_bp"]) + float(i["cost_saved_bp"]), i["net_gain_bp"])
     audit = records("us_renewal_source_audit.csv")
     assert sum(int(i["series_dates"]) for i in audit) == 8250
+    discrete = [i for y in years for i in records(f"us_discrete_{y}_windows.csv")]
+    controls = {(i["start"],i["names"],i["method"]):i for i in us}
+    for i in discrete:
+        agree(float(i["alt_pnl_bp"])-float(i["daily_pnl_bp"]),i["net_gain_bp"])
+        if i["method"] in ("daily","band02","renew_four"):
+            original=controls[(i["start"],i["names"],i["method"])]
+            for col in ("alt_pnl_bp","cost_saved_bp","tickets"):
+                agree(i[col],original[col])
+    discrete_selection=records("us_discrete_selection.csv")
+    for r in (i for i in discrete_selection if i["chosen"]=="True"):
+        feasible=[i for i in discrete_selection if i["allowance"]==r["allowance"] and
+                  max(float(i["es_mid_bp"]),float(i["es_ask_bp"]))<=float(r["allowance"])+1e-8]
+        agree(max(float(i["net_gain_bp"]) for i in feasible),r["net_gain_bp"])
+    fresh = records("us_renewal_2018_coverage.csv")
+    full = {(r["start"],r["names"]) for r in fresh if r["status"]=="complete"}
+    assert len(fresh)==8 and len(full)==6
+    holdout = records("us_discrete_2018_windows.csv")
+    assert len(holdout)==6*len(full) and {(i["start"],i["names"]) for i in holdout}==full
+    for i in holdout:
+        agree(float(i["cost_saved_bp"])+float(i["gross_holding_gain_bp"]),i["net_gain_bp"])
+    stationary=records("us_discrete_stationary_checks.csv")
+    assert len(stationary)==14 and all(0<float(i["probability"])<=1 for i in stationary)
+    agree(stationary[0]["mean_abs_order"],math.sqrt(2/math.pi))
     clock = records("us_renewal_clock_windows.csv")
     for r in records("us_renewal_clock_summary.csv"):
         if r["period"]!="later":
@@ -908,7 +931,7 @@ def check_renewal_results(records, agree):
            (r["duration_bin"]=="all" or r["duration_bin"]==i["duration_bin"])]
         for col in ("cells","predicted_crossings","signal_crossings","spot_gamma_crossings"):
             agree(sum(float(i[col]) for i in g),r[col])
-    print("Verified US renewal-width P&L, tail losses, training choices, trading-clock counts and 332 Shenzhen accounts.")
+    print("Verified renewal and daily-clock books, ES, frozen selections, six strict 2018 holdouts and 332 Shenzhen accounts.")
 
 
 def check(local=False):

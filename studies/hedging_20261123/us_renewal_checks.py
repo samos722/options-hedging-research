@@ -146,6 +146,22 @@ def licensed(root):
             got[fields], ref.loc[got.index, fields], atol=1e-7, rtol=0
         )
         independent(where, t, center_band=True)
+        from us_discrete_width import read as discrete_read
+
+        day_tables, _ = simulate(where, daily_clock_bands=True, valuation_check=True)
+        day_got = day_tables["summary"].set_index("method")
+        day_ref = (
+            discrete_read(f"{year}_windows")
+            .query("start==@start and names==@n")
+            .set_index("method")
+        )
+        pd.testing.assert_index_equal(
+            day_got.sort_index().index, day_ref.sort_index().index
+        )
+        np.testing.assert_allclose(
+            day_got[fields], day_ref.loc[day_got.index, fields], atol=1e-7, rtol=0
+        )
+        independent(where, day_tables, center_band=True)
     print(
         "Matched real 50/100-name account results and cash, including the AAPL seven-for-one split."
     )

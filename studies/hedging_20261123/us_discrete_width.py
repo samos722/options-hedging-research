@@ -8,7 +8,6 @@ import pandas as pd
 from delta_bands import DATA
 from discrete_renewal import GRID, widths
 from us_band import decide
-from us_fixed_book import endpoint_valuations
 from us_guard_study import risks
 from us_joint_run import replay
 from us_renewal import MULTIPLES, YEARS, RenewalPolicy, cost_inputs, source, summary_row
@@ -68,6 +67,8 @@ class DiscretePolicy:
 
 
 def book(z, qty):
+    from us_fixed_book import endpoint_valuations
+
     z.block_unknown_capacity = True
     m = StockExecutionMarket(z, qty)
     discrete = DiscretePolicy(z.gamma)
