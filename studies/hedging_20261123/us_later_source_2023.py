@@ -40,7 +40,11 @@ REGISTERED = tuple(
 # All amounts in unadjusted dollars per share. Each entry has a published OCC memo.
 # ticker, original optionid, prior strike, special, ordinary, memo date, ex, pay, memo number
 SPECIAL = {
-    "2023-01-03": ("WRB", 151502949, 75.0, 0.50, 0.0, "2023-01-04", "2023-01-12", "2023-01-24", 51719),
+    "2023-01-03": (("WRB", 151502949, 75.0, 0.50, 0.0, "2023-01-04", "2023-01-12", "2023-01-24", 51719),),
+    "2023-12-01": (
+        ("PCAR", 152514758, 95.0, 3.20, 0.0, "2023-12-06", "2023-12-14", "2024-01-04", 53691),
+        ("WRB", 154607579, 74.50, 0.50, 0.11, "2023-12-11", "2023-12-15", "2023-12-27", 53717),
+    ),
 }
 CLOSE_ROOT = BASE / "crossed_close_checks"
 
@@ -84,11 +88,9 @@ def clear_issue(z, label):
         setattr(z, attr, "|".join(s for s in getattr(z, attr).split("|") if s != label) or "complete")
 
 
-def adjust_special(z, b):
+def adjust_special(z, b, terms):
     """Exact standard-cash continuation independently checked against actual quotes, CRSP and OCC."""
-    if z.start not in SPECIAL:
-        return None
-    ticker, optionid, strike, special, ordinary, announced, ex, pay, memo = SPECIAL[z.start]
+    ticker, optionid, strike, special, ordinary, announced, ex, pay, memo = terms
     held = b.index[b.optionid.eq(optionid)]
     if not len(held):
         return None
@@ -103,7 +105,18 @@ def adjust_special(z, b):
     assert r.contract_size.eq(100).all() and r.ss_flag.astype(int).eq(0).all()
     actual = r.strike_price.to_numpy() / 1000
     np.testing.assert_allclose(actual, np.where(dates >= ex, strike - special, strike), rtol=0, atol=1e-10)
-    assert z.issue_counts["contract_or_row"] == sum(dates >= ex)
+    affected = int(sum(dates >= ex))
+    assert z.issue_counts["contract_or_row"] >= affected
+    listed = cached(
+        "occ_series_" + str(optionid),
+        "SELECT date, optionid, symbol, symbol_flag, contract_size, strike_price FROM optionm_all.opprcd2023 WHERE optionid=%s AND date BETWEEN %s AND %s ORDER BY date",
+        (optionid, z.start, dates[-1]),
+        BASE / "contract_evidence",
+    )
+    expiry = pd.Timestamp(b.at[i, "exdate"]).strftime("%y%m%d")
+    assert listed.date.tolist() == dates.tolist() and listed.contract_size.eq(100).all()
+    expected_symbol = [f"{ticker} {expiry}C{int(k)}" for k in r.strike_price]
+    assert listed.symbol.tolist() == expected_symbol and listed.symbol_flag.eq(1).all()
     assert ((r.best_offer >= r.best_bid) & (r.best_offer > 0) & (r.best_bid >= 0)).all()
     day = pd.Timestamp(ex)
     assert pd.Timestamp(announced) < day
@@ -114,16 +127,20 @@ def adjust_special(z, b):
     ].tolist() == [special]
     assert events.loc[events.distype.eq("CD"), "amount"].sum() == ordinary
     np.testing.assert_allclose(z.stock_div.at[day, i], special + ordinary, atol=1e-9, rtol=0)
-    z.strike_path = pd.DataFrame(
-        np.tile(z.strike.to_numpy(), (len(dates), 1)), index=z.dates, columns=z.names
-    )
+    if not hasattr(z, "strike_path"):
+        z.strike_path = pd.DataFrame(
+            np.tile(z.strike.to_numpy(), (len(dates), 1)), index=z.dates, columns=z.names
+        )
+        z.special_cash_proofs = {}
     z.strike_path[i] = actual
     if z.preclose_used.at[day, i]:
         prev = z.dates[z.dates.get_loc(day) - 1]
         move = z.stock_preclose_mid.at[day, i] - (z.stock_close.at[prev, i] - special)
         z.signal_preclose.at[day, i] = np.clip(z.delta.at[prev, i] + z.gamma.at[prev, i] * move, 0.0, 1.0)
-    clear_issue(z, "contract_or_row")
-    z.special_cash_proof = dict(
+    z.issue_counts["contract_or_row"] -= affected
+    if z.issue_counts["contract_or_row"] == 0:
+        clear_issue(z, "contract_or_row")
+    z.special_cash_proofs[ticker] = dict(
         ticker=ticker,
         optionid=optionid,
         occ_memo=memo,
@@ -293,9 +310,10 @@ def load_book(start, n, supplemental=True):
             "pending" if v is None else str(v) for v in missing.values()
         )
     if supplemental and z.issue_counts["contract_or_row"]:
-        memo = adjust_special(z, b)
-        if memo:
-            meta.update(occ_memo=memo, source_stage="supplemental")
+        memos = [adjust_special(z, b, terms) for terms in SPECIAL.get(z.start, ())]
+        used = [str(memo) for memo in memos if memo is not None]
+        if used:
+            meta.update(occ_memo="|".join(used), source_stage="supplemental")
     if supplemental:
         bad = crossed_only(z)
         evidence = close_manifest(start) if bad else None
@@ -387,6 +405,29 @@ def verify_history_and_draw(start, z, b, market, pool):
     assert b.exdate.ge(days[-1]).all()
 
 
+def verify_adjusted_panel(z):
+    """Replay just the source transformation from the untouched clock and original option series."""
+    original, listing = load(z.start, z.requested, "preclose")
+    pd.testing.assert_frame_equal(z.option_bid, original.option_bid)
+    pd.testing.assert_frame_equal(z.option_ask, original.option_ask)
+    pd.testing.assert_frame_equal(z.signal_lag, original.signal_lag)
+    expected = original.signal_preclose.copy()
+    strikes = np.tile(original.strike.to_numpy(), (len(z.dates), 1))
+    for row in z.special_cash_proofs.values():
+        column = listing.index[listing.optionid.eq(row["optionid"])][0]
+        j = z.names.index(column)
+        day = pd.Timestamp(row["effective"])
+        k = z.dates.get_loc(day)
+        strikes[k:, j] += row["strike_change"]
+        if z.preclose_used.iat[k, j]:
+            previous_spot = original.stock_close.iat[k - 1, j]
+            price_change = original.stock_preclose_mid.iat[k, j] - previous_spot - row["strike_change"]
+            estimate = original.delta.iat[k - 1, j] + original.gamma.iat[k - 1, j] * price_change
+            expected.iat[k, j] = max(0, min(1, estimate))
+    np.testing.assert_allclose(strikes, z.strike_path.to_numpy(), rtol=0, atol=1e-10)
+    np.testing.assert_allclose(expected.to_numpy(), z.signal_preclose.to_numpy(), rtol=0, atol=1e-12)
+
+
 def audit(*, only_ready=False, write=True):
     snapshots, books = [], []
     first, last = source_limits(YEAR)
@@ -436,6 +477,8 @@ def audit(*, only_ready=False, write=True):
             z, b, lots, meta = load_book(start, n)
             if z is not None:
                 verify_history_and_draw(start, z, b, market, pool)
+                if hasattr(z, "special_cash_proofs"):
+                    verify_adjusted_panel(z)
                 assert list(z.history_returns.index.strftime("%Y-%m-%d")) == hist
                 assert list(z.history_returns.columns) == z.names + ["SPY", "QQQ"]
                 assert z.stock_close.shape == (11, n) and z.option_bid.shape == (11, n)
@@ -446,6 +489,8 @@ def audit(*, only_ready=False, write=True):
     a, b = pd.DataFrame(books), pd.DataFrame(snapshots)
     if write and not only_ready:
         assert len(a) == 24 and len(b) == 12
+        if a.source_stage.eq("pending_close_audit").any():
+            raise FileNotFoundError("Closing evidence pending; run --fetch-closes before publishing coverage")
         a.to_csv(HERE / "us_later_source_2023_coverage.csv", index=False)
         b.to_csv(HERE / "us_later_source_2023_snapshots.csv", index=False)
     return a, b
@@ -469,7 +514,7 @@ if __name__ == "__main__":
         with ThreadPoolExecutor(args.workers) as pool:
             for _ in pool.map(collect_date, dates):
                 pass
-    if args.fetch_closes:
+    if args.fetch or args.fetch_closes:
         for start in dates:
             collect_closes(start)
     from contextlib import nullcontext
@@ -479,7 +524,7 @@ if __name__ == "__main__":
         if args.offline
         else nullcontext()
     ):
-        books, tapes = audit(only_ready=args.progress)
+        books, tapes = audit(only_ready=args.progress or args.start is not None)
     print(f"{len(tapes)}/12 signatures; {len(books)}/24 signed book statuses")
     if len(books):
         print(books.groupby(["names", "status"]).size().to_string())
