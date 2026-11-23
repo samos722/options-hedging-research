@@ -2,7 +2,6 @@
 
 from argparse import ArgumentParser
 from functools import partial
-from importlib import import_module
 
 import numpy as np
 import pandas as pd
@@ -56,9 +55,10 @@ def score_book(z, lots):
 
 
 def run_stage(year):
-    provider = import_module(f"us_earlier_source_{year}")
-    dates = tuple(provider.planned_starts())
-    items = list(provider.stream())
+    from us_earlier_source import planned_starts, stream
+
+    dates = tuple(planned_starts(year))
+    items = list(stream(year))
     if len(items) != len(dates) or [str(a) for a, _, _, _, _ in items] != list(dates):
         raise ValueError("stage does not cover exactly the registered annual calendar")
     windows, prices, coverage = [], [], []
