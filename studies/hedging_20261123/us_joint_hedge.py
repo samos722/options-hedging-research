@@ -29,7 +29,8 @@ def interest_rate(days):
 
 
 class Market:
-    def __init__(self, data, initial_lots=None):
+    def __init__(self, data, initial_lots=None, *, existing_mark=False):
+        self.existing_mark = bool(existing_mark)
         self.dates = pd.DatetimeIndex(data.dates)
         self.assets = list(data.names) + list(data.funds)
         self.n = len(data.names)
@@ -128,7 +129,7 @@ class Market:
         predicted = self.option_mid[prev] + call_value(p2[:, :self.n], strike, vol, year2) - old
         predicted = np.maximum.reduce([predicted, p2[:, :self.n]-strike, np.zeros_like(predicted)])
         liability = 100 * (predicted @ self.contracts[prev])
-        if k+1 == len(self.dates)-1:
+        if k+1 == len(self.dates)-1 and not self.existing_mark:
             liability += 50 * (self.contracts[prev] @ (self.option_ask[prev]-self.option_bid[prev])) + 1.65*self.contracts[k+1].sum()
         return Scenarios(p1, p2, liability, half, interest_rate(self.calendar_days[prev]),
                          interest_rate(self.calendar_days[k]))
@@ -181,7 +182,7 @@ class Scenarios:
         cash = book.cash - max(-book.cash, 0)*self.first_rate
         fees = np.abs(orders) @ (self.p1*(self.half+EQUITY_SLIPPAGE)).T + commission(orders)[:, None]
         after = cash - orders@self.p1.T - fees
-        wealth = (cash + book.receivable + self.p2@book.held - self.liability)[None, :]
+        wealth = (cash + book.receivable + self.p2@book.held - self.liability - getattr(book,"origin",0.))[None, :]
         wealth = wealth + orders@(self.p2-self.p1).T - fees - self.second_rate*np.maximum(-after, 0)
         return top_mean(-wealth), wealth.mean(axis=1)
 

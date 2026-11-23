@@ -90,6 +90,7 @@ def acquire(start):
 def coverage():
     rows=[]
     for start in starts():
+        tape=read_snapshot(start,TAPE)
         for adv,cap in GROUPS:
             for n in (50,100):
                 z=load(start,n,adv,cap)
@@ -103,6 +104,14 @@ def coverage():
                         etf_1545=z.etf_preclose_mid.iloc[1:].count().sum(),
                         proxy_updates=z.preclose_used.iloc[1:].sum().sum(),
                         valid_initial_iv=z.iv.iloc[0].gt(0).sum())
+                    if tape is not None:
+                        for label,ids in (("stock",z.names),("etf",z.etf_permno.to_list())):
+                            observed=tape.loc[tape.permno.isin(ids)]
+                            ages=observed.loc[observed.mid.notna(),"age_sec"]
+                            r[label+"_verified_identity_days"]=int(observed.verified_map.sum())
+                            r[label+"_strict_link_days"]=int(observed.strict_map.sum())
+                            r[label+"_max_1545_age_sec"]=ages.max()
+                            r[label+"_median_1545_age_sec"]=ages.median()
                     r.update({"invalid_"+k:v for k,v in z.issue_counts.items()})
                 rows.append(r)
     df=pd.DataFrame(rows)

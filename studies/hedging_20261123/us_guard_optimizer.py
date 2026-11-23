@@ -52,7 +52,7 @@ class TradeProblem:
         self.fee_bp = fee = self.half[asset]+EQUITY_SLIPPAGE+np.maximum(.005,.35/sizes)/spot[asset]
         ret = ((scene.p2-scene.p1)/spot)[:,asset]*sign
         cash = book.cash-max(0.,-book.cash)*scene.first_rate
-        baseline = (cash+book.receivable+scene.p2@book.held-scene.liability)*scale
+        baseline = (cash+book.receivable+scene.p2@book.held-scene.liability-getattr(book,"origin",0.))*scale
         self.mean0 = baseline.mean()
         self.objective = np.zeros(relax+1)
         self.objective[:q] = fee-ret.mean(axis=0)

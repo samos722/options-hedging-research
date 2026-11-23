@@ -24,6 +24,10 @@ class Account:
         self.cost = dict.fromkeys(COST, 0.)
         self.cost.update(option_spread=100*(lots@(m.option_mid[0]-m.option_bid[0])),
                          commission=.65*lots.sum(), slippage=lots.sum())
+        self.origin = 0.
+        if m.existing_mark:
+            self.origin = self.cash + self.held@m.mid[0] - 100*(lots@m.option_mid[0])
+            self.cost = dict.fromkeys(COST,0.)
         self.gross = 0.
         self.stock_gain = self.fund_gain = 0.
         self.tickets = self.etf_tickets = self.etf_days = self.infeasible = self.decisions = 0
@@ -72,14 +76,14 @@ class Account:
         self.held += order
         assert (self.held >= 0).all() and np.equal(self.held, np.rint(self.held)).all()
         option_value = -100*(m.contracts[k]@m.option_mid[k])
-        if k == len(m.dates)-1:
+        if k == len(m.dates)-1 and not m.existing_mark:
             count = m.contracts[k].sum()
             self.cash -= 100*(m.contracts[k]@m.option_ask[k]) + 1.65*count
             self.cost["commission"] += .65*count
             self.cost["slippage"] += count
             self.cost["option_spread"] += 100*(m.contracts[k]@(m.option_ask[k]-m.option_mid[k]))
             option_value = 0.
-        self.pnl = self.cash + self.receivable + self.held@m.mid[k] + option_value
+        self.pnl = self.cash + self.receivable + self.held@m.mid[k] + option_value - self.origin
         np.testing.assert_allclose(self.pnl, self.gross - sum(self.cost.values()), rtol=1e-9, atol=1e-7)
 
 

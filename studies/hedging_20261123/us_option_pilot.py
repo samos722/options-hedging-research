@@ -13,7 +13,7 @@ ROOT = OUT/"us_option_pilot_20240603"
 START, END = "2024-06-03", "2024-06-17"
 
 
-def cached(tag, query, args, root=ROOT):
+def cached(tag, query, args, root=ROOT, timeout_seconds=120):
     root.mkdir(parents=True,exist_ok=True)
     path, meta = root/(tag+".csv"), root/(tag+".json")
     request = hashlib.sha256((query+repr(args)).encode()).hexdigest()
@@ -22,7 +22,7 @@ def cached(tag, query, args, root=ROOT):
         if m["request"]==request and hashlib.sha256(path.read_bytes()).hexdigest()==m["sha256"]:
             return pd.read_csv(path)
     with connect() as c,c.cursor() as cursor:
-        cursor.execute("SET LOCAL statement_timeout = '120s'")
+        cursor.execute("SET LOCAL statement_timeout = %s",(str(int(timeout_seconds))+"s",))
         sql = cursor.mogrify(query,args).decode()
         with NamedTemporaryFile(mode="wb",dir=root,delete=False) as f:
             stage = Path(f.name)
