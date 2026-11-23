@@ -854,6 +854,40 @@ def structural_rows():
     return rows
 
 
+def center_application_rows():
+    base = dict(market="美国股票与上市期权", names=50, size_rule="oi_10pct", adv_band="high", cap_band="large",
+                method="band02", allowance_bp=0)
+    rows = []
+    summary = "delta_bands/us_center_execution_summary.csv"
+    limits = "delta_bands/us_center_execution_bounds.csv"
+    keys = ["price","scale","no_floor"]
+    bounds = pd.read_csv(HERE / limits).groupby(keys,as_index=False).agg(lo=("net_joint_lo","min"),hi=("es_joint_hi","max"))
+    results = pd.read_csv(HERE / summary).query("period == 'all'").merge(bounds,on=keys,how="left",validate="one_to_one")
+    for r in results.itertuples():
+        passed = r.lo > 0 and r.hi <= 0
+        rows.append(base | dict(family=f"69本成交敏感性/{r.price}/费率{r.scale}/免最低费{r.no_floor}", windows=r.windows,
+            eligible_calendar_windows=75,coverage_fraction=r.windows/75,tail_mass=.05*r.windows,
+            policy="该回放费用下达到双界，实盘需核成交" if passed else "保留逐股每日对冲",
+            assessment="同单改执行与估值，按原69本配对", source=summary,
+            net_gain_bp=r.net_gain_bp,cost_saved_bp=r.cost_saved_bp,
+            gross_holding_gain_bp=r.holding_gain_bp+r.mark_difference_bp,close_fill_difference_bp=r.close_fill_difference_bp,
+            daily_es95_bp=r.daily_es_bp,alt_es95_bp=r.alt_es_bp,es_change_bp=r.es_change_bp,
+            daily_tickets=r.daily_fills,alt_tickets=r.alt_fills,net_joint_lo=r.lo,es_joint_hi=r.hi,
+            joint_reference=limits if pd.notna(r.lo) else None))
+    summary = "delta_bands/us_goog_recovery_summary.csv"
+    limits = "delta_bands/us_goog_recovery_bounds.csv"
+    bounds=pd.read_csv(HERE / limits).groupby("coordinate",as_index=False).agg(lo=("net_joint_lo","min"),hi=("es_joint_hi","max"))
+    for r in pd.read_csv(HERE/summary).merge(bounds,on="coordinate",validate="one_to_one").itertuples():
+        assert np.isclose(r.daily_es_lower,r.daily_es_upper) and np.isclose(r.alt_es_lower,r.alt_es_upper)
+        rows.append(base | dict(family=f"71本含KMR与GOOG补充/{r.coordinate}", windows=r.windows,
+            eligible_calendar_windows=75,coverage_fraction=r.windows/75,tail_mass=.05*r.windows,
+            policy="可识别账达到历史双界，需核复杂交付及实际费用",assessment="未付权益同额，合并尾部可识别",
+            net_gain_bp=r.mean_net_bp,cost_saved_bp=r.mean_saved_bp,gross_holding_gain_bp=r.mean_holding_bp,
+            daily_es95_bp=r.daily_es_lower,alt_es95_bp=r.alt_es_lower,es_change_bp=r.es_change_upper,
+            net_joint_lo=r.lo,es_joint_hi=r.hi,joint_reference=limits,source=summary))
+    return rows
+
+
 def early_confirmation_rows():
     prefix = "delta_bands/us_band_confirm_"
     summary = pd.read_csv(HERE / (prefix + "summary.csv"))
@@ -1229,7 +1263,7 @@ def main():
     assert len(legacy) == 172
     table = pd.DataFrame(legacy + us_portfolio_rows() + china_transfer_rows() + additional_us_rows()
                          + china_full_universe_rows() + china_verified_action_rows() + china_intraday_rows()
-                         + china_two_session_rows() + china_style_clock_rows() + china_split_rows() + locked_china_rows() + recovery_rows() + band_rows() + band_trait_rows() + band_borrow_rows() + band_recovered_rows() + nested_rows() + ticket_cost_rows() + structural_rows() + reset_rows() + horizon_rows() + early_confirmation_rows())
+                         + china_two_session_rows() + china_style_clock_rows() + china_split_rows() + locked_china_rows() + recovery_rows() + band_rows() + band_trait_rows() + band_borrow_rows() + band_recovered_rows() + nested_rows() + ticket_cost_rows() + structural_rows() + reset_rows() + horizon_rows() + early_confirmation_rows() + center_application_rows())
     first = ["market", "family", "names", "size_rule", "adv_band", "cap_band", "sector", "industry_book",
              "method", "windows", "allowance_bp", "policy", "assessment", "net_gain_bp", "cost_saved_bp",
              "gross_holding_gain_bp", "daily_es95_bp", "alt_es95_bp", "es_change_bp"]

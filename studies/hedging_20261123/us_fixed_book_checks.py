@@ -165,9 +165,9 @@ def write_example(folder, n=75):
     (folder / "book.json").write_text(json.dumps(config, indent=2) + "\n")
 
 
-def independent(folder, tables):
+def independent(folder, tables, *, center_band=False):
     """Rebuild each date's wealth from opening balances and the exported filled orders."""
-    m, z, _, _, _ = read_bundle(folder)
+    m, z, _, _, _ = read_bundle(folder, center_band=center_band)
     orders = tables["orders"].set_index(["method", "date", "asset"]).sort_index()
     journal = tables["sessions"].set_index(["method", "date"])
     for method in tables["summary"].method:
@@ -229,7 +229,6 @@ def independent(folder, tables):
 
 def historical(folder, start="2021-01-04", n=100, subset=None):
     from us_long_validation import load, sized
-    from us_joint_run import Account
     from us_band_contract_2021 import repair_contract
     from us_band_close_2021 import repair_quotes
 
@@ -250,6 +249,13 @@ def historical(folder, start="2021-01-04", n=100, subset=None):
 
         ix = np.sort(ranking(z.names)[:subset])
         z, qty, n = subpanel(z, ix), qty[ix], len(ix)
+    return write_historical_bundle(folder, z, qty)
+
+
+def write_historical_bundle(folder, z, qty):
+    from us_joint_run import Account
+
+    n = len(qty)
     m = Market(z, qty, existing_mark=True)
     opening = Account(m)
     folder.mkdir()
@@ -330,6 +336,18 @@ def historical(folder, start="2021-01-04", n=100, subset=None):
         close_gamma=z.gamma.where(z.gamma.ge(0)),
     ).items():
         out[key] = np.column_stack([value, np.full((len(m.dates), 2), np.nan)]).ravel()
+    # Preserve dated terms for the legacy cohorts with audited special cash or rounded splits.
+    notices = [
+        (v["optionid"], v["effective"], v["occ_memo"])
+        for v in getattr(z, "special_cash_proofs", {}).values()
+    ]
+    if hasattr(z, "forward_split"):
+        x = z.forward_split
+        notices.append((x.optionid, x.effective, x.memo))
+    for optionid, when, memo in notices:
+        take = out.date.eq(pd.Timestamp(when)) & out.option_id.eq(str(optionid))
+        assert take.sum() == 1
+        out.loc[take, "strike_adjustment_source"] = f"OCC information memo {memo}"
     known = out.cutoff_delta.notna() | out.cutoff_mid.notna()
     out["signal_known_at"] = pd.Series(s.decision_at.to_numpy()[r.ravel()]).where(known)
     out.to_csv(folder / "tape.csv", index=False)

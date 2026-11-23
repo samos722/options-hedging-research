@@ -13,6 +13,12 @@ python us_fixed_book.py "$workdir/book" "$workdir/result"
 python us_fixed_book_checks.py
 ```
 
+## 直接运行通过早期检验的 0.02 中心带
+
+`python us_fixed_book.py "$workdir/book" "$workdir/center" --center-band` 只比较逐股每日与 0.02 越界回中心。该模式接受 **50–100 只股票和 0–2 只 ETF**。已有 ETF 库存时两账按容量向零调，纯个股账可直接省略 ETF，也可省略收盘 gamma。两账使用同一实际期初持仓、现金及应收，成交单列佣金、半点差、滑点及冲击，负现金逐日计息。默认冲击系数 `impact_coefficient=0.2`，可在 book.json 改为实际估计。资金压力、拒单及持仓差可从逐日导出复算。程序也接受其他名册，独立效果证据的适用范围见50股高成交额、档内相对较大市值的检验。单本回放只能给已实现盈亏与压力，真实 ES 需要多窗口。为比较真实账户费率，可在新的输出目录分别使用原费率与账户费率运行。[独立检验](us_band_confirm_results.md) · [成交与成本敏感性](us_center_execution_results.md)
+
+若已核实的整倍正向拆股将行权价四舍五入至美分，或特别现金分派导致标准合约行权价等额下调，在生效日该股票的 tape.csv 行填 `strike_adjustment_source`（如具体 OCC 通告编号），并记录原条款可用时点。特别现金分派还须在 dividends.csv 的同日同资产给出一笔 `distype=SD` 且金额等于行权价降幅。名册中的合约身份、交付、到期与逐日条款须一致；该检查核对提供的凭据与字段，来源真实性由输入提供者另核。普通等价拆股维持原输入格式。`python us_center_bundle_checks.py` 校验示例；有三年授权缓存时附 `--licensed` 可将 69 本逐一导出为纯股票输入、移除 gamma，再通过同一程序重建全部费用、净值及订单数。
+
 ## 输入
 
 | 文件 | 内容 |

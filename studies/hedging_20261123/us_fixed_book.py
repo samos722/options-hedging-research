@@ -44,7 +44,7 @@ def timestamps(values):
     )
 
 
-def read_bundle(folder):
+def read_bundle(folder, *, center_band=False):
     folder = Path(folder)
     config = json.loads((folder / "book.json").read_text())
     require(
@@ -67,8 +67,9 @@ def read_bundle(folder):
     stocks = meta[meta.kind.eq("stock")].set_index("asset")
     funds = meta[meta.kind.eq("etf")].set_index("asset")
     require(
-        50 <= len(stocks) <= 100 and len(funds) == 2,
-        "expected 50–100 stocks and two hedge ETFs",
+        50 <= len(stocks) <= 100
+        and (len(funds) <= 2 if center_band else len(funds) == 2),
+        "expected 50–100 stocks and up to two ETFs in center-band mode, or two ETFs for the joint strategies",
     )
     require(
         stocks.option_id.ne("").all()
@@ -286,11 +287,7 @@ def read_bundle(folder):
         and (ratio >= 1).all().all(),
         "only standard contracts and verified integer forward splits are supported",
     )
-    require(
-        strikes.gt(0).all().all()
-        and np.allclose(strikes * factor, strikes.iloc[0].to_numpy(), rtol=1e-10),
-        "strike or deliverable adjustment requires an explicit corporate-action adapter",
-    )
+    require(strikes.gt(0).all().all(), "strike must be positive")
     iv = wide(tape, "close_iv", names)
     require((iv > 0).all().all(), "close IV must be positive")
     close = wide(tape, "underlying_close", names, minimum=0)
@@ -322,6 +319,42 @@ def read_bundle(folder):
             and payments.amount.ge(0).all(),
             "invalid ex-date, payment date, asset or cash distribution",
         )
+    # Use the actual listed strikes. Only an identified event can relax economic equivalence.
+    previous = strikes.shift().iloc[1:]
+    changed = ~np.isclose(strikes.iloc[1:] * ratio, previous, rtol=1e-10, atol=1e-8)
+    for k, j in np.argwhere(changed):
+        day, name = previous.index[k], names[j]
+        row = stock_rows.loc[(day, name)]
+        label = row.get("strike_adjustment_source")
+        require(
+            isinstance(label, str) and bool(label.strip()),
+            "strike or deliverable adjustment requires an explicit corporate-action adapter or identified listed strike notice",
+        )
+        before, after, multiple = (
+            previous.iat[k, j],
+            strikes.at[day, name],
+            ratio.iat[k, j],
+        )
+        if multiple > 1:
+            require(
+                abs(after - before / multiple) <= 0.005000001
+                and abs(100 * after - round(100 * after)) < 1e-8,
+                "listed split strike differs from cent-rounded prior strike",
+            )
+        else:
+            matches = payments[payments.asset.eq(name) & payments.ex_date.eq(day)]
+            kind = matches.get("distype", pd.Series(index=matches.index, dtype=str))
+            require(
+                before > after
+                and np.isclose(
+                    matches.loc[kind.eq("SD"), "amount"].astype(float),
+                    before - after,
+                    rtol=0,
+                    atol=1e-8,
+                ).sum()
+                == 1,
+                "a cash-adjusted strike must match an identified special cash distribution",
+            )
     z = SimpleNamespace(
         optionid=stocks.option_id,
         names=names,
@@ -398,8 +431,9 @@ def reset_market(m, z, config):
                     )
                 )
     factor = z.contract_counts
-    for day, changed in factor.diff().iloc[1:].iterrows():
-        for name in factor.columns[changed.ne(0)]:
+    adjusted = factor.ne(factor.shift()) | z.strike_path.ne(z.strike_path.shift())
+    for day, changed in adjusted.iloc[1:].iterrows():
+        for name in factor.columns[changed]:
             changes[day].append(z.terms_announced.at[day, name])
     return ResetMarket(
         z,
@@ -413,9 +447,24 @@ def reset_market(m, z, config):
     )
 
 
-def simulate(folder, *, reset_depths=False):
-    m, z, sessions, config, allowance = read_bundle(folder)
-    if reset_depths:
+def simulate(folder, *, reset_depths=False, center_band=False):
+    require(not (reset_depths and center_band), "choose one replay mode")
+    m, z, sessions, config, allowance = read_bundle(folder, center_band=center_band)
+    if center_band:
+        from us_tail_fee import StockExecutionMarket
+
+        m = StockExecutionMarket(
+            z,
+            m.contracts[0],
+            eta=float(config.get("impact_coefficient", 0.2)),
+            costs=m.costs,
+            opening=m.opening,
+            max_adv_fraction=m.max_adv_fraction,
+        )
+        methods = dict(daily=0, band02=0)
+        rules = {"band02": partial(decide, width=0.02)}
+        rejoin = ()
+    elif reset_depths:
         from us_reset import BUDGETS, OPTIMIZED, choose, rules as depth_rules
 
         m = reset_market(m, z, config)
@@ -435,20 +484,22 @@ def simulate(folder, *, reset_depths=False):
         m,
         "preclose",
         debug=True,
-        fallback=not m.has_history,
+        fallback=center_band or not m.has_history,
         method_budgets=methods,
         session_rules=rules,
         rejoin_methods=rejoin,
     )
     out = out.merge(risks(m, journal, trace), on="method", validate="one_to_one")
     tables = dict(summary=out, sessions=journal)
-    if not reset_depths:
+    impact_in_account = reset_depths or center_band
+    if not impact_in_account:
         tables["impact"] = price_orders(
             m, z, out, {(k, method): q for k, method, q in trace}
         )
     initial = Account(m)
     h = {method: initial.held.copy() for method in methods}
     rows = []
+    fund_count = len(z.funds)
     for k, method, order in trace:
         h[method] *= m.splits[k]
         filled = np.where(m.tradeable[k], order, 0)
@@ -467,10 +518,10 @@ def simulate(folder, *, reset_depths=False):
                     clock=ns.clock,
                     method=method,
                     asset=m.assets,
-                    kind=["stock"] * m.n + ["etf"] * 2,
-                    option_id=[*z.optionid, "", ""],
-                    option_delta=np.r_[signal, np.nan, np.nan],
-                    daily_target_shares=np.r_[target, 0, 0],
+                    kind=["stock"] * m.n + ["etf"] * fund_count,
+                    option_id=[*z.optionid, *([""] * fund_count)],
+                    option_delta=np.r_[signal, np.full(fund_count, np.nan)],
+                    daily_target_shares=np.r_[target, np.zeros(fund_count)],
                     capacity_shares=limit,
                     fill_price_ex_slippage=np.where(
                         filled > 0, m.ask[k], np.where(filled < 0, m.bid[k], np.nan)
@@ -489,7 +540,7 @@ def simulate(folder, *, reset_depths=False):
                 )
             )
         )
-        if reset_depths:
+        if impact_in_account:
             from us_tail_fee import impact
 
             rows[-1]["impact_usd"] = impact(
@@ -500,7 +551,7 @@ def simulate(folder, *, reset_depths=False):
         filled = orders[orders.method.eq(r.method)]
         for key in (
             ("commission", "spread", "slippage", "impact")
-            if reset_depths
+            if impact_in_account
             else ("commission", "spread", "slippage")
         ):
             measured = filled[key + "_usd"].sum() / r.nominal_usd * 10000
@@ -522,6 +573,8 @@ def simulate(folder, *, reset_depths=False):
         equity_costs=asdict(m.costs),
         sources=config["sources"],
     )
+    if center_band:
+        recap.update(center_band=True, delta_width=0.02, impact_coefficient=m.eta)
     if reset_depths:
         recap.update(
             impact_coefficient=m.eta,
@@ -532,8 +585,8 @@ def simulate(folder, *, reset_depths=False):
     return tables | {"orders": orders}, recap
 
 
-def export(folder, destination, *, reset_depths=False):
-    tables, recap = simulate(folder, reset_depths=reset_depths)
+def export(folder, destination, *, reset_depths=False, center_band=False):
+    tables, recap = simulate(folder, reset_depths=reset_depths, center_band=center_band)
     dest = Path(destination)
     require(not dest.exists(), "choose a new output directory")
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -553,14 +606,25 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("book", type=Path)
     ap.add_argument("output", type=Path)
-    ap.add_argument(
+    group = ap.add_mutually_exclusive_group()
+    group.add_argument(
+        "--center-band",
+        action="store_true",
+        help="compare daily and 0.02 center-band inventories with complete execution costs",
+    )
+    group.add_argument(
         "--reset-depths",
         action="store_true",
         help="run the registered integer reset policies with impact in the account",
     )
     args = ap.parse_args()
     print(
-        export(args.book, args.output, reset_depths=args.reset_depths)[
+        export(
+            args.book,
+            args.output,
+            reset_depths=args.reset_depths,
+            center_band=args.center_band,
+        )[
             ["method", "daily_pnl_bp", "alt_pnl_bp", "net_gain_bp", "cost_saved_bp"]
         ].to_string(index=False)
     )

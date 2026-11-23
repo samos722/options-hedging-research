@@ -37,7 +37,7 @@ def fees(q, spot, half, sigma, adv, costs, eta):
     )
 
 
-class TicketMarket(Market):
+class StockExecutionMarket(Market):
     def __init__(
         self,
         data,
@@ -60,12 +60,6 @@ class TicketMarket(Market):
             raise ValueError("impact coefficient must be finite and nonnegative")
         self.eta = eta
         self.sigma = past_volatility(data)
-        self.gamma = data.gamma.to_numpy(float, copy=True)
-        if self.has_history:
-            gross = 1 + self.history
-            if (gross <= 0).any():
-                raise ValueError("positive historical price relatives required")
-            self.history = gross / gross.mean(axis=0) - 1
 
     def observed(self, k):
         return np.isfinite(self.sigma[k]) & (self.adv[k - 1] > 0)
@@ -73,6 +67,20 @@ class TicketMarket(Market):
     def context(self, k, clock):
         spot, target, limit, half, live = super().context(k, clock)
         return spot, target, np.where(self.observed(k), limit, 0), half, live
+
+    def fill_impact(self, k, q):
+        return impact(q, self.mid[k], self.sigma[k], self.adv[k - 1], self.eta).sum()
+
+
+class TicketMarket(StockExecutionMarket):
+    def __init__(self, data, lots, **kwargs):
+        super().__init__(data, lots, **kwargs)
+        self.gamma = data.gamma.to_numpy(float, copy=True)
+        if self.has_history:
+            gross = 1 + self.history
+            if (gross <= 0).any():
+                raise ValueError("positive historical price relatives required")
+            self.history = gross / gross.mean(axis=0) - 1
 
     def scenario(self, k, inputs):
         scene = super().scenario(k, inputs)
@@ -88,9 +96,6 @@ class TicketMarket(Market):
             )
             scene.recourse.limit[:, ~self.observed(k)] = 0.0
         return scene
-
-    def fill_impact(self, k, q):
-        return impact(q, self.mid[k], self.sigma[k], self.adv[k - 1], self.eta).sum()
 
 
 @dataclass

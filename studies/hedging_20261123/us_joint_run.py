@@ -16,7 +16,8 @@ METHODS = {"daily": 0, "alternate": 0, "joint": 0, "stocks": 0,
 class Account:
     def __init__(self, m):
         lots = m.contracts[0]
-        self.held = np.r_[np.floor(100*lots*m.signals["prior"][0]+.5), 0., 0.]
+        self.held = np.zeros(len(m.assets))
+        self.held[:m.n] = np.floor(100*lots*m.signals["prior"][0]+.5)
         self.cash = 100*(lots@m.option_bid[0]) - self.held@m.mid[0] - 1.65*lots.sum()
         self.receivable = 0.
         self.payments = defaultdict(float)

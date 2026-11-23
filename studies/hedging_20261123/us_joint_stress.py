@@ -12,7 +12,7 @@ POLICIES = ("daily", "alternate", "stocks", "joint")
 
 def shock(m, k, case):
     n = m.n
-    move = np.zeros(n+2)
+    move = np.zeros_like(m.mid[k])
     iv_jump = np.zeros(n)
     if case == "market_up_iv_up":
         move[:] = .10

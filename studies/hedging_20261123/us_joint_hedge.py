@@ -249,7 +249,9 @@ class Scenarios:
 
 def full_order(book, inputs):
     _, target, limit, _, _ = inputs
-    return np.clip(np.r_[target, 0., 0.] - book.held, -limit, limit)
+    order = -book.held.copy()
+    order[:len(target)] += target
+    return np.clip(order, -limit, limit)
 
 
 def choose(market, book, inputs, scene, budget, etfs):
