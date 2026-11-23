@@ -143,7 +143,7 @@ def market_ticks(api, s, d):
             signed.to_parquet(index=False),
             m | dict(earliest=ticks.time.min() if len(ticks) else None),
         )
-    return pd.read_parquet(p), pd.read_parquet(q)
+    return pd.read_parquet(p, use_threads=False), pd.read_parquet(q, use_threads=False)
 
 
 def run():

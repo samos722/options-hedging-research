@@ -55,8 +55,12 @@ def market_range(start):
 
 def independent_actions(start, names, end):
     """Implementation date in TuShare and actual ex-date action ratios in TongdaXin."""
-    records = pd.read_parquet(fetch("actions", BASE + PATHS["actions"]))
-    tdx = pd.read_parquet(fetch("tdx_events", BASE + PATHS["tdx_events"]))
+    records = pd.read_parquet(
+        fetch("actions", BASE + PATHS["actions"]), use_threads=False
+    )
+    tdx = pd.read_parquet(
+        fetch("tdx_events", BASE + PATHS["tdx_events"]), use_threads=False
+    )
     a = start.replace("-", "")
     b = str(end.date()).replace("-", "")
     d = records[
@@ -142,7 +146,7 @@ def _get_frames(start, code, *, allow_fetch=False):
                 ):
                     groups.append(i)
             x = (
-                pf.read_row_groups(groups, columns=cols)
+                pf.read_row_groups(groups, columns=cols, use_threads=False)
                 .to_pandas()
                 .rename(columns={stamp: "time"})
             )
@@ -165,7 +169,7 @@ def _get_frames(start, code, *, allow_fetch=False):
         ]
         assert not x.time.duplicated().any()
         sign(out, x.to_parquet(index=False), meta)
-    return pd.read_parquet(out), source
+    return pd.read_parquet(out, use_threads=False), source
 
 
 def alternatives(start, missing, close, low, high):

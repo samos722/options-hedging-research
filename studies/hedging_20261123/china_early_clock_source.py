@@ -27,7 +27,10 @@ def _direct(symbol, date, close, full_halt):
         folder / (symbol + "_ticks.parquet"),
         meta | dict(endpoint="historical_transactions", limit=2000),
     )
-    minute, ticks = pd.read_parquet(mp), pd.read_parquet(tp)
+    minute, ticks = (
+        pd.read_parquet(mp, use_threads=False),
+        pd.read_parquet(tp, use_threads=False),
+    )
     receipt = json.loads(tp.with_suffix(".json").read_text())
     if full_halt:
         assert not ticks.vol.gt(0).any() and not minute.vol.gt(0).any(), (day, symbol)
@@ -122,7 +125,7 @@ def strict(start):
         and direction_down.loc[dates].gt(0).all().all()
     )
     verified = ROOT / f"suspend_{dates[0].year}.parquet"
-    susp = pd.read_parquet(_verified_file(verified, {}))
+    susp = pd.read_parquet(_verified_file(verified, {}), use_threads=False)
     s = susp[susp.suspend_type.eq("S")].copy()
     s["day"] = pd.to_datetime(s.trade_date.astype(str))
     flagged = {(d, c[:6]) for d, c in zip(s.day, s.ts_code)}
