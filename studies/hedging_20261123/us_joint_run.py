@@ -33,6 +33,8 @@ class Account:
         if m.existing_mark:
             self.origin = self.cash + self.receivable + self.held@m.mid[0] - 100*(lots@m.option_mid[0])
             self.cost = dict.fromkeys(COST,0.)
+        if hasattr(m, "fill_impact"):
+            self.cost["impact"] = 0.
         self.gross = 0.
         self.stock_gain = self.fund_gain = 0.
         self.tickets = self.etf_tickets = self.etf_days = self.infeasible = self.decisions = 0
@@ -77,7 +79,10 @@ class Account:
         self.cost["equity_spread"] += spread
         self.cost["slippage"] += slip
         self.cost["commission"] += com
-        self.cash -= order@m.mid[k] + spread + slip + com
+        impact = m.fill_impact(k, order) if "impact" in self.cost and hasattr(m, "fill_impact") else 0.
+        if impact:
+            self.cost["impact"] += impact
+        self.cash -= order@m.mid[k] + spread + slip + com + impact
         self.held += order
         assert (self.held >= 0).all() and np.equal(self.held, np.rint(self.held)).all()
         option_value = -100*(m.contracts[k]@m.option_mid[k])
@@ -157,7 +162,7 @@ def replay(m, clock, debug=False, fallback=False, additional=None, method_budget
     out = []
     for method, book in books.items():
         costs = {key+"_bp":value*mult for key,value in book.cost.items()}
-        saved = {key+"_saved_bp": (b.cost[key]-book.cost[key])*mult for key in COST}
+        saved = {key+"_saved_bp": (b.cost[key]-book.cost[key])*mult for key in b.cost}
         net = (book.pnl - b.pnl)*mult
         gross = (book.gross - b.gross)*mult
         stock_gain = (book.stock_gain-b.stock_gain)*mult
