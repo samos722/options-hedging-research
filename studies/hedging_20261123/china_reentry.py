@@ -156,7 +156,7 @@ class Forecast:
         fail=(held+q2)!=self.ref_end[:,j]
         return cash_change,pnl,fail
 
-    def metrics(self,orders,cash):
+    def metrics(self,orders,cash,*,return_means=False):
         # For stocks the only change from the reference is deleting its entire first order.
         # Compute each such asset once; only the paired variants use an ETF overlay.
         n=len(self.h0)-2
@@ -183,7 +183,8 @@ class Forecast:
         mean_ok=(mean>EPS)&(accumulated.mean(axis=1)>EPS)
         es_ok=(top_mean(-self.ref_wealth-local)<=ref_es+EPS)&(top_mean(-self.ref_wealth-accumulated)<=ref_es+EPS)
         worst=np.minimum(local.min(axis=1),accumulated.min(axis=1))
-        return mean,mean_ok&es_ok,(mismatch==0).all(axis=1),worst,local.min(axis=1)
+        result = mean,mean_ok&es_ok,(mismatch==0).all(axis=1),worst,local.min(axis=1)
+        return (*result, accumulated.mean(axis=1)) if return_means else result
 
 
 class Selector:
@@ -192,6 +193,12 @@ class Selector:
         self.scenes,self.ratio,self.ex,self.taxes,self.future_div=scenes,ratio,execution,taxes,future_div
         self.force_next=False
         self.log=[]
+
+    def qualify(self,projection,orders,cash,spot,row):
+        mean,any_pass,reach,worst,local_worst=projection.metrics(orders,cash)
+        strict=any_pass&reach&(worst>=-EPS)
+        passed=strict if self.rule=='all_scenarios' else any_pass
+        return mean,any_pass,reach,worst,local_worst,strict,passed
 
     def __call__(self,k,T,spot,held,delta,cap,adv,cash):
         ref,ref_cash=self.ref[k-1]
@@ -218,9 +225,7 @@ class Selector:
             row.update(kind='unsupported_projection',reason=str(error))
             return np.r_[delta,0.,0.]-held
         orders,labels=menu(projection.first_order,held,spot,cap,adv,self.p,self.cov,ex,projection.tax1,k)
-        mean,any_pass,reach,worst,local_worst=projection.metrics(orders,cash)
-        strict=any_pass&reach&(worst>=-EPS)
-        passed=strict if self.rule=='all_scenarios' else any_pass
+        mean,any_pass,reach,worst,local_worst,strict,passed=self.qualify(projection,orders,cash,spot,row)
         pick=0
         if passed.any():
             best=mean[passed].max()
@@ -252,7 +257,8 @@ def known_next_cash(path,announcements):
     return amounts
 
 
-def run_book(entry,cov,path,source,announcements,scenes,ratio,ex,taxes,check_future=False):
+def run_book(entry,cov,path,source,announcements,scenes,ratio,ex,taxes,check_future=False,
+             rules=("mean_es","all_scenarios"),selector_factory=Selector):
     hist=historical_states(path,source,scenes[0],ratio)
     future_div=known_next_cash(path,announcements)
     common=(path,CAPITAL,1,np.zeros((2,len(path.members))),'lag_limits_long')
@@ -260,8 +266,8 @@ def run_book(entry,cov,path,source,announcements,scenes,ratio,ex,taxes,check_fut
     daily=account(*common,state_history=ref,audit=ref_orders,sell_tax=taxes,execution=ex)
     windows=[dict(method='daily',**compare(daily,daily))]
     journals=[]
-    for rule in ('mean_es','all_scenarios'):
-        choose=Selector(rule,path,cov,ref,hist,scenes,ratio,ex,taxes,future_div)
+    for rule in rules:
+        choose=selector_factory(rule,path,cov,ref,hist,scenes,ratio,ex,taxes,future_div)
         states,orders=[],[]
         alt=account(*common,joint_policy=choose,state_history=states,audit=orders,sell_tax=taxes,execution=ex)
         out=compare(daily,alt)
@@ -301,11 +307,11 @@ def run_book(entry,cov,path,source,announcements,scenes,ratio,ex,taxes,check_fut
                  terminal_cash_gap_bp=cash_gap[-1]*BP,max_inventory_gap_bp=after.max(),
                  terminal_inventory_gap_bp=after[-1],**out))
         if check_future:
-            check_causality(choose,choose.log,path,cov,ref,hist,scenes,ratio,ex,taxes,future_div,states,orders)
+            check_causality(choose,choose.log,path,cov,ref,hist,scenes,ratio,ex,taxes,future_div,states,orders,selector_factory)
     return windows,journals
 
 
-def check_causality(original,logs,path,cov,ref,hist,scenes,ratio,ex,taxes,future_div,states,orders):
+def check_causality(original,logs,path,cov,ref,hist,scenes,ratio,ex,taxes,future_div,states,orders,selector_factory=Selector):
     from copy import copy
     # Reconstruct today's order after perturbing the current auction and all subsequent outcomes.
     k=next((r['k'] for r in logs if r['action']!='daily'),1)
@@ -315,7 +321,7 @@ def check_causality(original,logs,path,cov,ref,hist,scenes,ratio,ex,taxes,future
     changed.buy[k:]=~changed.buy[k:];changed.sell[k:]=~changed.sell[k:]
     changed.adv=path.adv.copy();changed.adv[k:]*=4
     cut=ref[:k]
-    other=Selector(original.rule,changed,cov,cut,hist,scenes,ratio,ex,taxes,future_div)
+    other=selector_factory(original.rule,changed,cov,cut,hist,scenes,ratio,ex,taxes,future_div)
     held,cash=states[k-1];spot=path.preclose_prices[k];n=len(path.members)
     cap=np.where(path.preclose_tradable[k],.01*path.adv[k-1]/(CAPITAL*spot),0.)
     vel=other(k,len(path.dates)-1,spot,held,path.delta(spot[:n],k-30/240),cap,path.adv[k-1],cash)

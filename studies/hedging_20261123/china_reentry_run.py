@@ -46,7 +46,7 @@ def folder():
     return result
 
 
-def annual(year,limit=None):
+def annual(year,limit=None,*,book_runner=run_book,checkpoint_dir=None,prefix="china_reentry",method_count=3):
     source=inputs(year)
     source_with_reader=source|dict(minute_reader=minute,volume_at=lambda code,ts:volumes(code).reindex(ts).to_numpy())
     cash=CashDistributions.load()
@@ -57,7 +57,8 @@ def annual(year,limit=None):
         announce[(row.stkcd,day)].append((notice,row.amount))
     coverage=pd.read_csv(HERE/f'china_intraday_styles_{year}_coverage.csv').set_index(KEY)
     reference=pd.read_csv(HERE/f'china_intraday_styles_{year}_windows.csv.gz').query("method=='forced'").set_index(KEY)
-    root=folder()
+    root=folder() if checkpoint_dir is None else checkpoint_dir
+    root.mkdir(parents=True,exist_ok=True)
     out_w,out_d=[],[]
     starts=sorted(coverage.index.unique('signal'))
     for e,cov,path in prepared_books(cash_inputs=True,fixed_signals=starts,**source):
@@ -71,7 +72,7 @@ def annual(year,limit=None):
         else:
             assert cash.reconcile(path)[0]=='complete'
             verify=e['signal']==starts[0]
-            call=lambda e,c,p,sc,r,ex,tax:run_book(e,c,p,source_with_reader,announce,sc,r,ex,tax,check_future=verify)
+            call=lambda e,c,p,sc,r,ex,tax:book_runner(e,c,p,source_with_reader,announce,sc,r,ex,tax,check_future=verify)
             ws,ds=intraday_window(e,cov,path,source_with_reader,True,call)
             for row in ws:row['terminal']=str(path.dates[-1].date())
             expected=reference.loc[key]
@@ -83,16 +84,17 @@ def annual(year,limit=None):
             staged.replace(checkpoint)
         out_w.extend(meta|w for w in ws)
         out_d.extend(meta|d for d in ds)
-        if len(out_w)%24==0:
-            print(year,len(out_w)//3,'/',len(reference),flush=True)
-        if limit and len(out_w)>=3*limit:
+        if len(out_w)%(8*method_count)==0:
+            print(year,len(out_w)//method_count,'/',len(reference),flush=True)
+        if limit and len(out_w)>=method_count*limit:
             break
     if not limit:
         w=pd.DataFrame(out_w); d=pd.DataFrame(out_d)
-        assert len(w)==3*len(reference) and len(d)==20*len(reference)
+        assert len(w)==method_count*len(reference) and len(d)==10*(method_count-1)*len(reference)
         assert not w.duplicated(KEY+['method']).any() and not d.duplicated(KEY+['method','k']).any()
-        save(w.sort_values(KEY+['method']),f'windows_{year}')
-        save(d.sort_values(KEY+['method','k']),f'decisions_{year}')
+        for frame,label,keys in ((w,"windows",KEY+["method"]),(d,"decisions",KEY+["method","k"])):
+            frame.sort_values(keys).to_csv(HERE/f"{prefix}_{label}_{year}.csv.gz",index=False,
+                                           compression={"method":"gzip","mtime":0})
     return pd.DataFrame(out_w),pd.DataFrame(out_d)
 
 
