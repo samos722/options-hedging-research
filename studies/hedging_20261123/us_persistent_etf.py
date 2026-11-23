@@ -28,14 +28,27 @@ def save(tag, frame):
 
 
 def rule(
-    m, k, book, info, scene, budget, ref, daily, *, width, fund, history, fund_index
+    m,
+    k,
+    book,
+    info,
+    scene,
+    budget,
+    ref,
+    daily,
+    *,
+    width,
+    fund,
+    history,
+    fund_index,
+    sell_width=0.02,
 ):
     spot, target, limit, half, live = info
     n = m.n
     q = full_order(book, info)
     center = book.held[:n] / (100 * m.contracts[k])
     delta = m.signals["preclose" if live else "prior"][k]
-    q[:n] *= (delta > center + width) | (delta < center - 0.02)
+    q[:n] *= (delta > center + width) | (delta < center - sell_width)
     log = dict(
         stock="band", overlay="close", infeasible=False, forecast_excess_usd=np.nan
     )
