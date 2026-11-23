@@ -1,5 +1,7 @@
 # 报告入口
 
+当前结果见[联合对冲研究](../studies/hedging_20261123/conditional_tail_results.md)与[按组合特征的决策表](decision_table.csv)。表中区分中国市场模型期权与美国上市合约，并记录各自的成本口径、压力损失与适用边界。
+
 | 文件 | 定位 |
 |---|---|
 | [01_current_research.pdf](01_current_research.pdf) | 2026-11-23 执行与双目标研究汇总；属于研究报告，非实盘验收 |

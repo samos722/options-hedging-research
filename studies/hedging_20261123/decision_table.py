@@ -1,0 +1,147 @@
+"""Publish the fixed comparisons, with per-book risk and costs, from the paired ledgers."""
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from conditional_tail_policy import top_mean
+from order_walkforward import resamples
+from size_execution import tail
+
+HERE = Path(__file__).resolve().parent
+OUT = HERE.parents[1] / "deliverables" / "decision_table.csv"
+TRAITS = ["adv_band", "cap_band", "names", "size_rule"]
+COST = ["commission_saved_bp", "spread_saved_bp", "impact_saved_bp", "funding_saved_bp"]
+CAPITAL = ["daily_mean_debt_pct", "alt_mean_debt_pct", "daily_peak_debt_pct", "alt_peak_debt_pct"]
+
+
+def paired_row(g, allowance):
+    g = g.sort_values("signal")
+    base, alt = g.daily_loss_bp.to_numpy(), g.alt_loss_bp.to_numpy()
+    gain, costs = g.net_gain_bp.to_numpy(), g.cost_saved_bp.to_numpy()
+    np.testing.assert_allclose(gain, base-alt, atol=2e-7)
+    np.testing.assert_allclose(gain, costs-g.D_bp, atol=2e-7)
+    base_es, alt_es = tail(base), tail(alt)
+    delta = alt_es-base_es
+    row = dict(windows=len(g), allowance_bp=allowance, gross_holding_gain_bp=-g.D_bp.mean(),
+               net_gain_bp=gain.mean(), cost_saved_bp=costs.mean(),
+               daily_es95_bp=base_es, alt_es95_bp=alt_es, es_change_bp=delta,
+               worst_alt_loss_bp=alt.max(), worst_relative_gain_bp=gain.min(),
+               tracking_rms_bp=np.sqrt(np.mean(g.D_bp**2)),
+               daily_tickets=g.daily_fills.mean(), alt_tickets=g.alt_fills.mean(),
+               policy="保留逐股每日对冲")
+    for field in COST + CAPITAL:
+        if field in g:
+            row[field] = g[field].mean()
+    if len(g) >= 80:
+        idx = resamples(len(g))
+        # The same resampled dates are used for both books, including ES re-ranking.
+        net_ci = np.quantile(gain[idx].mean(axis=1), [.025, .975])
+        es_ci = np.quantile(top_mean(alt[idx])-top_mean(base[idx]), [.025, .975])
+        row.update(net_lo=net_ci[0], net_hi=net_ci[1], es_lo=es_ci[0], es_hi=es_ci[1])
+        if delta > allowance:
+            detail = "实测 ES 点估计超预算"
+        elif gain.mean() <= 0:
+            detail = "平均净增益未达正值"
+        else:
+            detail = "均值和风险点估计达标，需独立验证"
+    else:
+        detail = "尾部观测过少，仅描述"
+    row["assessment"] = detail
+    return row
+
+
+def china_rows():
+    families = [
+        ("conditional_tail_windows.csv.gz", "市值与成交额", ["mean_etf"]),
+        ("conditional_vol_windows.csv.gz", "波动率配对", ["mean_etf"]),
+        ("conditional_terms_windows.csv.gz", "条款或权重", None),
+        ("terminal_tail_windows.csv.gz", "规划至第十日", None),
+    ]
+    rows = []
+    for source, family, methods in families:
+        data = pd.read_csv(HERE/source)
+        data = data[data.signal >= "2018-12-13"]
+        if methods is not None:
+            data = data[data.method.isin(methods)]
+        keys = TRAITS + ["method"]
+        for key, g in data.groupby(keys):
+            rows.append(dict(zip(keys, key)) | dict(family=family, source=source) | paired_row(g, 0))
+    source = "absolute_budget_decisions.csv.gz"
+    keys = TRAITS + ["allowance_bp"]
+    for key, g in pd.read_csv(HERE/source).groupby(keys):
+        rows.append(dict(zip(keys, key)) | dict(family="滚动选择的预算敏感性", method="rolling_six",
+                    source=source) | paired_row(g, key[-1]))
+    source = "order_industry_windows.csv.gz"
+    data = pd.read_csv(HERE/source)
+    for (sector, book, n), g in data[data.rule.eq("marginal")].groupby(["sector", "book", "names"]):
+        rows.append(dict(family="行业配对", cap_band="", sector=sector, industry_book=book, names=n,
+                         size_rule="fixed_total", method="marginal", source=source) | paired_row(g, 0))
+    for r in rows:
+        r["market"] = "中国股票与模型期权"
+        r["cost_scope"] = "佣金、半价差、冲击与借款利息均按模型，持仓只做多"
+    return rows
+
+
+def us_rows():
+    rows = []
+    source = "us_forward_actions_summary.csv"
+    data = pd.read_csv(HERE/source)
+    for r in data.query("sample=='all_complete' and missing_delta_policy=='carry'").itertuples():
+        rows.append(dict(family="2023月度", method="every_other_prior", names=r.names,
+                         windows=r.complete_windows, source=source, net_gain_bp=r.mean_relative_net_gain_bp,
+                         cost_saved_bp=r.mean_spread_saved_bp, worst_alt_loss_bp=-r.worst_alternate_buyback_pnl_bp,
+                         worst_relative_gain_bp=r.worst_relative_net_gain_bp,
+                         daily_tickets=r.mean_daily_tickets, alt_tickets=r.mean_alternate_tickets))
+    source = "us_preclose_results.csv"
+    data = pd.read_csv(HERE/source).query("signal=='verified_map'").set_index(["names", "frequency"])
+    for n in (50, 100):
+        base, alt = data.loc[(n, 1)], data.loc[(n, 2)]
+        gain = alt.terminal_buyback_pnl_bp - base.terminal_buyback_pnl_bp
+        rows.append(dict(family="2024年6月15:45股票NBBO", method="every_other_preclose",
+                         names=n, windows=1, source=source, net_gain_bp=gain, worst_relative_gain_bp=gain,
+                         cost_saved_bp=base.stock_spread_bp-alt.stock_spread_bp,
+                         worst_alt_loss_bp=-alt.terminal_buyback_pnl_bp,
+                         daily_tickets=base.tickets, alt_tickets=alt.tickets))
+    for r in rows:
+        r.update(market="美国股票与上市期权", size_rule="one_contract_per_name",
+                 cost_scope="股票观测价差及期权bid开ask平；股票末日按中价持有",
+                 policy="保留逐股每日对冲", assessment="尾部观测过少，仅描述",
+                 spread_saved_bp=r["cost_saved_bp"], gross_holding_gain_bp=r["net_gain_bp"]-r["cost_saved_bp"])
+    source = "us_cost_summary.csv"
+    sample = pd.read_csv(HERE/source).query("sample=='available' and scenario=='illustrative'")
+    for r in sample.itertuples():
+        gross = r.mean_gross_stock_advantage_bp + r.mean_dividend_advantage_bp
+        savings = dict(commission_saved_bp=r.mean_stock_commission_saved_bp + r.mean_option_commission_saved_bp,
+                       spread_saved_bp=r.mean_stock_spread_saved_bp + r.mean_option_spread_saved_bp,
+                       extra_slippage_saved_bp=r.mean_stock_slippage_saved_bp + r.mean_option_slippage_saved_bp,
+                       funding_saved_bp=r.mean_financing_saved_bp)
+        np.testing.assert_allclose(gross + sum(savings.values()), r.mean_relative_bp, atol=1e-8)
+        rows.append(dict(market="美国股票与上市期权", size_rule="one_contract_per_name",
+                         family="2023月度成本敏感性", method="every_other_" + r.boundary, names=r.names,
+                         windows=r.complete_windows, source=source, net_gain_bp=r.mean_relative_bp,
+                         gross_holding_gain_bp=gross, cost_saved_bp=sum(savings.values()), **savings,
+                         worst_alt_loss_bp=-r.alternate_worst_pnl_bp, worst_relative_gain_bp=r.worst_relative_bp,
+                         daily_tickets=r.daily_mean_stock_tickets, alt_tickets=r.alternate_mean_stock_tickets,
+                         daily_mean_debt_pct=100*r.daily_mean_avg_borrow_notional,
+                         alt_mean_debt_pct=100*r.alternate_mean_avg_borrow_notional,
+                         daily_peak_debt_pct=100*r.daily_mean_peak_borrow_notional,
+                         alt_peak_debt_pct=100*r.alternate_mean_peak_borrow_notional,
+                         policy="保留逐股每日对冲", assessment="尾部观测过少，仅描述",
+                         cost_scope="股票和期权报价；示例佣金、额外滑点、年化5%负现金融资"))
+    return rows
+
+
+def main():
+    table = pd.DataFrame(china_rows() + us_rows())
+    first = ["market", "family", "names", "size_rule", "adv_band", "cap_band", "sector", "industry_book",
+             "method", "windows", "allowance_bp", "policy", "assessment", "net_gain_bp", "cost_saved_bp",
+             "gross_holding_gain_bp", "daily_es95_bp", "alt_es95_bp", "es_change_bp"]
+    assert len(table) == 142 and not table.duplicated(first[:9] + ["allowance_bp"]).any()
+    assert (table.windows > 0).all() and table[first[13:16]].notna().all().all()
+    table[first + [c for c in table if c not in first]].to_csv(OUT, index=False, float_format="%.8g")
+    print(f"Published {len(table)} comparable rows: {OUT}")
+
+
+if __name__ == "__main__":
+    main()

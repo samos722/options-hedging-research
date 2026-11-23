@@ -100,49 +100,72 @@ class MarketPath:
     calendar_days: np.ndarray
     sigma: np.ndarray       # daily vol, including funds
     history_returns: np.ndarray | None = None
+    expiry_days: int = 30
+    strike: float | np.ndarray = 1.
+    weights: np.ndarray | None = None
+
+    def option_value(self, spot, age):
+        n = spot.shape[-1]
+        marks = call_price(spot,self.sigma[:n],self.expiry_days-age,self.strike)
+        return marks.mean(axis=-1) if self.weights is None else marks@self.weights
+
+    def delta(self, spot, age):
+        n = len(spot)
+        scale = self.sigma[:n]*np.sqrt(self.expiry_days-age)
+        deltas = ndtr(np.log(spot/self.strike)/scale+.5*scale)
+        return deltas/n if self.weights is None else deltas*self.weights
 
 
-def call_price(spot, daily_sigma, remaining):
+def call_price(spot, daily_sigma, remaining, strike=1.):
     scale = daily_sigma*np.sqrt(remaining)
-    d1 = np.log(spot)/scale + .5*scale
-    return spot*ndtr(d1) - ndtr(d1-scale)
+    d1 = np.log(spot/strike)/scale + .5*scale
+    return spot*ndtr(d1) - strike*ndtr(d1-scale)
 
 
-def account(path, capital, h, projection, mode, audit=None, stock_policy=None):
+def account(path, capital, h, projection, mode, audit=None, stock_policy=None,
+            joint_policy=None, state_history=None):
     prices, adv, sigma = path.prices, path.adv, path.sigma
     T, n = len(prices)-1, len(sigma)-len(FUNDS)
     limited = mode.startswith("lag_limits")
     lag = int(mode != "same_ideal")
     fee_rate = np.r_[np.full(n, .0001), [.00005]*len(FUNDS)]
     spread_rate = np.r_[np.full(n, .0004), [.00005]*len(FUNDS)]
-    held = np.r_[ndtr(.5*sigma[:n]*np.sqrt(30))/n, np.zeros(len(FUNDS))]
-    initial_call = call_price(prices[0,:n], sigma[:n], 30).mean()
+    if path.expiry_days <= T:
+        raise ValueError("The evaluation window must end before option expiry")
+    held = np.r_[path.delta(prices[0,:n],0), np.zeros(len(FUNDS))]
+    initial_call = path.option_value(prices[0,:n],0)
     cash = initial_call - held@prices[0]
+    if joint_policy is not None and (mode != "lag_limits_long" or stock_policy is not None):
+        raise ValueError("joint orders require the long-only, previous-close execution model")
+    if state_history is not None:
+        state_history.append((held.copy(),cash))
     gross = commission = spread = impact = funding = 0.
     requested = fills = clipped = rejected = 0
     for k in range(1, T+1):
         s = k-lag
         sig_p = prices[s]
         gross += held@(prices[k]-prices[k-1])
+        decision_cash = cash
         interest = max(-cash, 0)*.03*path.calendar_days[k-1]/365
         cash -= interest
         funding += interest
-        # The strike is one (ATM on the initial normalized mark), n calls share unit notional.
         stock = sig_p[:n]
-        scale = sigma[:n]*np.sqrt(30-s)
-        delta = ndtr(np.log(stock)/scale + .5*scale)/n
+        delta = path.delta(stock,s)
         capacity = .01*adv[s]/(capital*sig_p)
-        if stock_policy is None:
-            stock_order = delta-held[:n] if k%h == 0 or k == T else np.zeros(n)
+        if joint_policy is not None:
+            desired = joint_policy(k, T, sig_p, held, delta, capacity, adv[s], decision_cash)
         else:
-            stock_order = stock_policy(k, T, stock, held[:n], delta, capacity[:n], adv[s,:n])
-        planned_stock = np.clip(stock_order, -capacity[:n], capacity[:n]) if limited else stock_order
-        etf_target = projection @ ((delta-held[:n]-planned_stock)*stock) / sig_p[n:]
-        if k == T:
-            etf_target = np.zeros(len(FUNDS))
-        if mode == "lag_limits_long":
-            etf_target = np.maximum(etf_target, 0)
-        desired = np.r_[stock_order, etf_target-held[n:]]
+            if stock_policy is None:
+                stock_order = delta-held[:n] if k%h == 0 or k == T else np.zeros(n)
+            else:
+                stock_order = stock_policy(k, T, stock, held[:n], delta, capacity[:n], adv[s,:n])
+            planned_stock = np.clip(stock_order, -capacity[:n], capacity[:n]) if limited else stock_order
+            etf_target = projection @ ((delta-held[:n]-planned_stock)*stock) / sig_p[n:]
+            if k == T:
+                etf_target = np.zeros(len(FUNDS))
+            if mode == "lag_limits_long":
+                etf_target = np.maximum(etf_target, 0)
+            desired = np.r_[stock_order, etf_target-held[n:]]
         # Eliminate only round-off in normalized units to keep ticket counts meaningful.
         desired[abs(desired) < 1e-14] = 0
         order = np.clip(desired, -capacity, capacity) if limited else desired.copy()
@@ -165,9 +188,11 @@ def account(path, capital, h, projection, mode, audit=None, stock_policy=None):
         impact += execution_impact
         cash -= signed_value.sum()+fee+half_spread+execution_impact
         held += order
+        if state_history is not None:
+            state_history.append((held.copy(),cash))
         if mode == "lag_limits_long":
             assert held[n:].min() >= -1e-13
-    end_call = call_price(prices[-1,:n], sigma[:n], 30-T).mean()
+    end_call = path.option_value(prices[-1,:n],T)
     net = cash + held@prices[-1] - end_call
     np.testing.assert_allclose(net, gross+initial_call-end_call-commission-spread-impact-funding, atol=2e-14)
     return dict(gross=gross, net=net, commission=commission, spread=spread, impact=impact,
@@ -230,7 +255,7 @@ def summarize(data):
     return pd.DataFrame(results)
 
 
-def prepared_books(strict_marks=False, group_builder=matched_groups):
+def prepared_books(strict_marks=False, group_builder=matched_groups, include_group_vol=False):
     prices, active, adv, buy, sell, equities = market_panels(carry_halt=not strict_marks)
     dates = prices.index
     starts = list(range(dates.searchsorted("2016-01-01"), len(dates)-9, 20))
@@ -243,8 +268,11 @@ def prepared_books(strict_marks=False, group_builder=matched_groups):
                  & active[equities].iloc[j-1] & returns[equities].std().gt(1e-7)
                  & adv[equities].iloc[j-1].gt(0) & caps.loc[signal].gt(0))
         chosen_dates = slice(j-1,j+10)
-        for band, size, n, names in group_builder(adv.loc[signal,avail.index[avail]],
-                                                  caps.loc[signal,avail.index[avail]], signal):
+        available = avail.index[avail]
+        group_inputs = (adv.loc[signal,available],caps.loc[signal,available],signal)
+        if include_group_vol:
+            group_inputs += (returns[available].std(),)
+        for band, size, n, names in group_builder(*group_inputs):
             entry = dict(signal=str(signal.date()), adv_band=band, cap_band=size, names=n,
                          eligible=int(avail.sum()))
             if names is None:

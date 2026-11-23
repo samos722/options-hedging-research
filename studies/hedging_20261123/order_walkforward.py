@@ -55,7 +55,7 @@ ORIGINAL_SCENARIOS = {"tracking": ("cost_saved_bp",True,False),
                       "tracking_and_tail": ("cost_saved_bp",True,True)}
 
 
-def rolling_actions(g, train=TRAIN, candidates=CANDIDATES, scenarios=ORIGINAL_SCENARIOS):
+def rolling_actions(g, train=TRAIN, candidates=CANDIDATES, scenarios=ORIGINAL_SCENARIOS, tail_allowances=None):
     dates = sorted(g.signal.unique())
     sources = {k:g.pivot(index="signal",columns="candidate",values=k).loc[dates,candidates].to_numpy()
                for k in ["D_bp","net_gain_bp","cost_saved_bp","daily_loss_bp","alt_loss_bp"]}
@@ -70,7 +70,8 @@ def rolling_actions(g, train=TRAIN, candidates=CANDIDATES, scenarios=ORIGINAL_SC
         for scenario,(objective,require_tracking,require_tail) in scenarios.items():
             admit = upper<=BUDGET if require_tracking else np.ones(len(upper),dtype=bool)
             if require_tail:
-                admit &= es<=ref+1e-9
+                room = 0. if tail_allowances is None else tail_allowances[scenario]
+                admit &= es<=ref+room+1e-9
             assert admit[0]
             score = sources[objective][past].mean(axis=0)
             pick = np.argmax(np.where(admit,score,-np.inf))
@@ -81,10 +82,10 @@ def rolling_actions(g, train=TRAIN, candidates=CANDIDATES, scenarios=ORIGINAL_SC
     return pd.DataFrame(actions)
 
 
-def walk(data, candidates=CANDIDATES, scenarios=ORIGINAL_SCENARIOS):
+def walk(data, candidates=CANDIDATES, scenarios=ORIGINAL_SCENARIOS, tail_allowances=None):
     all_decisions = []
     for key,g in data.groupby(KEY,sort=True):
-        actions = rolling_actions(g,candidates=candidates,scenarios=scenarios)
+        actions = rolling_actions(g,candidates=candidates,scenarios=scenarios,tail_allowances=tail_allowances)
         decisions = actions.merge(g,on=["signal","candidate"],how="left",validate="many_to_one")
         assert decisions.D_bp.notna().all()
         all_decisions.append(decisions)
