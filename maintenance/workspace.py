@@ -34,6 +34,8 @@ PAGES = ["GOAL.md", "README.md", "WORKSPACE.md", "docs/README.md",
          "studies/hedging_20261123/README.md", "studies/hedging_20261123/us_delta_results.md",
          "studies/hedging_20261123/us_delta_signal_protocol.md",
          "studies/hedging_20261123/us_reentry_results.md", "studies/hedging_20261123/china_reentry_results.md",
+         "studies/hedging_20261123/us_fixed_book.md", "studies/hedging_20261123/us_nested_results.md",
+         "studies/hedging_20261123/us_nested_ge_results.md",
          "studies/hedging_20261123/us_band_recovery_2021_results.md", "studies/hedging_20261123/us_band_contract_2021_results.md",
          "studies/hedging_20261123/us_band_results.md", "studies/hedging_20261123/china_band_results.md",
          "studies/hedging_20261123/us_band_borrow_results.md", "studies/hedging_20261123/china_band_forward_results.md", "studies/hedging_20261123/delta_bands/README.md",
@@ -203,9 +205,45 @@ def check_recovered_calendar(folder):
     print("Verified 25 dates at both book sizes, including GE cash bounds and absolute-loss tail ranks.")
 
 
+def check_nested_ledgers(folder):
+    with gzip.open(folder/"us_nested_windows.csv.gz", "rt", encoding="utf-8") as f:
+        groups = defaultdict(list)
+        for r in csv.DictReader(f):
+            groups[(r["rule"], r["names"])].append(r)
+    with (folder/"us_nested_ge_accounts.csv").open(encoding="utf-8") as f:
+        partial = {(r["rule"],r["names"],r["method"]):float(r["terminal_pnl_lower_bp"]) for r in csv.DictReader(f)}
+    with (folder/"us_nested_ge_paired.csv").open(encoding="utf-8") as f:
+        full = list(csv.DictReader(f))
+    expected = set(product(("fixed_total_oi","parent_lots"),("50","75","100")))
+    if groups.keys() != expected or {(r["rule"],r["names"]) for r in full} != expected or len(full)!=6:
+        raise ValueError("Missing nested portfolio configuration")
+    for r in full:
+        key = (r["rule"],r["names"])
+        rows = groups[key]
+        if len(rows)!=24 or len({x["start"] for x in rows})!=24:
+            raise ValueError(f"Invalid fully valued dates, {key}")
+        observed = sum(float(x["net_gain_bp"]) for x in rows)
+        for side in ("lower","upper"):
+            value = (observed + float(r[f"ge_paired_{side}_bp"]))/25
+            if not math.isclose(value,float(r[f"annual_paired_{side}_bp"]),abs_tol=1e-8):
+                raise ValueError(f"Invalid full-calendar gain {side}, {key}")
+        risk = []
+        for label,method in (("daily","daily"),("alt","band02")):
+            pnl = [-float(x[label+"_loss_bp"]) for x in rows]
+            floor = partial[(*key,method)]
+            if sum(x < floor for x in pnl)<2:
+                raise ValueError(f"Undetermined loss ranking, {key}, {method}")
+            risk.append(es95(pnl+[floor]))
+        if not all(math.isclose(risk[1]-risk[0],float(r[c]),abs_tol=1e-8)
+                   for c in ("annual_delta_es_floor_bp","annual_delta_es_ceiling_bp")):
+            raise ValueError(f"Invalid nested full-calendar tail, {key}")
+    print("Verified six nested-book comparisons at 50, 75 and 100 stocks on the complete calendar.")
+
+
 def check_band_ledgers():
     folder = REPORT.parent / "delta_bands"
     check_recovered_calendar(folder)
+    check_nested_ledgers(folder)
     usa_groups = 0
     keys = ("names", "adv_band", "cap_band", "method")
     for year in (2020, 2021, 2022, 2024, 2025):

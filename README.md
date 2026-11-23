@@ -6,6 +6,8 @@
 
 | 想了解什么 | 从哪里看 |
 |---|---|
+| 导入实际期初持仓、比较订单和全账 P&L | [美股固定账本输入与运行示例](studies/hedging_20261123/us_fixed_book.md)支持 50–100 个标的、实际现金和两只对冲 ETF。 |
+| 股票数本身能否解释窄带收益 | [50／75／100 只、两种配仓](studies/hedging_20261123/us_nested_results.md)及[25 期完整日历](studies/hedging_20261123/us_nested_ge_results.md)。 |
 | 2021 年美股 25 个预定窗口都算进去，窄带是否达标 | [50／100 只的净收益、绝对尾部及费用](studies/hedging_20261123/us_band_recovery_2021_results.md)。 |
 | 每日基准、隔日和固定 delta 带如何比较 | [跨市场结果、风险与费用](studies/hedging_20261123/us_band_results.md)及[深市连续二十日的同一本账](studies/hedging_20261123/china_band_forward_results.md)。 |
 | 深市八类组合目前怎样对冲 | [逐类决策与数值解释](deliverables/portfolio_decisions.md)按股票数（50／100）、成交额（高／低）、档内市值（较大／较小）分组。[2024 年选定规则及 2025 年检验结果](studies/hedging_20261123/style_year_transfer.csv)逐行列出八组。 |

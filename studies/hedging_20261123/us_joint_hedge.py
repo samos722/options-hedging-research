@@ -13,9 +13,32 @@ ANNUAL_FUNDING = .05
 EQUITY_SLIPPAGE = .0001
 
 
-def commission(order):
+@dataclass(frozen=True)
+class EquityCosts:
+    per_share: float = .005
+    minimum: float = .35
+    slippage_rate: float = EQUITY_SLIPPAGE
+    annual_funding: float = ANNUAL_FUNDING
+
+    def __post_init__(self):
+        values = np.array([self.per_share, self.minimum, self.slippage_rate, self.annual_funding])
+        if not np.isfinite(values).all() or (values < 0).any():
+            raise ValueError("cost inputs must be finite and nonnegative")
+
+
+DEFAULT_COSTS = EquityCosts()
+
+
+@dataclass(frozen=True)
+class OpeningAccount:
+    cash: float
+    shares: tuple
+    payments: tuple = ()  # (pay date, USD amount) for entitlements earned before this window
+
+
+def commission(order, costs=DEFAULT_COSTS):
     shares = np.abs(order)
-    return np.maximum(.005 * shares, .35 * (shares > 0)).sum(axis=-1)
+    return np.maximum(costs.per_share * shares, costs.minimum * (shares > 0)).sum(axis=-1)
 
 
 def call_value(spot, strike, vol, years):
@@ -24,16 +47,32 @@ def call_value(spot, strike, vol, years):
     return spot * ndtr(d1) - strike * ndtr(d1 - scale)
 
 
-def interest_rate(days):
-    return np.expm1(days * np.log1p(ANNUAL_FUNDING / 365.))
+def interest_rate(days, annual_rate=ANNUAL_FUNDING):
+    return np.expm1(days * np.log1p(annual_rate / 365.))
 
 
 class Market:
-    def __init__(self, data, initial_lots=None, *, existing_mark=False):
+    costs = DEFAULT_COSTS
+
+    def __init__(self, data, initial_lots=None, *, existing_mark=False, opening=None, costs=DEFAULT_COSTS, max_adv_fraction=.01):
         self.existing_mark = bool(existing_mark)
         self.dates = pd.DatetimeIndex(data.dates)
         self.assets = list(data.names) + list(data.funds)
         self.n = len(data.names)
+        self.costs = costs
+        if not np.isfinite(max_adv_fraction) or not 0 < max_adv_fraction <= 1:
+            raise ValueError("max_adv_fraction must be positive and at most one")
+        self.max_adv_fraction = max_adv_fraction
+        self.opening = opening
+        if opening is not None:
+            h = np.asarray(opening.shares, dtype=float)
+            if (not self.existing_mark or h.shape != (len(self.assets),) or not np.isfinite(h).all()
+                    or not np.equal(h, np.floor(h)).all() or (h < 0).any() or not np.isfinite(opening.cash)):
+                raise ValueError("existing book requires finite cash and long whole-share opening inventories")
+            for due, amount in opening.payments:
+                if (pd.isna(due) or pd.Timestamp(due) <= self.dates[0]
+                        or not np.isfinite(amount) or amount < 0):
+                    raise ValueError("opening receivable requires a future payment date and nonnegative amount")
         self.contracts = np.ones((len(self.dates), self.n)) if not hasattr(data, "contract_counts") else np.asarray(data.contract_counts, float)
         self.splits = np.ones((len(self.dates), len(self.assets)))
         self.splits[1:, :self.n] = self.contracts[1:]/self.contracts[:-1]
@@ -108,7 +147,7 @@ class Market:
         signal = self.signals[signal_clock][k]
         assert np.isfinite(signal).all() and ((signal >= 0) & (signal <= 1)).all()
         shares = np.floor(100*self.contracts[k]*signal + .5)
-        limit = np.floor(.01*self.adv[previous] / spot)
+        limit = np.floor(self.max_adv_fraction*self.adv[previous] / spot)
         half = self.half[previous]
         return spot, shares, limit, half, live
 
@@ -134,8 +173,9 @@ class Market:
         liability = 100 * (predicted @ self.contracts[k])
         if k+1 == len(self.dates)-1 and not self.existing_mark:
             liability += 50 * (self.contracts[prev] @ (self.option_ask[prev]-self.option_bid[prev])) + 1.65*self.contracts[k+1].sum()
-        return Scenarios(p1, p2, liability, half, interest_rate(self.calendar_days[prev]),
-                         interest_rate(self.calendar_days[k]))
+        return Scenarios(p1, p2, liability, half, interest_rate(self.calendar_days[prev], self.costs.annual_funding),
+                         interest_rate(self.calendar_days[k], self.costs.annual_funding), self.costs,
+                         self.dates[k-1:k+2] if self.opening is not None else None)
 
     def menu(self, held, inputs, etfs):
         spot, target, limit, half, _ = inputs
@@ -144,8 +184,8 @@ class Market:
         full = np.clip(gap, -limit[:n], limit[:n])
         d = gap * spot[:n] / self.net_notional
         q = full * spot[:n] / self.net_notional
-        fee = np.maximum(.005*np.abs(full), .35*(full != 0)) / self.net_notional
-        costs = fee + np.abs(q)*(half[:n]+EQUITY_SLIPPAGE)
+        fee = np.maximum(self.costs.per_share*np.abs(full), self.costs.minimum*(full != 0)) / self.net_notional
+        costs = fee + np.abs(q)*(half[:n]+self.costs.slippage_rate)
         risk = (.0005**2) / (len(self.dates)-1)
         largest, _ = largest_prefix(d, q, self.stock_cov, risk)
         marginal, _ = prune_orders(d, q, costs, self.stock_cov, risk)
@@ -180,10 +220,27 @@ class Scenarios:
     half: np.ndarray
     first_rate: float
     second_rate: float
+    costs: EquityCosts = DEFAULT_COSTS
+
+    funding_dates: object = None
 
     def score(self, orders, book):
+        fees = np.abs(orders) @ (self.p1*(self.half+self.costs.slippage_rate)).T + commission(orders, self.costs)[:, None]
+        if self.funding_dates is not None:
+            a, b, c = self.funding_dates
+            payments = {d:v for d,v in book.payments.items() if a < d <= c and v}
+            if payments:
+                # Earned receivables stay in wealth; their payment dates change debt interest.
+                def carry(cash, start, end):
+                    for day in pd.date_range(start+pd.Timedelta(days=1), end):
+                        cash = cash - np.maximum(-cash, 0)*self.costs.annual_funding/365 + payments.get(day, 0)
+                    return cash
+                cash = carry(book.cash, a, b)
+                after = carry(cash - orders@self.p1.T - fees, b, c)
+                wealth = (after + self.p2@book.held + orders@self.p2.T - self.liability
+                          + book.receivable - sum(payments.values()) - book.origin)
+                return top_mean(-wealth), wealth.mean(axis=1)
         cash = book.cash - max(-book.cash, 0)*self.first_rate
-        fees = np.abs(orders) @ (self.p1*(self.half+EQUITY_SLIPPAGE)).T + commission(orders)[:, None]
         after = cash - orders@self.p1.T - fees
         wealth = (cash + book.receivable + self.p2@book.held - self.liability - getattr(book,"origin",0.))[None, :]
         wealth = wealth + orders@(self.p2-self.p1).T - fees - self.second_rate*np.maximum(-after, 0)

@@ -34,8 +34,8 @@ def ledger(z, lots, method, eta=0.0):
     no proceeds are used in an order. Conditional payments are valued after this recursion.
     """
     m = Market(z, lots, existing_mark=True)
-    ge = z.start == "2021-07-26"
-    action_book = (z.start, z.requested) in BOOKS
+    action_book = z.start in ACTIONS and ACTIONS[z.start].permno in z.names
+    ge = action_book and z.start == "2021-07-26"
     j = z.names.index(ACTIONS[z.start].permno) if action_book else 0
     vol = past_volatility(z) if eta else None
     total_impact = 0.0

@@ -5,8 +5,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from us_joint_hedge import (ANNUAL_FUNDING, BP, EQUITY_SLIPPAGE, Market,
-                            choose, commission, full_order)
+from us_joint_hedge import BP, Market, choose, commission, full_order
 
 HERE = Path(__file__).resolve().parent
 COST = ["equity_spread", "commission", "slippage", "funding", "option_spread"]
@@ -24,9 +23,15 @@ class Account:
         self.cost = dict.fromkeys(COST, 0.)
         self.cost.update(option_spread=100*(lots@(m.option_mid[0]-m.option_bid[0])),
                          commission=.65*lots.sum(), slippage=lots.sum())
+        if m.opening is not None:
+            self.cash = float(m.opening.cash)
+            self.held = np.array(m.opening.shares, dtype=float, copy=True)
+            for day, amount in m.opening.payments:
+                self.payments[pd.Timestamp(day)] += amount
+                self.receivable += amount
         self.origin = 0.
         if m.existing_mark:
-            self.origin = self.cash + self.held@m.mid[0] - 100*(lots@m.option_mid[0])
+            self.origin = self.cash + self.receivable + self.held@m.mid[0] - 100*(lots@m.option_mid[0])
             self.cost = dict.fromkeys(COST,0.)
         self.gross = 0.
         self.stock_gain = self.fund_gain = 0.
@@ -40,7 +45,7 @@ class Account:
         for date in pd.date_range(m.dates[k-1]+pd.Timedelta(days=1), m.dates[k]):
             financing_base = max(0., -self.cash)
             self.debt.append(financing_base)
-            interest = financing_base*ANNUAL_FUNDING/365
+            interest = financing_base*m.costs.annual_funding/365
             self.cash -= interest
             self.cost["funding"] += interest
             if date == m.dates[k]:
@@ -67,8 +72,8 @@ class Account:
         self.etf_tickets += np.count_nonzero(order[m.n:])
         self.etf_days += bool(np.any(order[m.n:]))
         spread = np.abs(order)@((m.ask[k]-m.bid[k])/2)
-        slip = np.abs(order)@m.mid[k]*EQUITY_SLIPPAGE
-        com = commission(order)
+        slip = np.abs(order)@m.mid[k]*m.costs.slippage_rate
+        com = commission(order, m.costs)
         self.cost["equity_spread"] += spread
         self.cost["slippage"] += slip
         self.cost["commission"] += com

@@ -65,7 +65,10 @@ def summary(g):
 def blocks(dates, w, block):
     groups = []
     differences = []
-    get = lambda size, rule: w[(w.names == size) & (w.rule == rule)].set_index("start").reindex(dates)
+
+    def get(size, rule):
+        return w[(w.names == size) & (w.rule == rule)].set_index("start").reindex(dates)
+
     rng = np.random.default_rng(23112026 + block)
     total = len(dates)
     starts = rng.integers(total, size=(10000, int(np.ceil(total / block))))

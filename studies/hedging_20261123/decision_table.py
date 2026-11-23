@@ -727,6 +727,35 @@ def band_recovered_rows():
     return results
 
 
+def nested_rows():
+    source = "delta_bands/us_nested_summary.csv"
+    complete = pd.read_csv(HERE / source).query("scope=='common_dates'")
+    limits = pd.read_csv(HERE / "delta_bands/us_nested_blocks.csv").query("block==6").set_index(
+        ["rule","names_or_contrast","metric"])
+    full = pd.read_csv(HERE / "delta_bands/us_nested_ge_paired.csv").set_index(["rule","names"])
+    rows = []
+    for r in complete.itertuples():
+        annual = full.loc[r.rule, r.names]
+        key = (r.rule, str(r.names))
+        rows.append(dict(
+            market="美国股票与上市期权", family="美国2021年同一母账嵌套50/75/100", size_rule=r.rule,
+            adv_band="high", cap_band="large", method="band02", names=r.names, windows=r.windows,
+            eligible_calendar_windows=25, coverage_fraction=r.windows/25, tail_mass=r.tail_mass, allowance_bp=0,
+            policy="保留逐股每日对冲", assessment="24个共同完整窗；全25期均值界和已识别ES另列",
+            net_gain_bp=r.net_gain_bp, cost_saved_bp=r.cost_saved_bp, gross_holding_gain_bp=r.holding_gain_bp,
+            daily_es95_bp=r.daily_es95_bp, alt_es95_bp=r.alt_es95_bp, es_change_bp=r.es_diff_bp,
+            daily_tickets=r.daily_tickets, alt_tickets=r.band_tickets, nominal_usd=r.nominal_usd,
+            effective_names=r.effective_names, commission_saved_bp=r.commission_saved_bp,
+            funding_saved_bp=r.funding_saved_bp, net_joint_lo=limits.loc[(*key, "net_gain_bp"),"joint_lower"],
+            es_joint_hi=limits.loc[(*key,"es_diff_bp"),"joint_upper"], source=source,
+            joint_reference="delta_bands/us_nested_blocks.csv, 24 common dates; six-window two-sided simultaneous bounds",
+            full_calendar_net_floor_bp=annual.annual_paired_lower_bp, full_calendar_net_ceiling_bp=annual.annual_paired_upper_bp,
+            full_calendar_es_change_bp=annual.annual_delta_es_ceiling_bp, full_calendar_windows=25,
+            cost_scope="实际收盘盘口、模拟整股成交、佣金最低票费、滑点与日历负现金融资",
+        ))
+    return rows
+
+
 def china_two_session_rows():
     source="china_two_session_2025_windows.csv"
     w=pd.read_csv(HERE/source)
@@ -879,7 +908,7 @@ def main():
     assert len(legacy) == 172
     table = pd.DataFrame(legacy + us_portfolio_rows() + china_transfer_rows() + additional_us_rows()
                          + china_full_universe_rows() + china_verified_action_rows() + china_intraday_rows()
-                         + china_two_session_rows() + china_style_clock_rows() + china_split_rows() + locked_china_rows() + recovery_rows() + band_rows() + band_trait_rows() + band_borrow_rows() + band_recovered_rows())
+                         + china_two_session_rows() + china_style_clock_rows() + china_split_rows() + locked_china_rows() + recovery_rows() + band_rows() + band_trait_rows() + band_borrow_rows() + band_recovered_rows() + nested_rows())
     first = ["market", "family", "names", "size_rule", "adv_band", "cap_band", "sector", "industry_book",
              "method", "windows", "allowance_bp", "policy", "assessment", "net_gain_bp", "cost_saved_bp",
              "gross_holding_gain_bp", "daily_es95_bp", "alt_es95_bp", "es_change_bp"]
