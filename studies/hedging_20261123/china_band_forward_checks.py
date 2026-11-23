@@ -5,7 +5,7 @@ from functools import partial
 import numpy as np
 import pandas as pd
 
-from china_band_forward import KEY, evaluate, reader
+from china_band_forward import evaluate, reader
 from china_band_forward_source import load
 from china_forward_source_tape import frozen
 from china_preclose_pilot import intraday_window

@@ -50,8 +50,26 @@ def summarize(year):
         hi = upper(base, alt, -half, half)[0]
         lo = -upper(alt, base, -half, half)[0]
         assert lo - 1e-8 <= mid <= hi + 1e-8
+        # Delete the same dated book from both seller ledgers, then re-rank both tails.
+        n = len(g)
+        paired_gain = base - alt
+        if n > 1:
+            keep = ~np.eye(n, dtype=bool)
+            rest_base = np.broadcast_to(base, (n, n))[keep].reshape(n, n - 1)
+            rest_alt = np.broadcast_to(alt, (n, n))[keep].reshape(n, n - 1)
+            rest_tail = top_mean(rest_alt) - top_mean(rest_base)
+            rest_gain = (paired_gain.sum() - paired_gain) / (n - 1)
+            single_date = dict(
+                omit_one_min_gain_bp=rest_gain.min(),
+                omit_one_max_es_change_bp=rest_tail.max(),
+                date_omitted_at_min_gain=g.start.iloc[rest_gain.argmin()],
+                date_omitted_at_max_es=g.start.iloc[rest_tail.argmax()],
+                omit_one_passes=int(((rest_gain > 1e-8) & (rest_tail <= 1e-8)).sum()),
+            )
+        else:
+            single_date = {}
         rows.append(
-            dict(zip(GROUP, key))
+            dict(zip(GROUP, key)) | single_date
             | dict(
                 windows=len(g),
                 median_linked_halfspread_bp=np.median(half),

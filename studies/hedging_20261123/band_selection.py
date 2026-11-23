@@ -4,6 +4,7 @@ from argparse import ArgumentParser
 import numpy as np
 import pandas as pd
 
+from conditional_tail_policy import top_mean
 from delta_bands import DATA
 from split_policy import HERE
 from style_calendar_bounds import simultaneous
@@ -179,7 +180,17 @@ def evaluate(picks):
         .mean()
         .reset_index()
     )
-    return report.merge(metrics, on=keys, validate="many_to_one")
+    losses = []
+    for key, part in sample.groupby(keys):
+        de, ae = top_mean(part[["daily_loss_bp", "alt_loss_bp"]].to_numpy().T)
+        losses.append(dict(zip(keys, key)) | dict(daily_es95_bp=de, alt_es95_bp=ae))
+    out = report.merge(metrics, on=keys, validate="many_to_one").merge(
+        pd.DataFrame(losses), on=keys, validate="many_to_one"
+    )
+    np.testing.assert_allclose(
+        out.alt_es95_bp - out.daily_es95_bp, out.es_change_bp, atol=1e-8
+    )
+    return out
 
 
 def run(market, train_only=False):

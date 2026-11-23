@@ -34,6 +34,8 @@ PAGES = ["GOAL.md", "README.md", "WORKSPACE.md", "docs/README.md",
          "studies/hedging_20261123/README.md", "studies/hedging_20261123/us_delta_results.md",
          "studies/hedging_20261123/us_delta_signal_protocol.md",
          "studies/hedging_20261123/us_reentry_results.md", "studies/hedging_20261123/china_reentry_results.md",
+         "studies/hedging_20261123/us_band_results.md", "studies/hedging_20261123/china_band_results.md",
+         "studies/hedging_20261123/us_band_borrow_results.md", "studies/hedging_20261123/china_band_forward_results.md", "studies/hedging_20261123/delta_bands/README.md",
          "studies/hedging_20261123/us_intraday_option_source.md", "archive/README.md",
          "maintenance/README.md", "src/README.md", "report/README.md"]
 MARKDOWN_LINK = re.compile(r"\]\(([^)]+)\)")
@@ -113,17 +115,19 @@ def check_style_results():
     print(f"Held-out point estimates verified: {passed}/{len(rows)} groups passed (2025).")
 
 
+def es95(pnl):
+    losses = sorted((-x for x in pnl), reverse=True)
+    mass = len(losses) / 20
+    whole = int(mass)
+    return (sum(losses[:whole]) + (mass - whole) * losses[whole]) / mass
+
+
 def check_us_delta_ledgers():
     """Recompute published US means and absolute-loss tails with the standard library."""
     study = REPORT.parent
     fields = ("year", "names", "signal", "method")
     def key(row):
         return tuple(row[f] for f in fields)
-    def es95(pnl):
-        losses = sorted((-x for x in pnl), reverse=True)
-        mass = len(losses) / 20
-        whole = int(mass)
-        return (sum(losses[:whole]) + (mass - whole) * losses[whole]) / mass
 
     with (study / "us_delta_paired_summary.csv").open(encoding="utf-8") as stream:
         rows = list(csv.DictReader(stream))
@@ -154,6 +158,87 @@ def check_us_delta_ledgers():
             if not math.isclose(value, float(summaries[group][column]), abs_tol=1e-7):
                 raise ValueError(f"US summary differs from window ledgers for {group}, {column}")
     print(f"Verified US net P&L and whole-book ES95 for {len(summaries)} annual comparisons.")
+
+
+def check_band_ledgers():
+    folder = REPORT.parent / "delta_bands"
+    usa_groups = 0
+    keys = ("names", "adv_band", "cap_band", "method")
+    for year in (2020, 2021, 2022, 2024, 2025):
+        books = defaultdict(dict)
+        with gzip.open(
+            folder / f"us_band_{year}_windows.csv.gz", "rt", encoding="utf-8"
+        ) as f:
+            for row in csv.DictReader(f):
+                if row["method"] not in ("band02", "band05"):
+                    continue
+                key = tuple(row[c] for c in keys)
+                if row["start"] in books[key]:
+                    raise ValueError(f"Duplicate US band book {year}, {key}")
+                daily, alt = float(row["daily_pnl_bp"]), float(row["alt_pnl_bp"])
+                saved, gross = (
+                    float(row["cost_saved_bp"]),
+                    float(row["gross_holding_gain_bp"]),
+                )
+                if not math.isclose(alt - daily, saved + gross, abs_tol=1e-7):
+                    raise ValueError(f"US band cost attribution, {year}, {key}")
+                books[key][row["start"]] = (daily, alt)
+        with (folder / f"us_band_{year}_comparisons.csv").open(encoding="utf-8") as f:
+            for row in csv.DictReader(f):
+                if (
+                    row["reference"] != "daily"
+                    or row["block"] != "6"
+                    or row["method"] not in ("band02", "band05")
+                ):
+                    continue
+                key = tuple(row[c] for c in keys)
+                daily, alt = zip(*books.pop(key).values())
+                gain = (sum(alt) - sum(daily)) / len(alt)
+                expect = (
+                    (len(alt), "windows"),
+                    (gain, "net_gain_bp"),
+                    (es95(alt) - es95(daily), "es_change_bp"),
+                )
+                for value, col in expect:
+                    if not math.isclose(value, float(row[col]), abs_tol=1e-7):
+                        raise ValueError(f"US band comparison, {year}, {key}, {col}")
+                usa_groups += 1
+        if books:
+            raise ValueError(f"Missing US fixed-band comparison in {year}")
+    with (folder / "china_band_forward_segments.csv").open(encoding="utf-8") as f:
+        pieces = defaultdict(dict)
+        for row in csv.DictReader(f):
+            if row["horizon"] == "20":
+                key = tuple(row[c] for c in keys)
+                if row["period"] in pieces[key]:
+                    raise ValueError(f"Duplicate Shenzhen period, {key}")
+                pieces[key][row["period"]] = row
+    if len(pieces) != 48:
+        raise ValueError("Expected eight 20-day Shenzhen groups under six policies")
+    for key, pieces_by_time in pieces.items():
+        a, b, c = (pieces_by_time[p] for p in ("first10", "last10", "full20"))
+        if (
+            a["end"] != b["start"]
+            or a["ending_inventory_hash"] != b["opening_inventory_hash"]
+            or not math.isclose(
+                float(a["ending_cash_bp"]), float(b["opening_cash_bp"]), abs_tol=1e-7
+            )
+        ):
+            raise ValueError(f"Discontinuous Shenzhen positions or cash, {key}")
+        for col in (
+            "net_gain_bp",
+            "cost_saved_bp",
+            "holding_gain_bp",
+            "tickets",
+            "total_fees_bp",
+        ):
+            if not math.isclose(
+                float(a[col]) + float(b[col]), float(c[col]), abs_tol=1e-7
+            ):
+                raise ValueError(f"Discontinuous Shenzhen attribution, {key}, {col}")
+    print(
+        f"Verified {usa_groups} US fixed-band comparisons and {len(pieces)} continuous Shenzhen ledgers."
+    )
 
 
 def check(local=False):
@@ -189,6 +274,7 @@ def check(local=False):
             count += 1
     check_style_results()
     check_us_delta_ledgers()
+    check_band_ledgers()
     print(f"Verified report, archived text and {count} document links.")
 
 

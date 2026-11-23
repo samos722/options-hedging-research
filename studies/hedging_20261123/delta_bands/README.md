@@ -8,7 +8,22 @@
 | 美国 `comparisons`、深市 `paired`、`bounds` | 相对逐股每日、隔日及逐股带等参照的配对收益和绝对 ES；用同一日历位置重抽所有方法，并报告近似联合区间。[美国算法](../us_band_summary.py) [深市算法](../china_band_summary.py) |
 | 美国 `attribution`、`factors` | 从实际成交后的持仓差计算日方差和下一日分红后损益，`common_dates` 保留 50／100 只两组风险历史完整且可估值的相同日期。[方差与已实现损益归因](../us_band_attribution.py) |
 | 美国 `impact`、`fee_paths`、`fee_intervals`、`fee_bounds` | 固定订单在非线性冲击下的净收益；机械规则在不同佣金及最低票费倍数下逐窗融资、收益与尾部预算边界。费率区间是样本点估计，五个预设倍数另有日历区间。[佣金与融资](../us_band_fees.py) |
-| 美国 `quotes`、`mark_bounds`、`signals` | 共同期权终点估值在双边报价内调整时的 ES 范围，以及更换 delta 估计后相对同信号和原每日账的表现。[期权估值范围](../us_band_qualification.py) [信号配对](../us_band_signals.py) |
+| 美国 `quotes`、`mark_bounds`、`signals` | 共同期权终点估值在双边报价内调整时的 ES 范围、分别删去同一交易日起始窗的尾部敏感性，以及更换 delta 估计后相对同信号和原每日账的表现。[期权估值范围](../us_band_qualification.py) [信号配对](../us_band_signals.py) |
 | 深市 `windows`、`decisions`、`checks`、`hand_ledger` | 每日与候选的十日损益、逐日门控、人民币逐笔资金复核和阈值实例。[核验方法](../china_band_checks.py) |
 
 `band02`、`band05`、`band10` 分别代表每一股票的 delta 偏离超过 0.02、0.05、0.10 才调回中心。例：现货库存折合 delta 为 0.50，0.05 带在目标位于 [0.45, 0.55] 内保持库存。超过上边界时按当期目标、整手和可交易容量买入，卖出判定在下边界相同。表中每个比较的 `reference` 指明相对哪一本账计算。
+
+## 如何复算
+
+在上一级研究目录运行，环境依赖见[研究入口](../README.md)。已发布的逐窗账足以复算 ES、成本、风险区间、特征对照与两年的选择。美国五年的账只发布组合级派生结果。重新取行情、形成历史持仓并模拟委托需本地获授权的数据缓存或 WRDS 权限。
+
+```sh
+python us_band_checks.py 2020 2021 2022 2024 2025
+python us_band_traits.py --published 2020 2021 2025
+python china_band_summary.py
+python us_band_borrow_summary.py
+python band_selection.py us china
+python decision_table.py
+```
+
+美国原始回放顺序为 `us_band.py YEAR`、`us_band_summary.py YEAR`、`us_band_fees.py YEAR`、`us_band_qualification.py YEAR`、`us_band_checks.py YEAR --tape`。另外运行 `us_band_signals.py YEAR` 可以切换四种盘中 delta；`us_band_traits.py YEAR` 生成同一母名单内按波动或现金 gamma 分组的子账。运行 `us_band_borrow.py`、`us_band_borrow_summary.py`、`us_band_borrow_checks.py` 可复核 ETF 借券情景。各项数据覆盖及字段口径见[美国设计](../us_band_protocol.md)、[借券结果](../us_band_borrow_results.md)及[国内前瞻规则登记](../china_band_forward_protocol.md)。

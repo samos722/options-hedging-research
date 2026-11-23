@@ -6,6 +6,7 @@
 
 | 想了解什么 | 从哪里看 |
 |---|---|
+| 每日基准、隔日和固定 delta 带如何比较 | [跨市场结果、风险与费用](studies/hedging_20261123/us_band_results.md)及[深市连续二十日的同一本账](studies/hedging_20261123/china_band_forward_results.md)。 |
 | 深市八类组合目前怎样对冲 | [逐类决策与数值解释](deliverables/portfolio_decisions.md)按股票数（50／100）、成交额（高／低）、档内市值（较大／较小）分组。[2024 年选定规则及 2025 年检验结果](studies/hedging_20261123/style_year_transfer.csv)逐行列出八组。 |
 | 能否靠少交易一晚来节费 | [美国上市期权及中美检验结论](studies/hedging_20261123/us_reentry_results.md)和[深市回补、拒单及联合风险检验](studies/hedging_20261123/china_reentry_results.md) |
 | 美国真实期权在不同 delta 估计下结果如何 | [四种公式的逐年盈亏与尾部](studies/hedging_20261123/us_delta_results.md)，附[真正同一 15:45 时点的期权核验](studies/hedging_20261123/us_intraday_option_source.md)。 |

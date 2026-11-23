@@ -429,6 +429,253 @@ def recovery_rows():
     return rows
 
 
+def band_rows():
+    """Report each new control against the daily seller book; secondary benchmarks stay in paired tables."""
+    rows = []
+    keys = ["names", "adv_band", "cap_band", "method"]
+
+    def attach(row, result):
+        np.testing.assert_allclose(
+            [row["net_gain_bp"], row["es_change_bp"]],
+            [result.net_gain_bp, result.es_change_bp],
+            atol=3e-7,
+        )
+        row.update(
+            net_joint_lo=result.net_joint_lo,
+            es_joint_hi=result.es_joint_hi,
+            joint_reference="同市场同日历，所有次基准、组别与方法，连续六窗联合单侧界",
+        )
+
+    for year in (2020, 2021, 2022, 2024, 2025):
+        tab = pd.read_csv(HERE / f"delta_bands/us_band_{year}_summary.csv")
+        bounds = (
+            pd.read_csv(HERE / f"delta_bands/us_band_{year}_comparisons.csv")
+            .query("reference=='daily' and block==6")
+            .set_index(keys)
+        )
+        for item in tab.to_dict("records"):
+            if item["method"] in ("daily", "expanded_es", "expanded_cost") and not (
+                year == 2021 and item["method"] != "daily"
+            ):
+                continue
+            row = {
+                k: v
+                for k, v in item.items()
+                if k
+                not in (
+                    "year",
+                    "band_admitted",
+                    "etf_admitted",
+                    "etf_attempt",
+                    "risk_checked",
+                    "end_remaining_shares_max",
+                    "effective_names",
+                )
+            }
+            row.update(
+                market="美国股票与上市期权",
+                family=f"{year}、15:45、逐股带与隔日对照",
+                source=f"delta_bands/us_band_{year}_windows.csv.gz",
+                valuation="existing_mark",
+                impact_sensitivity_source=f"delta_bands/us_band_{year}_impact_summary.csv",
+            )
+            attach(row, bounds.loc[tuple(row[k] for k in keys)])
+            rows.append(row)
+    sources = [f"delta_bands/china_band_windows_{year}.csv.gz" for year in (2024, 2025)]
+    all_years = pd.concat([pd.read_csv(HERE / f) for f in sources])
+    bounds = (
+        pd.read_csv(HERE / "delta_bands/china_band_bounds.csv")
+        .query("reference=='daily' and block==6")
+        .set_index(keys)
+    )
+    for span, g, source in (
+        ("2024", all_years[all_years.year.eq(2024)], sources[0]),
+        ("2025", all_years[all_years.year.eq(2025)], sources[1]),
+        ("2024–2025", all_years, ",".join(sources)),
+    ):
+        for key, part in g[~g.method.isin(["daily", "mean_es"])].groupby(keys):
+            row = (
+                paired_row(part, 0.0)
+                | dict(zip(keys, key))
+                | dict(
+                    market="中国股票与模型期权",
+                    size_rule="fixed_total",
+                    family=f"{span}、14:30、逐股带与隔日对照",
+                    source=source,
+                    tail_mass=len(part) * 0.05,
+                    stamp_tax_saved_bp=part.stamp_tax_saved_bp.mean(),
+                    cost_scope="整手、成交容量、股票卖出税、最低佣金、模拟价差与平方根冲击、日历融资",
+                )
+            )
+            if span == "2024–2025":
+                attach(row, bounds.loc[key])
+            rows.append(row)
+    source = "delta_bands/china_band_forward_segments.csv"
+    segments = pd.read_csv(HERE / source).query(
+        "method!='daily' and period in ['standalone10','full20']"
+    )
+    for r in segments.itertuples():
+        rows.append(
+            dict(
+                market="中国股票与模型期权",
+                family=f"2026年1月5日锁定、不交易带、连续{r.horizon}交易日",
+                size_rule="fixed_total",
+                names=r.names,
+                adv_band=r.adv_band,
+                cap_band=r.cap_band,
+                method=r.method,
+                windows=1,
+                allowance_bp=0,
+                policy="保留逐股每日对冲",
+                assessment="单一连续持仓期，实测损失，未估总体ES",
+                net_gain_bp=r.net_gain_bp,
+                cost_saved_bp=r.cost_saved_bp,
+                gross_holding_gain_bp=r.holding_gain_bp,
+                daily_realized_loss_bp=-r.daily_net_pnl_bp,
+                alt_realized_loss_bp=-r.net_pnl_bp,
+                daily_tickets=r.daily_tickets,
+                alt_tickets=r.tickets,
+                commission_saved_bp=r.commission_saved_bp,
+                spread_saved_bp=r.spread_saved_bp,
+                impact_saved_bp=r.impact_saved_bp,
+                stamp_tax_saved_bp=r.stamp_tax_saved_bp,
+                funding_saved_bp=r.funding_saved_bp,
+                source=source,
+                cost_scope="整手、当地卖出税和模拟费用、分红及连续融资",
+            )
+        )
+    for market, label in (
+        ("china", "中国股票与模型期权"),
+        ("us", "美国股票与上市期权"),
+    ):
+        source = f"delta_bands/{market}_band_forward_selection.csv"
+        for r in pd.read_csv(HERE / source).query("block==6").itertuples():
+            rows.append(
+                dict(
+                    market=label,
+                    family=f"逐股带或隔日按{r.train_year}年训练、{r.test_year}年验证",
+                    size_rule="fixed_total" if market == "china" else "oi_10pct",
+                    names=r.names,
+                    adv_band=r.adv_band,
+                    cap_band=r.cap_band,
+                    method=f"{r.selector}/{r.selected}",
+                    windows=r.windows,
+                    allowance_bp=r.allowance_bp,
+                    policy="保留逐股每日对冲",
+                    assessment="预设额度下按历史已结清窗口选择，表内为测试年表现",
+                    net_gain_bp=r.net_gain_bp,
+                    cost_saved_bp=r.cost_saved_bp,
+                    gross_holding_gain_bp=r.holding_gain_bp,
+                    es_change_bp=r.es_change_bp,
+                    daily_tickets=r.daily_fills,
+                    alt_tickets=r.alt_fills,
+                    net_joint_lo=r.net_joint_lo,
+                    es_joint_hi=r.es_joint_hi,
+                    tail_mass=r.tail_mass,
+                    source=source,
+                    daily_es95_bp=r.daily_es95_bp,
+                    alt_es95_bp=r.alt_es95_bp,
+                    joint_reference="测试年四个研究额度、两套选择程序及全部组别共享日历六窗联合单侧界",
+                )
+            )
+    return rows
+
+
+def band_trait_rows():
+    rows = []
+    for year in (2020, 2021, 2025):
+        source = f"delta_bands/us_band_{year}_trait_windows.csv.gz"
+        books = pd.read_csv(HERE / source).query("method!='daily'")
+        bounds = pd.read_csv(HERE / f"delta_bands/us_band_{year}_traits.csv").query(
+            "block==6"
+        )
+        for item in bounds.itertuples():
+            part = books[
+                (books.sorting == item.sorting)
+                & (books.half == item.half)
+                & (books.size_rule == item.size_rule)
+                & (books.method == item.method)
+            ]
+            result = us_replay_result(part.assign(fallback=False))
+            result.pop("fallback_windows")
+            np.testing.assert_allclose(
+                [result["net_gain_bp"], result["es_change_bp"]],
+                [item.net_gain_bp, item.es_change_bp],
+                atol=2e-7,
+            )
+            rows.append(
+                result
+                | dict(
+                    market="美国股票与上市期权",
+                    names=50,
+                    adv_band="high",
+                    cap_band="large",
+                    family=f"{year}、母名单成交额层内按{item.sorting}分组、{item.half}",
+                    size_rule=item.size_rule,
+                    method=item.method,
+                    source=source,
+                    net_joint_lo=item.net_joint_lo,
+                    es_joint_hi=item.es_joint_hi,
+                    weighted_volatility=item.volatility,
+                    weighted_cash_gamma=item.cash_gamma,
+                    weighted_delta=item.delta,
+                    weighted_moneyness=item.spot_over_strike,
+                    weighted_dte_days=item.dte_days,
+                    mean_pair_correlation=item.avg_correlation,
+                    effective_names=item.effective_names,
+                    joint_reference="同年两种排序和仓位、两半组合与两种带宽，六窗联合单侧界",
+                )
+            )
+    return rows
+
+
+def band_borrow_rows():
+    source = "delta_bands/us_band_borrow_summary.csv"
+    frame = pd.read_csv(HERE / source).query("reference=='daily' and method!='none'")
+    bounds = pd.read_csv(HERE / "delta_bands/us_band_borrow_bounds.csv").query(
+        "block==6 and reference=='daily'"
+    )
+    entries = frame.merge(
+        bounds[["year", "names", "method", "net_joint_lo", "es_joint_hi"]],
+        on=["year", "names", "method"],
+        how="left",
+        validate="one_to_one",
+    )
+    rows = []
+    for r in entries.itertuples():
+        holding = r.etf_holding_gain_bp + r.stock_holding_gain_bp
+        np.testing.assert_allclose(r.mean_net_bp, holding + r.cost_saved_bp, atol=1e-7)
+        rows.append(
+            dict(
+                market="美国股票与上市期权",
+                family=f"{r.year}、固定股票0.05带和ETF券源情景",
+                size_rule="oi_10pct",
+                names=r.names,
+                adv_band="high",
+                cap_band="large",
+                method=r.method,
+                windows=r.windows,
+                allowance_bp=0,
+                policy="保留逐股每日对冲",
+                assessment="券源和费率为假设，尾部观测有限",
+                net_gain_bp=r.mean_net_bp,
+                cost_saved_bp=r.cost_saved_bp,
+                gross_holding_gain_bp=holding,
+                daily_es95_bp=r.reference_es95_bp,
+                alt_es95_bp=r.policy_es95_bp,
+                es_change_bp=r.es_change_bp,
+                etf_tickets=r.etf_tickets_total / r.windows,
+                tail_mass=r.tail_mass,
+                net_joint_lo=r.net_joint_lo,
+                es_joint_hi=r.es_joint_hi,
+                market_up_iv_up_difference_of_worst_bp=r.market_up_iv_up_excess_worst_bp,
+                cost_scope="股票带与ETF逐单价差、模拟佣金及滑点、日历融资、条件券源、抵押和有符号股息",
+                source=source,
+            )
+        )
+    return rows
+
+
 def china_two_session_rows():
     source="china_two_session_2025_windows.csv"
     w=pd.read_csv(HERE/source)
@@ -581,7 +828,7 @@ def main():
     assert len(legacy) == 172
     table = pd.DataFrame(legacy + us_portfolio_rows() + china_transfer_rows() + additional_us_rows()
                          + china_full_universe_rows() + china_verified_action_rows() + china_intraday_rows()
-                         + china_two_session_rows() + china_style_clock_rows() + china_split_rows() + locked_china_rows() + recovery_rows())
+                         + china_two_session_rows() + china_style_clock_rows() + china_split_rows() + locked_china_rows() + recovery_rows() + band_rows() + band_trait_rows() + band_borrow_rows())
     first = ["market", "family", "names", "size_rule", "adv_band", "cap_band", "sector", "industry_book",
              "method", "windows", "allowance_bp", "policy", "assessment", "net_gain_bp", "cost_saved_bp",
              "gross_holding_gain_bp", "daily_es95_bp", "alt_es95_bp", "es_change_bp"]

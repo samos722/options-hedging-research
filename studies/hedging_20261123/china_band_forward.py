@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 
 from china_band import CAPITAL, COSTS, METHODS, Policy, plan
-from china_band_forward_source import BREAK, END, load
+from china_band_forward_source import BREAK, load
 from china_forward_replay import DistributionAccount, event_schedule
 from china_forward_source_panel import load as original
 from china_forward_source_tape import marks
@@ -107,16 +107,18 @@ def evaluate(e,cov,p,scenes,next_signal,ex,taxes,*,source):
     results=[]
     n=len(p.members)
     assert p.expiry_days==30 and p.weights is None and p.strike==1.
+    daily_account = None
     for rule in ("daily",*METHODS):
         dist=DistributionAccount(p.dates,plan_cash)
         states,orders=[],[]
         choose=None
         if rule!="daily":
-            choose=Policy(rule,ref.states,conditioned,ex,np.full(n,1./n))
+            assert daily_account is not None
+            choose=Policy(rule,daily_account.states,conditioned,ex,np.full(n,1./n))
         acct=account(p,CAPITAL,1,np.zeros((2,n)),"lag_limits_long",joint_policy=choose,
                      execution=ex,sell_tax=taxes,distribution_account=dist,state_history=states,audit=orders)
         if rule=="daily":
-            ref=dist
+            daily_account=dist
         rows=journal(p,ex,taxes,states,orders,acct,dist,rule,choose.log if choose else [])
         results.extend(rows)
     return pd.DataFrame(results)
