@@ -772,7 +772,94 @@ def check_hedge_assignment():
     for g in signs.values():
         assert float(g[0]["left"])==0 and float(g[-1]["right"])==1
         assert all(float(a["right"])==float(b["left"]) for a,b in zip(g,g[1:]))
-    print("Verified US and Shenzhen hedge accounts, 332 portfolio assignments, 650 single-stock outcomes and the early paired bounds.")
+    check_option_valuations(records,agree)
+    print("Verified US and Shenzhen hedge accounts, 332 portfolio assignments, US quote witnesses, US IV loadings and Shenzhen ETF valuations.")
+
+
+def check_option_valuations(records,agree):
+    observed = {r["start"]:r for year in (2013,2014,2015)
+                for r in records(f"us_band_confirm_{year}_windows.csv") if r["method"]=="band02"}
+    assert len(observed)==69
+    responses = records("us_iv_proxy_responses.csv")
+    assert len(responses)==138
+    for r in responses:
+        assert (r["eligible"]=="True")== (int(r["names"])>=45 and float(r["nominal_share"])>=.95)
+    for r in records("us_iv_proxy_elasticity.csv"):
+        g=[i for i in responses if i["target"]==r["target"] and i["eligible"]=="True" and
+           (r["period"]=="pooled" or r["period"]==i["year"] or
+            r["period"]=="train" and i["year"]=="2013" or r["period"]=="holdout" and i["year"]!="2013")]
+        x=[float(i[r["proxy"]]) for i in g]
+        y=[float(i["stock_change"]) for i in g]
+        agree(sum(a*b for a,b in zip(x,y))/sum(a*a for a in x),r["slope"])
+        agree(math.sqrt(sum((b-float(r["train_slope"])*a)**2 for a,b in zip(x,y))/len(g)),r["rmse_train"])
+    for r in records("us_iv_proxy_windows.csv"):
+        old=observed[r["start"]]
+        agree(-float(old["daily_pnl_bp"]),r["observed_daily_bp"])
+        agree(-float(old["alt_pnl_bp"]),r["observed_band_bp"])
+        agree(old["net_gain_bp"],r["gain_bp"])
+        assert int(r["iv_names"])+int(r["unchanged_missing"])==50
+    cert=records("us_iv_quote_witnesses.csv")
+    for r in records("us_iv_quote_summary.csv"):
+        for side,stem in (("minimum","min"),("maximum","max")):
+            g=[x for x in cert if (x["period"],x["ends"],x["side"])==(r["period"],r["ends"],side)]
+            agree(len(g),r["books"])
+            for x in g:
+                agree(-float(observed[x["start"]]["daily_pnl_bp"]),x["old_daily_bp"])
+                agree(-float(observed[x["start"]]["alt_pnl_bp"]),x["old_band_bp"])
+            old=[-float(x["old_daily_bp"])-float(x["common_shift_bp"]) for x in g]
+            band=[-float(x["old_band_bp"])-float(x["common_shift_bp"]) for x in g]
+            agree(es95(band)-es95(old),r[stem+"_feasible_bp"])
+            agree(r[stem+"_feasible_bp"],r[stem+"_outer_bp"])
+        assert 0<float(r["positive_at"])-float(r["no_positive_up_to"])<=.005
+    conventions=records("us_iv_quote_conventions.csv")
+    for r in records("us_iv_quote_convention_bounds.csv"):
+        g=[x for x in conventions if x["method"]==r["method"]]
+        assert len({x["signal"] for x in g})==len(g)==69
+        agree(es95([-float(x["alt_loss_bp"]) for x in g])-es95([-float(x["daily_loss_bp"]) for x in g]),r["es_change_bp"])
+        assert (float(r["net_joint_lo"])>0 and float(r["es_joint_hi"])<=0)==(r["joint_pass"]=="True")
+    gate = records("us_quote_gate_windows.csv")
+    assert len(gate)==69*4
+    for r in gate:
+        cell = 2*int(float(r["opening_width_bp"])>float(r["spread_cut_bp"]))+int(float(r["gamma_names"])>float(r["gamma_cut"]))
+        if r["eligible"] != "True":
+            cell=-1
+        assert int(r["cell"])==cell
+        use = int(cell>=0 and bool(int(r["mask"]) & (1<<cell)))
+        assert use==int(r["active"])
+        source=observed[r["start"]]
+        agree(use*float(source["net_gain_bp"]),r["net_gain_bp"])
+        agree(use*float(source["cost_saved_bp"]),r["saving_bp"])
+        agree(use*float(source["gross_holding_gain_bp"]),r["holding_bp"])
+        agree(-float(source["daily_pnl_bp"])-float(r["net_gain_bp"]),r["alt_loss_bp"])
+    for r in records("us_quote_gate_summary.csv"):
+        g=[x for x in gate if x["method"]==r["method"] and (r["period"]==x["year"] or
+             r["period"]=="train" and x["year"]=="2013" or r["period"]=="holdout" and x["year"]>"2013")]
+        agree(len(g),r["books"])
+        agree(sum(int(x["active"]) for x in g),r["band_books"])
+        agree(sum(float(x["net_gain_bp"]) for x in g)/len(g),r["gain_bp"])
+        agree(es95([-float(x["alt_loss_bp"]) for x in g])-es95([-float(x["daily_loss_bp"]) for x in g]),r["mid_es_change_bp"])
+    training=records("us_quote_gate_training.csv")
+    for method,key in (("robust_fit","robust_upper_bp"),("mid_fit","mid_es_change_bp")):
+        candidates=[r for r in training if float(r[key])<=1e-8]
+        top=max(float(r["gain_bp"]) for r in candidates)
+        chosen=min((int(r["ncells"]),int(r["mask"])) for r in candidates if float(r["gain_bp"])>=top-1e-10)[1]
+        assert all(int(r["mask"])==chosen for r in gate if r["method"]==method)
+    etf=records("china_etf_iv_windows.csv")
+    assert len(etf)==78
+    for r in records("china_etf_iv_summary.csv"):
+        rows=[x for x in etf if (x["method"],x["mode"])==(r["method"],r["mode"])
+              and x["signal"].startswith("2026-11")==(r["period"]=="november")]
+        valued=[x for x in rows if x["status"]=="covered"]
+        agree(len(valued),r["covered"])
+        agree(len(rows),r["windows"])
+        for x in valued:
+            agree(float(x["old_daily_loss_bp"])+float(x["liability_shift_bp"]),x["new_daily_loss_bp"])
+            agree(float(x["new_daily_loss_bp"])-float(x["new_alt_loss_bp"]),x["net_gain_bp"])
+        if len(rows)>1:
+            bounds=[max(float(x["new_alt_loss_bp"]) for x in valued)-max(float(x["new_daily_loss_bp"]) for x in valued)]
+            bounds.extend(-float(x["net_gain_bp"]) for x in rows if x["status"]!="covered")
+            agree(min(bounds),r["whole_es_difference_lower"])
+            agree(max(bounds),r["whole_es_difference_upper"])
 
 
 def check(local=False):

@@ -1066,6 +1066,70 @@ def china_stock_cost_rows():
     return rows
 
 
+def option_valuation_rows():
+    """Separate full-account mark uncertainty from the paired P&L and the fee comparison."""
+    rows=[]
+    original=pd.read_csv(HERE/"delta_bands/us_band_confirm_summary.csv").query("scope=='verified'").set_index("period")
+    folder=HERE/"delta_bands"
+    common=dict(market="美国股票与上市期权",names=50,adv_band="high",cap_band="large",method="band02",
+                size_rule="oi_10pct",allowance_bp=0)
+    conventions=pd.read_csv(folder/"us_iv_quote_conventions.csv")
+    limits=pd.read_csv(folder/"us_iv_quote_convention_bounds.csv")
+    baseline=original.loc["all"]
+    for name,g in conventions.groupby("method"):
+        bounds=limits[limits.method.eq(name)]
+        base,alt=top_mean(g[["daily_loss_bp","alt_loss_bp"]].to_numpy().T)
+        ok=bounds.joint_pass.all()
+        rows.append(common|dict(family=f"美股确认组统一期权报价/{name}",windows=len(g),tail_mass=.05*len(g),
+            source="delta_bands/us_iv_quote_conventions.csv",valuation=name,policy="研究费率下的条件候选" if ok else "保留逐股每日对冲",
+            assessment="五种既定估值联合核查，三窗及六窗同步分块",net_gain_bp=g.net_gain_bp.mean(),
+            cost_saved_bp=baseline.cost_saved_bp,gross_holding_gain_bp=baseline.holding_gain_bp,
+            daily_es95_bp=base,alt_es95_bp=alt,es_change_bp=alt-base,net_joint_lo=bounds.net_joint_lo.min(),
+            es_joint_hi=bounds.es_joint_hi.max(),joint_reference="delta_bands/us_iv_quote_convention_bounds.csv"))
+    for r in pd.read_csv(folder/"us_iv_quote_summary.csv").itertuples():
+        baseline=original.loc["all" if r.period=="pooled" else "without_2013"]
+        rows.append(common|dict(family=f"美股每合约同日同价的报价界/{r.period}/{r.ends}",
+            windows=r.books,tail_mass=.05*r.books,source="delta_bands/us_iv_quote_summary.csv",
+            valuation="contract_date_quote_range",policy="估值口径待确定，保留每日基准",
+            assessment="区间两端有相同合约日期一致的报价证据；样本估值识别界",net_gain_bp=r.mean_net_gain_bp,
+            cost_saved_bp=baseline.cost_saved_bp,gross_holding_gain_bp=baseline.holding_gain_bp,
+            es_lo=r.min_outer_bp,es_hi=r.max_outer_bp))
+    old=pd.read_csv(folder/"china_stress_assignment_summary.csv").query("period in ('2026_feb_jul','2026_nov')").set_index(
+        ["period","method"],verify_integrity=True)
+    for r in pd.read_csv(folder/"china_etf_iv_summary.csv").itertuples():
+        prior=old.loc[("2026_nov" if r.period=="november" else "2026_feb_jul",r.method)]
+        item=dict(market="深市股票与模型个股期权",family=f"创业板ETF上市期权期末重估/{r.mode}/{r.period}",
+            names=50,adv_band="high",cap_band="large",method=r.method,size_rule="fixed_total",allowance_bp=0,
+            windows=r.windows,fully_valued_windows=r.covered,coverage_fraction=r.covered/r.windows,
+            cost_saved_bp=prior.cost_saved_bp,gross_holding_gain_bp=prior.holding_gain_bp,net_gain_bp=r.mean_net_gain_bp,
+            valuation="etf_iv_proxy",policy="保留逐股每日对冲",source="delta_bands/china_etf_iv_summary.csv",
+            assessment="期权期限须覆盖30日；短端平放为单列假设；成份股期权为模型合约")
+        if r.windows==1:
+            item.update(daily_realized_loss_bp=r.etf_daily_loss_bp,alt_realized_loss_bp=r.etf_alt_loss_bp)
+        else:
+            item.update(tail_mass=r.windows*.05,es_lo=r.whole_es_difference_lower,es_hi=r.whole_es_difference_upper,
+                        daily_es95_bp=r.etf_daily_es_bp,alt_es95_bp=r.etf_alt_es_bp,es_change_bp=r.etf_es_change_bp)
+        rows.append(item)
+    file="delta_bands/us_quote_gate_summary.csv"
+    bounds_file="delta_bands/us_quote_gate_bounds.csv"
+    limits=pd.read_csv(HERE/bounds_file).groupby(["method","quote"]).agg(
+        lo=("net_joint_lo","min"),hi=("es_joint_hi","max"))
+    certificates=pd.read_csv(folder/"us_quote_gate_certificates.csv").set_index(["period","method"])
+    for r in pd.read_csv(HERE/file).query("method in ('robust_fit','mid_fit')").itertuples():
+        cert=certificates.loc[(r.period,r.method)]
+        row=common|dict(method=r.method,family=f"期初报价与gamma集中度分配/{r.period}",valuation="mid",
+            windows=r.books,tail_mass=.05*r.books,source=file,policy="保留每日或原有条件候选",
+            assessment="2013年开发、按原特征切点迁移；中价及区间可达界分列",
+            net_gain_bp=r.gain_bp,cost_saved_bp=r.saving_bp,gross_holding_gain_bp=r.holding_bp,
+            daily_es95_bp=r.daily_es_bp,alt_es95_bp=r.alt_es_bp,es_change_bp=r.mid_es_change_bp,
+            es_lo=cert.min_outer_bp,es_hi=cert.max_outer_bp,band_books=r.band_books)
+        if r.period=="holdout":
+            bound=limits.loc[(r.method,"mid")]
+            row.update(net_joint_lo=bound.lo,es_joint_hi=bound.hi,joint_reference=bounds_file)
+        rows.append(row)
+    return rows
+
+
 def horizon_rows():
     rows = []
     for market in ("us", "shenzhen"):
@@ -1413,7 +1477,7 @@ def main():
     assert len(legacy) == 172
     table = pd.DataFrame(legacy + us_portfolio_rows() + china_transfer_rows() + additional_us_rows()
                          + china_full_universe_rows() + china_verified_action_rows() + china_intraday_rows()
-                         + china_two_session_rows() + china_style_clock_rows() + china_split_rows() + locked_china_rows() + recovery_rows() + band_rows() + band_trait_rows() + band_borrow_rows() + band_recovered_rows() + nested_rows() + ticket_cost_rows() + structural_rows() + reset_rows() + horizon_rows() + early_confirmation_rows() + center_application_rows() + china_stock_subset_rows() + china_stock_cost_rows())
+                         + china_two_session_rows() + china_style_clock_rows() + china_split_rows() + locked_china_rows() + recovery_rows() + band_rows() + band_trait_rows() + band_borrow_rows() + band_recovered_rows() + nested_rows() + ticket_cost_rows() + structural_rows() + reset_rows() + horizon_rows() + early_confirmation_rows() + center_application_rows() + china_stock_subset_rows() + china_stock_cost_rows() + option_valuation_rows())
     first = ["market", "family", "names", "size_rule", "adv_band", "cap_band", "sector", "industry_book",
              "method", "windows", "allowance_bp", "policy", "assessment", "net_gain_bp", "cost_saved_bp",
              "gross_holding_gain_bp", "daily_es95_bp", "alt_es95_bp", "es_change_bp"]

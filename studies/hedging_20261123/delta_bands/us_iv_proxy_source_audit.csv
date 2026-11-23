@@ -1,0 +1,4 @@
+year,books,opening_legs,source_legs,distinct_contract_dates,missing_end_iv,min_open_halfspread_bp,median_open_halfspread_bp,max_open_halfspread_bp,median_open_contract_spread_usd
+2013,23,1150,2300,2273,20,6.626135392537,9.312369929725,14.74998922849,0.1
+2014,24,1200,2400,2371,28,9.374539682834,13.62813976608,26.38547365153,0.15
+2015,22,1100,2200,2185,25,14.38481190949,16.69831959609,25.06380375904,0.2
