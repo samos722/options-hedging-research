@@ -916,6 +916,31 @@ def early_confirmation_rows():
     return rows
 
 
+def china_stock_subset_rows():
+    source = "delta_bands/china_stock_subset_summary.csv"
+    links = "delta_bands/china_stock_subset_bounds.csv"
+    keys = ["names", "adv_band", "cap_band"]
+    summary = pd.read_csv(HERE/source)
+    bounds = pd.read_csv(HERE/links).groupby(keys).agg(lo=("net_joint_lo", "min"),
+        hi=("es_joint_hi", "max"), blocks=("block", "nunique"))
+    assert bounds.blocks.eq(2).all()
+    rows = []
+    for r in summary.itertuples():
+        row = dict(market="深市股票与模型个股期权", family=f"期初逐股选择十日对冲/{r.period}",
+                   names=r.names, adv_band=r.adv_band, cap_band=r.cap_band, method=r.method,
+                   size_rule="fixed_total", windows=r.windows, tail_mass=.05*r.windows,
+                   allowance_bp=0, policy="保留逐股每日对冲",
+                   assessment="已见市场，整账ES约束选股与同数量随机对照", source=source,
+                   net_gain_bp=r.net_gain_bp, cost_saved_bp=r.cost_saved_bp,
+                   gross_holding_gain_bp=r.holding_gain_bp, daily_es95_bp=r.daily_es_bp,
+                   alt_es95_bp=r.candidate_es_bp, es_change_bp=r.es_change_bp)
+        if r.method == "subset" and r.period == "pooled":
+            bound = bounds.loc[(r.names, r.adv_band, r.cap_band)]
+            row.update(net_joint_lo=bound.lo, es_joint_hi=bound.hi, joint_reference=links)
+        rows.append(row)
+    return rows
+
+
 def horizon_rows():
     rows = []
     for market in ("us", "shenzhen"):
@@ -1263,7 +1288,7 @@ def main():
     assert len(legacy) == 172
     table = pd.DataFrame(legacy + us_portfolio_rows() + china_transfer_rows() + additional_us_rows()
                          + china_full_universe_rows() + china_verified_action_rows() + china_intraday_rows()
-                         + china_two_session_rows() + china_style_clock_rows() + china_split_rows() + locked_china_rows() + recovery_rows() + band_rows() + band_trait_rows() + band_borrow_rows() + band_recovered_rows() + nested_rows() + ticket_cost_rows() + structural_rows() + reset_rows() + horizon_rows() + early_confirmation_rows() + center_application_rows())
+                         + china_two_session_rows() + china_style_clock_rows() + china_split_rows() + locked_china_rows() + recovery_rows() + band_rows() + band_trait_rows() + band_borrow_rows() + band_recovered_rows() + nested_rows() + ticket_cost_rows() + structural_rows() + reset_rows() + horizon_rows() + early_confirmation_rows() + center_application_rows() + china_stock_subset_rows())
     first = ["market", "family", "names", "size_rule", "adv_band", "cap_band", "sector", "industry_book",
              "method", "windows", "allowance_bp", "policy", "assessment", "net_gain_bp", "cost_saved_bp",
              "gross_holding_gain_bp", "daily_es95_bp", "alt_es95_bp", "es_change_bp"]

@@ -6,6 +6,7 @@
 
 | 想了解什么 | 从哪里看 |
 |---|---|
+| 深市逐股挑选少调仓的股票，能否比每日更好 | [319 本整账对照、选股优化与实现尾损](studies/hedging_20261123/china_stock_subset_results.md)。 |
 | 复杂公司行动和实际执行会不会改变美股结果 | [71本及其余3本的风险界](studies/hedging_20261123/us_complex_recovery_results.md) · [收盘成交与费率边界](studies/hedging_20261123/us_center_execution_results.md)。 |
 | 美股 50 股窄带通过独立样本了吗 | [2013–2015 年预登记确认、费用及缺失账界限](studies/hedging_20261123/us_band_confirm_results.md)。 |
 | 期初按十日尾部预测选对冲，能否超过固定窄带 | [两地实测、共同门槛推导与失效边界](studies/hedging_20261123/horizon_band_results.md)。 |

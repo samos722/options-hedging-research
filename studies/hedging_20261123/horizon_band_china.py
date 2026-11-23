@@ -81,13 +81,18 @@ def bars_for_year(year):
     return bars
 
 
-def forecast(p, history, announced, u=None):
+def forecast(p, history, announced, u=None, *, stock_paths=False, band_stocks=None):
     n = len(p.members)
+    if band_stocks is None:
+        band_stocks = np.ones(n, bool)
+    elif band_stocks.shape != (n,) or band_stocks.dtype != bool:
+        raise ValueError("One boolean band choice is required per stock")
     hist, ratio, live, buy, sell, available, unknown = history
     gross, ix = blocks(hist, available)
     extra = dict(known_history_days=int(available.sum()), unknown_trade_cells=unknown)
     if len(ix) < 60:
-        return prediction(reason="insufficient_history", count=len(ix)) | extra
+        report = prediction(reason="insufficient_history", count=len(ix)) | extra
+        return (report, None) if stock_paths else report
     ex = LotExecution(p, CAPITAL)
     unit, rate, adv, sigma = ex.units[:n], ex.rate[:n], p.adv[0, :n], p.sigma[:n]
     weight = np.full(n, 1 / n) if p.weights is None else p.weights
@@ -98,6 +103,11 @@ def forecast(p, history, announced, u=None):
     stock_gain = np.zeros_like(cash)
     price = np.ones(held.shape[1:])
     good = np.ones(len(ix), bool)
+    if stock_paths:
+        # Relative per-name cash starts at zero. A common financing branch makes
+        # the difference additive even when individual names have positive cash.
+        cash_gap = np.zeros_like(price)
+        certified = np.ones(len(ix), bool)
     for k, date in enumerate(p.dates[1:], 1):
         amount = np.zeros(n)
         for j, code in enumerate(p.members):
@@ -105,7 +115,14 @@ def forecast(p, history, announced, u=None):
                 sum(v for ann, v in announced.get((code, date), ()) if ann < p.dates[0])
                 / p.raw_prices[0, j]
             )
-        funding = np.maximum(-cash, 0) * 0.03 * p.calendar_days[k - 1] / 365
+        interest = 0.03 * p.calendar_days[k - 1] / 365
+        if stock_paths:
+            hi = cash[0] + np.maximum(cash_gap, 0).sum(axis=1)
+            lo = cash[0] + np.minimum(cash_gap, 0).sum(axis=1)
+            certified &= (hi <= 0) | (lo >= 0)
+            cash_gap *= 1 + interest * (hi <= 0)[:, None]
+            cash_gap += (held[1] - held[0]) * unit * amount
+        funding = np.maximum(-cash, 0) * interest
         charge += funding
         cash += (held * unit * amount).sum(axis=-1) - funding
         index = ix[:, k - 1]
@@ -119,16 +136,19 @@ def forecast(p, history, announced, u=None):
         want = target - held * unit
         if k != 10:
             want[1] = np.where(
-                outside(target, held[1] * unit, weight, 0.02), want[1], 0
+                ~band_stocks | outside(target, held[1] * unit, weight, 0.02), want[1], 0
             )
         want[np.abs(want) < 1e-14] = 0
         limit = np.where(live[index], 0.01 * adv / (CAPITAL * signal), 0)
         req = np.clip(want, -limit, limit)
         lots = np.sign(req) * np.floor(np.abs(req) / unit + 0.5)
         q = fill(cap_lots(lots, held, np.floor(limit / unit)), buy[index], sell[index])
-        fees_paid = costs(
+        asset_fees = costs(
             q, price, adv, sigma, unit, ex.ticket_lots[k, :n], rate, 0.0004, 0.0005
-        ).sum(axis=-1)
+        )
+        fees_paid = asset_fees.sum(axis=-1)
+        if stock_paths:
+            cash_gap -= (q[1] - q[0]) * unit * price + asset_fees[1] - asset_fees[0]
         cash -= (q * unit * price).sum(axis=-1) + fees_paid
         charge += fees_paid
         held += q
@@ -137,7 +157,18 @@ def forecast(p, history, announced, u=None):
         stock_gain + p.option_value(np.ones(n), 0) - p.option_value(price, 10) - charge
     )
     np.testing.assert_allclose(wealth[:, good], expected[:, good], rtol=0, atol=1e-12)
-    return prediction(wealth[:, good] * BP, charge[:, good] * BP, u=u) | extra
+    report = prediction(wealth[:, good] * BP, charge[:, good] * BP, u=u) | extra
+    if not stock_paths:
+        return report
+    if not certified[good].all() or good.sum() < 60:
+        if good.sum() >= 60:
+            report["reason"] = "uncertain_funding_branch"
+        return report, None
+    gain = (cash_gap + (held[1] - held[0]) * unit * price)[good] * BP
+    np.testing.assert_allclose(
+        gain.sum(axis=1), np.diff(wealth[:, good], axis=0)[0] * BP, atol=2e-8
+    )
+    return report, (wealth[0, good] * BP, gain)
 
 
 def run(year):
