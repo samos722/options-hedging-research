@@ -87,7 +87,12 @@ class Account:
         np.testing.assert_allclose(self.pnl, self.gross - sum(self.cost.values()), rtol=1e-9, atol=1e-7)
 
 
-def replay(m, clock, debug=False, fallback=False, additional=None, method_budgets=None):
+def match_daily_inventory(book, benchmark, daily_order, limit):
+    """Closest executable order to the independent daily account's reachable inventory."""
+    return np.clip(benchmark.held + daily_order - book.held, -limit, limit)
+
+
+def replay(m, clock, debug=False, fallback=False, additional=None, method_budgets=None, rejoin_methods=()):
     if not (m.has_history or fallback):
         raise ValueError("incomplete risk history requires the registered daily fallback")
     budgets = METHODS if method_budgets is None else method_budgets
@@ -123,6 +128,8 @@ def replay(m, clock, debug=False, fallback=False, additional=None, method_budget
                 order, log = choose(m, book, info, scene, budget+allowance, method != "stocks")
                 book.infeasible += log["infeasible"]
                 book.decisions += 1
+            if method in rejoin_methods and (terminal or fallback or not info[-1]):
+                order = match_daily_inventory(book, benchmark, daily_order, info[2])
             orders[method] = order
             if debug:
                 traces.append((k, method, order.copy()))
