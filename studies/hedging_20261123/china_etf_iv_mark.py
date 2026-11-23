@@ -96,6 +96,15 @@ def run():
                 cffex_close_es_change_bp=c.new_es_change_bp,
                 cffex_settle_es_change_bp=s.new_es_change_bp,
             )
+            complete = g[g.status.eq("covered")]
+            gaps = (-g.loc[~g.status.eq("covered"), "net_gain_bp"]).tolist()
+            if len(complete):
+                gaps.append(
+                    complete.new_alt_loss_bp.max() - complete.new_daily_loss_bp.max()
+                )
+            row.update(
+                whole_es_difference_lower=min(gaps), whole_es_difference_upper=max(gaps)
+            )
             if row["covered"] == len(g):
                 d, a = top_mean(
                     g[["new_daily_loss_bp", "new_alt_loss_bp"]].to_numpy().T

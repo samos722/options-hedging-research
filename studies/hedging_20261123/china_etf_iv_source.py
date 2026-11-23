@@ -102,6 +102,16 @@ def plan_date(d):
     s = spots().at[cal]
     assert s > 0
     p = chain[chain.mark.eq("M")].copy()
+    next_year = p.month.str[:2].astype(int).gt(26)
+    if next_year.any():
+        # Later-year holiday dates cannot affect a bracket already closed inside
+        # 2026; retain all official rows in the reported chain denominator.
+        assert (pd.Timestamp("2027-01-01") - cal).days > 30
+        assert any(
+            30 <= (expiry(m) - cal).days <= 150
+            for m in p.loc[~next_year, "month"].unique()
+        )
+        p = p[~next_year].copy()
     p["tau"] = p.month.map(lambda x: (expiry(x) - cal).days)
     p = p[p.tau.between(1, 150)]
     available = sorted(p.tau.unique())
