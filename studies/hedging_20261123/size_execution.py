@@ -20,10 +20,12 @@ CAPITALS = {"fixed_total": 150e6, "per_name": 3e6}
 BP = 10000
 
 
-def market_panels(carry_halt=True):
+def market_panels(carry_halt=True,cash_inputs=False):
     """Load verified source bytes and separate economic marks from execution fields."""
     columns = ["stkcd", "trddt", "filling", "dnshrtrd", "dnvaltrd", "adjprcwd",
                "clsprc", "limitdown", "limitup"]
+    if cash_inputs:
+        columns += ["dretwd","dretnd"]
     parts = []
     for manifest in sorted(OUT.glob("csmar_universe_*_manifest.json")):
         f = Path(str(manifest).replace("_manifest.json", ".csv"))
@@ -66,9 +68,13 @@ def market_panels(carry_halt=True):
     def panel(field):
         return data.pivot(index="trddt", columns="stkcd", values=field).reindex(index=dates, columns=columns)
     amount = panel("dnvaltrd")
-    return (panel("adjprcwd"), panel("active").eq(True),
+    common = (panel("adjprcwd"), panel("active").eq(True),
             amount.where(amount.ge(0)).rolling(20, min_periods=20).mean(),
             panel("buy").eq(True), panel("sell").eq(True), equities)
+    if cash_inputs:
+        clean=panel("dretwd").sub(panel("dretnd")).abs().le(1e-9)
+        return common+(panel("clsprc"),clean,panel("dretwd"),panel("dretnd"))
+    return common
 
 
 def matched_groups(adv, caps, seed_date):
@@ -103,6 +109,7 @@ class MarketPath:
     expiry_days: int = 30
     strike: float | np.ndarray = 1.
     weights: np.ndarray | None = None
+    cash_dividends: np.ndarray | None = None  # per prior unit, payable at this close
 
     def option_value(self, spot, age):
         n = spot.shape[-1]
@@ -123,7 +130,7 @@ def call_price(spot, daily_sigma, remaining, strike=1.):
 
 
 def account(path, capital, h, projection, mode, audit=None, stock_policy=None,
-            joint_policy=None, state_history=None):
+            joint_policy=None, state_history=None, sell_tax=None, execution=None):
     prices, adv, sigma = path.prices, path.adv, path.sigma
     T, n = len(prices)-1, len(sigma)-len(FUNDS)
     limited = mode.startswith("lag_limits")
@@ -133,6 +140,8 @@ def account(path, capital, h, projection, mode, audit=None, stock_policy=None,
     if path.expiry_days <= T:
         raise ValueError("The evaluation window must end before option expiry")
     held = np.r_[path.delta(prices[0,:n],0), np.zeros(len(FUNDS))]
+    if execution is not None:
+        held=execution.initial(held)
     initial_call = path.option_value(prices[0,:n],0)
     cash = initial_call - held@prices[0]
     if joint_policy is not None and (mode != "lag_limits_long" or stock_policy is not None):
@@ -140,6 +149,7 @@ def account(path, capital, h, projection, mode, audit=None, stock_policy=None,
     if state_history is not None:
         state_history.append((held.copy(),cash))
     gross = commission = spread = impact = funding = 0.
+    tax_paid = 0.
     requested = fills = clipped = rejected = 0
     for k in range(1, T+1):
         s = k-lag
@@ -149,6 +159,10 @@ def account(path, capital, h, projection, mode, audit=None, stock_policy=None,
         interest = max(-cash, 0)*.03*path.calendar_days[k-1]/365
         cash -= interest
         funding += interest
+        if path.cash_dividends is not None:
+            payment = held @ path.cash_dividends[k]
+            cash += payment
+            gross += payment
         stock = sig_p[:n]
         delta = path.delta(stock,s)
         capacity = .01*adv[s]/(capital*sig_p)
@@ -169,6 +183,8 @@ def account(path, capital, h, projection, mode, audit=None, stock_policy=None,
         # Eliminate only round-off in normalized units to keep ticket counts meaningful.
         desired[abs(desired) < 1e-14] = 0
         order = np.clip(desired, -capacity, capacity) if limited else desired.copy()
+        if execution is not None:
+            order=execution.round_order(order,held,capacity)
         requested += np.count_nonzero(desired)
         clipped += np.count_nonzero(abs(desired-order) > 1e-14)
         if limited:
@@ -177,16 +193,20 @@ def account(path, capital, h, projection, mode, audit=None, stock_policy=None,
             order[blocked] = 0.
         if audit is not None:
             audit.append((desired.copy(), order.copy()))
-        fills += np.count_nonzero(order)
+        fills += np.count_nonzero(order) if execution is None else execution.tickets(order,k)
         signed_value = order*prices[k]
         value = abs(signed_value)
         # For same-close ideal the order decision can see k, but impact inputs always end at k-1.
         fee, half_spread = value@fee_rate, value@spread_rate
+        if execution is not None:
+            fee+=execution.extra(order[None,:],prices[k:k+1],k)[0,0]
         execution_impact = value @ (.2*sigma*np.sqrt(value*capital/adv[k-1]))
         commission += fee
         spread += half_spread
         impact += execution_impact
-        cash -= signed_value.sum()+fee+half_spread+execution_impact
+        tax = 0. if sell_tax is None else sell_tax[k]*np.maximum(-signed_value[:n],0.).sum()
+        tax_paid += tax
+        cash -= signed_value.sum()+fee+half_spread+execution_impact+tax
         held += order
         if state_history is not None:
             state_history.append((held.copy(),cash))
@@ -194,14 +214,16 @@ def account(path, capital, h, projection, mode, audit=None, stock_policy=None,
             assert held[n:].min() >= -1e-13
     end_call = path.option_value(prices[-1,:n],T)
     net = cash + held@prices[-1] - end_call
-    np.testing.assert_allclose(net, gross+initial_call-end_call-commission-spread-impact-funding, atol=2e-14)
-    return dict(gross=gross, net=net, commission=commission, spread=spread, impact=impact,
+    np.testing.assert_allclose(net, gross+initial_call-end_call-commission-spread-impact-funding-tax_paid, atol=2e-14)
+    return dict(gross=gross, net=net, stamp_tax=tax_paid, commission=commission, spread=spread, impact=impact,
                 funding=funding, requested=requested, fills=fills, clipped=clipped,
                 rejected=rejected, exposure=held*prices[-1])
 
 
 def compare(daily, alt):
     row = {f"{c}_saved_bp": BP*(daily[c]-alt[c]) for c in ["commission", "spread", "impact", "funding"]}
+    if daily.get("stamp_tax",0.) or alt.get("stamp_tax",0.):
+        row["stamp_tax_saved_bp"] = BP*(daily["stamp_tax"]-alt["stamp_tax"])
     row["cost_saved_bp"] = sum(row.values())
     row["D_bp"] = BP*(daily["gross"]-alt["gross"])
     row["net_gain_bp"] = BP*(alt["net"]-daily["net"])
@@ -255,10 +277,13 @@ def summarize(data):
     return pd.DataFrame(results)
 
 
-def prepared_books(strict_marks=False, group_builder=matched_groups, include_group_vol=False):
-    prices, active, adv, buy, sell, equities = market_panels(carry_halt=not strict_marks)
+def prepared_books(strict_marks=False, group_builder=matched_groups, include_group_vol=False, phase=0, cash_inputs=False):
+    panels=market_panels(carry_halt=not strict_marks,cash_inputs=cash_inputs)
+    prices, active, adv, buy, sell, equities = panels[:6]
     dates = prices.index
-    starts = list(range(dates.searchsorted("2016-01-01"), len(dates)-9, 20))
+    if phase not in (0,10):
+        raise ValueError("Use the original or interleaved ten-session phase")
+    starts = list(range(dates.searchsorted("2016-01-01")+phase, len(dates)-9, 20))
     caps = load_caps(dates[np.array(starts)-1], equities)
     for j in starts:
         signal = dates[j-1]
@@ -298,6 +323,13 @@ def prepared_books(strict_marks=False, group_builder=matched_groups, include_gro
             path = MarketPath(p/p[0], a, buy[cols].iloc[chosen_dates].to_numpy(),
                         sell[cols].iloc[chosen_dates].to_numpy(), np.diff(dates[chosen_dates]).astype("timedelta64[D]").astype(int),
                         np.sqrt(cov.diagonal()), returns[cols].to_numpy())
+            if cash_inputs:
+                path.raw_prices=panels[6][cols].iloc[chosen_dates].to_numpy()
+                path.no_equity_div=panels[7][list(names)].iloc[chosen_dates].to_numpy()
+                path.reported_total=panels[8][list(names)].iloc[chosen_dates].to_numpy()
+                path.reported_price=panels[9][list(names)].iloc[chosen_dates].to_numpy()
+                path.members=list(names)
+                path.dates=dates[chosen_dates]
             yield entry, cov, path
 
 

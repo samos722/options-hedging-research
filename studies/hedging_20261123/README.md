@@ -4,6 +4,9 @@
 
 ## 先看哪些结果
 
+- [跨市场模型与数学推导](cross_market_theory.md)给出不交易条件和共同压力的适用假设。[A 股整手复验](china_transfer_results.md)列出连续份额、整手成交及相同日期对照。
+- [美国六年真实期权和后续年份](us_long_prior_results.md)列出同一组股票与 ETF 调仓规则在 2016–2021 年及 2025 年的净收益和绝对尾部；[2022 年 15:45 复验](us_guard_results.md)核对不同上市品种和交易时钟。
+
 - [美国行业 ETF 与宽基 ETF 的逐账比较](us_industry_results.md)给出计算机服务股和匹配对照的扣费收益、固定 delta 跟踪误差、行业压力及成交冲击敏感性。
 - [逐股选量与双重风险约束](us_guard_results.md)列出 2024 美国开发结果、可证明的压力等式和整数优化的核验。2022 年美国分组数据的来源与可回放范围见[数据审计](us_style_data_results.md)。
 

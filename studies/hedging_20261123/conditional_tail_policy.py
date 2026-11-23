@@ -52,15 +52,24 @@ class Scenarios:
     option_value: np.ndarray
     trade_spread: np.ndarray
     impact_unit: np.ndarray
+    sell_tax: np.ndarray | None = None
+    first_rate: float = RATE
+    second_rate: float = RATE
+    execution: object | None = None
+    decision: int = 0
 
     def score(self,orders,held,cash,capital):
         """All candidate orders have fixed units submitted before observing the first shock."""
         magnitude = abs(orders)
         cost = magnitude@self.trade_spread.T+(magnitude**1.5)@self.impact_unit.T*np.sqrt(capital)
-        first_cash = cash-RATE*max(-cash,0.)-orders@self.first_prices.T-cost
-        interest = RATE*np.maximum(-first_cash,0.)
+        if self.execution is not None:
+            cost+=self.execution.extra(orders,self.first_prices,self.decision)
+        if self.sell_tax is not None:
+            cost += np.maximum(-orders,0.)@(self.first_prices*self.sell_tax).T
+        first_cash = cash-self.first_rate*max(-cash,0.)-orders@self.first_prices.T-cost
+        interest = self.second_rate*np.maximum(-first_cash,0.)
         cash_gain = orders@(self.second_prices-self.first_prices).T
-        before = cash-RATE*max(-cash,0.)+self.second_prices@held-self.option_value
+        before = cash-self.first_rate*max(-cash,0.)+self.second_prices@held-self.option_value
         wealth = before[None,:]+cash_gain-cost-interest
         return top_mean(-wealth),wealth.mean(1),-(cost+interest).mean(1)
 
@@ -99,6 +108,8 @@ class Selector:
         scene = self.scenes[k-1]
         ref_position,ref_cash = self.reference[k-1]
         ref_order = np.r_[np.clip(delta-ref_position[:n],-capacity[:n],capacity[:n]),np.zeros(2)]
+        if scene.execution is not None:
+            ref_order=scene.execution.round_order(ref_order,ref_position,capacity)
         budget = scene.score(ref_order[None,:],ref_position,ref_cash,self.capital)[0][0]
         x,q = need*spot[:n],full*spot[:n]
         cap_var = (.0005**2)/T
@@ -120,8 +131,27 @@ class Selector:
                 labels.append((label,overlay))
                 orders.append(order)
         orders = np.asarray(orders)
+        if scene.execution is not None:
+            orders=scene.execution.round_order(orders,held,capacity)
         es,mean,carry = scene.score(orders,held,cash,self.capital)
-        eligible = es<=budget+1e-12
+        excess = es-budget
+        if self.method=="local_guard_etf":
+            baseline=np.r_[full,close_etf]
+            if scene.execution is not None:
+                baseline=scene.execution.round_order(baseline,held,capacity)
+            def fee(order):
+                value=abs(order)*spot
+                linear=np.r_[np.full(n,.0005),np.full(len(spot)-n,.0001)]
+                sigma=np.sqrt(np.r_[self.stock_cov.diagonal(),self.fund_cov.diagonal()])
+                cost=(value*linear+.2*sigma*value*np.sqrt(value*self.capital/adv)).sum(axis=-1)
+                if scene.sell_tax is not None:
+                    cost+=np.maximum(-order,0.)@(spot*scene.sell_tax)
+                if scene.execution is not None:
+                    cost+=scene.execution.extra(np.atleast_2d(order),spot[None,:],k)[:,0].reshape(np.shape(cost))
+                return cost
+            adverse=fee(orders)-fee(baseline)+.10*abs((orders-baseline)@spot)
+            excess=np.maximum(excess,adverse)
+        eligible = excess<=1e-12
         turnover = abs(orders)@spot
         score = carry if self.method=="zero_drift_etf" else mean
         if eligible.any():
@@ -129,17 +159,17 @@ class Selector:
             top = score[eligible].max()
             tied = eligible&(score>=top-1e-14)
         else:
-            tied = es<=es.min()+1e-14
+            tied = excess<=excess.min()+1e-14
         pick = np.argmin(np.where(tied,turnover,np.inf))
         self.log.append(dict(infeasible=not eligible.any(),excess=(es[pick]-budget)*BP,
             stock=labels[pick][0],overlay=labels[pick][1],etf_order=abs(orders[pick,n:]).max()>1e-14))
         return orders[pick].copy()
 
 
-def replay(cov,path,capital,methods=METHODS,scenes=None,audits=None):
+def replay(cov,path,capital,methods=METHODS,scenes=None,audits=None,sell_tax=None,execution=None):
     zero = np.zeros((len(FUNDS),len(cov)-len(FUNDS)))
     reference = []
-    daily = account(path,capital,1,zero,"lag_limits_long",state_history=reference)
+    daily = account(path,capital,1,zero,"lag_limits_long",state_history=reference,sell_tax=sell_tax,execution=execution)
     if scenes is None:
         scenes = scenarios(path)
     rows = []
@@ -147,7 +177,7 @@ def replay(cov,path,capital,methods=METHODS,scenes=None,audits=None):
         choose = Selector(cov,capital,scenes,reference,method)
         audit = [] if audits is not None else None
         states = []
-        book = account(path,capital,1,zero,"lag_limits_long",joint_policy=choose,audit=audit,state_history=states)
+        book = account(path,capital,1,zero,"lag_limits_long",joint_policy=choose,audit=audit,state_history=states,sell_tax=sell_tax,execution=execution)
         if audits is not None:
             audits[method]=audit
         pair = compare(daily,book)

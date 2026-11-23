@@ -83,6 +83,28 @@ def china_rows():
     return rows
 
 
+def china_transfer_rows():
+    sources = ["china_transfer_phase0_windows.csv.gz","china_transfer_phase10_windows.csv.gz",
+               "china_transfer_lot_windows.csv.gz","china_transfer_lot_cash_windows.csv.gz"]
+    rows = []
+    for source in sources:
+        lot = "_lot_" in source
+        keys = ["phase","adv_band","cap_band","names","method"]
+        for key,g in pd.read_csv(HERE/source).groupby(keys):
+            phase,adv,cap,names,method = key
+            kind = "整手及最低佣金" if lot else "连续份额"
+            if "_lot_cash_" in source:
+                kind += "含可核实现金分红"
+            period = "原窗口" if phase==0 else "错开十日"
+            rows.append(paired_row(g,0.) | dict(
+                market="中国股票与模型期权", size_rule="fixed_total", source=source,
+                family=f"A股跨市场复验、{kind}、{period}", adv_band=adv,cap_band=cap,
+                names=names,method=method,stamp_tax_saved_bp=g.stamp_tax_saved_bp.mean(),
+                cost_scope="分时段卖出印花税、模拟佣金及价差、冲击与融资",
+                infeasible_decision_share=g.infeasible.sum()/g.decisions.sum()))
+    return rows
+
+
 def us_rows():
     rows = []
     source = "us_forward_actions_summary.csv"
@@ -166,6 +188,8 @@ def us_portfolio_rows():
         w = pd.read_csv(HERE/source)
         if "_incremental_" in source:
             w = w[w.method.eq("quantity_local_guard")]
+        boundary_src = "us_boundary_industry_windows.csv.gz" if industry else "us_boundary_2024_windows.csv.gz"
+        ends = pd.read_csv(HERE/boundary_src)
         if industry:
             by_book = w.groupby("book").start.unique()
             shared = set(by_book["matched"]) & set(by_book["concentrated"])
@@ -184,6 +208,18 @@ def us_portfolio_rows():
             group["alt_loss_bp"] = -group.alt_pnl_bp
             group["D_bp"] = -group.gross_holding_gain_bp
             result = paired_row(group, 0.)
+            boundary = ends[ends.start.isin(g.start) & ends.names.eq(entry["names"]) &
+                            ends.size_rule.eq(entry["size_rule"]) & ends.method.eq(entry["method"]) &
+                            ends.book.eq(entry.get("industry_book","mixed"))]
+            if not boundary.empty:
+                mark = boundary[boundary.boundary.eq("existing_mark")]
+                close = boundary[boundary.boundary.eq("existing_close")]
+                assert len(mark) == len(close) == len(g)
+                result.update(existing_mark_daily_worst_loss_bp=-mark.daily_pnl_bp.min(),
+                              existing_mark_alt_worst_loss_bp=-mark.pnl_bp.min(),
+                              closeout_net_gain_bp=close.net_gain_bp.mean(),
+                              closeout_worst_loss_bp=-close.pnl_bp.min(),
+                              closeout_max_remaining_stock_pct=close.stock_end_notional_bp.max()/100)
             rows.append(entry | result | dict(market="美国股票与上市期权", family=family, source=source,
                 extra_slippage_saved_bp=g.slippage_saved_bp.mean(), etf_tickets=g.etf_tickets.mean(),
                 impact_sensitivity_source="us_industry_impact.csv.gz" if industry else "",
@@ -196,7 +232,7 @@ def us_portfolio_rows():
 def main():
     legacy = china_rows() + us_rows()
     assert len(legacy) == 172
-    table = pd.DataFrame(legacy + us_portfolio_rows())
+    table = pd.DataFrame(legacy + us_portfolio_rows() + china_transfer_rows())
     first = ["market", "family", "names", "size_rule", "adv_band", "cap_band", "sector", "industry_book",
              "method", "windows", "allowance_bp", "policy", "assessment", "net_gain_bp", "cost_saved_bp",
              "gross_holding_gain_bp", "daily_es95_bp", "alt_es95_bp", "es_change_bp"]

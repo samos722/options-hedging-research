@@ -4,6 +4,8 @@
 
 ## 已经具备什么
 
+最新的[中美对冲模型与推导](../studies/hedging_20261123/cross_market_theory.md)区分费用收益、持仓偏差和尾部重排。[A 股交易单位复验](../studies/hedging_20261123/china_transfer_results.md)中，高成交额、相对大市值的 100 只组合在错开日期按连续份额平均改善 0.32 bp，整手及最低佣金在无公司行动 28 窗为 −0.17 bp，补入核实的现金分红后 66 窗为 −0.06 bp。国内真实单股期权与可成交尾盘基准仍待验证。[美国 2016–2021 与 2025 年的真实期权](../studies/hedging_20261123/us_long_prior_results.md)亦显示，省费与满足整账 ES 是两项独立判断。
+
 [最新联合调仓研究](../studies/hedging_20261123/conditional_tail_results.md)覆盖市值、成交额、权重、期限、delta 与波动率，交付[可重建的决策表](../deliverables/decision_table.csv)。已完成美国真实上市期权 2023 年 12 个登记窗口的频率与成本检验，并在 2024 年一个窗口以 15:45 股票 NBBO 更新 delta。此后已将有限动作菜单转移至美国股票与 SPY／QQQ，在真实上市期权上按月配对验证。结果和不可成交案例见[美国联合对冲检验](../studies/hedging_20261123/us_joint_results.md)。随后已比较每名一张、固定总名义及固定单名名义的[逐股选量与压力约束](../studies/hedging_20261123/us_guard_results.md)。美国计算机服务业 50 只书和市值／成交额匹配的跨行业对照已完成[前收盘决策的上市期权与行业 ETF 实验](../studies/hedging_20261123/us_industry_results.md)。新的 2022 年按市值与成交额分组的[审计及覆盖](../studies/hedging_20261123/us_style_data_results.md)分别记录能组建与能估值的窗口。
 
 此前的[净 P&L 与绝对尾部约束研究](../studies/hedging_20261123/order_selection_results.md)给出 86 个后续窗口的决策、已公布行业配对和美国 100 张真实上市合约的小样本。在固定总名义的八类中国模拟组合中，最大化历史净收益的选法未在后续样本守住与每日对冲相同的 ES 点估计。
