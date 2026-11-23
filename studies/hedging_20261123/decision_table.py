@@ -395,6 +395,40 @@ def additional_us_rows():
     return rows
 
 
+def recovery_rows():
+    rows=[]
+    keys=["names","adv_band","cap_band","method"]
+    def joint(row,bounds,key):
+        result=bounds.loc[key]
+        np.testing.assert_allclose([row["net_gain_bp"],row["es_change_bp"]],
+                                   [result.net_gain_bp,result.es_change_bp],atol=2e-7)
+        row.update(net_joint_lo=result.net_joint_lo,es_joint_hi=result.es_joint_hi,
+                   joint_reference="同市场同日历各组与各候选联合 95% 单侧界，连续六窗")
+    us=pd.read_csv(HERE/"us_reentry_calendar_bounds.csv").query("block==6").set_index(["year",*keys])
+    for year in (2020,2022,2024,2025):
+        source=f"us_reentry_{year}_windows.csv.gz"
+        w=pd.read_csv(HERE/source).query("method!='daily'")
+        for key,g in w.groupby(keys):
+            row=us_replay_result(g)|dict(zip(keys,key))|dict(market="美国股票与上市期权",
+                 family=f"{year}、15:45、次日回归每日库存",size_rule=g.size_rule.iloc[0],
+                 source=source,valuation="existing_mark",impact_sensitivity_source=f"us_reentry_{year}_impact.csv.gz")
+            joint(row,us,(year,*key))
+            rows.append(row)
+    bounds=pd.read_csv(HERE/"china_reentry_bounds.csv").query("block==6").set_index(keys)
+    sources=[f"china_reentry_windows_{year}.csv.gz" for year in (2024,2025)]
+    w=pd.concat([pd.read_csv(HERE/f) for f in sources]).query("method!='daily'")
+    for scope,sample,source in [("2024",w[w.year==2024],sources[0]),("2025",w[w.year==2025],sources[1]),
+                                ("2024–2025",w,",".join(sources))]:
+        for key,g in sample.groupby(keys):
+            row=paired_row(g,0.)|dict(zip(keys,key))|dict(market="中国股票与模型期权",
+                 family=f"{scope}、14:30、次日回归每日库存",size_rule="fixed_total",source=source,
+                 stamp_tax_saved_bp=g.stamp_tax_saved_bp.mean(),
+                 cost_scope="整手、成交容量、股票卖出税、最低佣金、模拟价差与平方根冲击、日历融资")
+            if scope=="2024–2025":joint(row,bounds,key)
+            rows.append(row)
+    return rows
+
+
 def china_two_session_rows():
     source="china_two_session_2025_windows.csv"
     w=pd.read_csv(HERE/source)
@@ -547,7 +581,7 @@ def main():
     assert len(legacy) == 172
     table = pd.DataFrame(legacy + us_portfolio_rows() + china_transfer_rows() + additional_us_rows()
                          + china_full_universe_rows() + china_verified_action_rows() + china_intraday_rows()
-                         + china_two_session_rows() + china_style_clock_rows() + china_split_rows() + locked_china_rows())
+                         + china_two_session_rows() + china_style_clock_rows() + china_split_rows() + locked_china_rows() + recovery_rows())
     first = ["market", "family", "names", "size_rule", "adv_band", "cap_band", "sector", "industry_book",
              "method", "windows", "allowance_bp", "policy", "assessment", "net_gain_bp", "cost_saved_bp",
              "gross_holding_gain_bp", "daily_es95_bp", "alt_es95_bp", "es_change_bp"]

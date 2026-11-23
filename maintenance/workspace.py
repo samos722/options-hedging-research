@@ -33,6 +33,7 @@ PAGES = ["GOAL.md", "README.md", "WORKSPACE.md", "docs/README.md",
          "docs/CURRENT_STATE.md", "deliverables/README.md", "deliverables/portfolio_decisions.md",
          "studies/hedging_20261123/README.md", "studies/hedging_20261123/us_delta_results.md",
          "studies/hedging_20261123/us_delta_signal_protocol.md",
+         "studies/hedging_20261123/us_reentry_results.md", "studies/hedging_20261123/china_reentry_results.md",
          "studies/hedging_20261123/us_intraday_option_source.md", "archive/README.md",
          "maintenance/README.md", "src/README.md", "report/README.md"]
 MARKDOWN_LINK = re.compile(r"\]\(([^)]+)\)")

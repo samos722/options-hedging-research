@@ -18,12 +18,20 @@ def ragged_es(loss):
     return (np.where(weights>0,ranked,0)*weights).sum(axis=1)/mass
 
 
-def simultaneous(w,c,block,group_columns=GROUP):
+def simultaneous(w,c,block,group_columns=GROUP,require_joint_coverage=False):
     dates=np.array(sorted(c.signal.unique()))
     n=len(dates)
     rng=np.random.default_rng(23112026+block)
     starts=rng.integers(n,size=(10000,int(np.ceil(n/block))))
     ix=((starts[:,:,None]+np.arange(block))%n).reshape(len(starts),-1)[:,:n]
+    requested=len(ix)
+    if require_joint_coverage:
+        keep=np.ones(len(ix),dtype=bool)
+        for _,group in w.groupby(group_columns):
+            keep &= np.isin(dates,group.signal.unique())[ix].any(axis=1)
+        ix=ix[keep]
+        if len(ix)<2:
+            raise ValueError("Too few draws with coverage for every comparison")
     rows,draws=[],[]
     for key,g in w.groupby(group_columns):
         g=g.set_index("signal").reindex(dates)
@@ -37,6 +45,8 @@ def simultaneous(w,c,block,group_columns=GROUP):
         est=np.nanmean(gain)
         rows.append(dict(zip(group_columns,key))|dict(windows=valid.sum(),calendar=n,tail_mass=.05*valid.sum(),
             net_gain_bp=est,es_change_bp=es,block=block,raw_net_lo=np.quantile(a,.05),raw_es_hi=np.quantile(b,.95)))
+        if require_joint_coverage:
+            rows[-1].update(bootstrap_requested=requested,bootstrap_retained=len(ix))
         # Invert the joint sampling pivot for a lower mean bound and an upper risk bound.
         draws.append(np.stack([a-est,es-b],axis=1))
     samples=np.concatenate(draws,axis=1)

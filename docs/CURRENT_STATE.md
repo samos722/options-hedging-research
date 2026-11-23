@@ -1,5 +1,7 @@
 # 当前状态与证据边界
 
+同一套美股 100 只延期规则在 2020 和 2025 年都节费，按两日预计费用选单时，两年的平均净增益分别为 +1.21 和 −0.62 bp。美股四年及深市两年的固定组合中，若再要求延期后每条情景都追平每日账的财富，实际偏离次数为零。维持同钟逐股每日基准，次日能否补齐按实际数量单列。[中美结果和基准判断](../studies/hedging_20261123/us_reentry_results.md) [深市回补与联合区间](../studies/hedging_20261123/china_reentry_results.md)
+
 深市八本已完成 2019–2023 回溯和 2026 年 1 月首个十日窗留出回放。高成交额、档内较大市值的 50 只组已核至 120/121 个历史日期，两套股票行情平均净增 0.61／0.55 bp，第二套的六窗联合收益下界为 −0.10 bp、ES 差上界 +0.95 bp。美国验证使用 OptionMetrics 真实上市期权，A 股采用真实股票、ETF 与模型个股 call。[按市场与时期的可复验结论](../studies/hedging_20261123/china_locked_results.md) [中美尾部公式及实测](../studies/hedging_20261123/cross_market_theory.md)
 
 更新日期：2026-11-23。本页导航到现有证据。当前范围以[研究目标](../GOAL.md)为准。新增 [WRDS／Yahoo 数据核验](../studies/hedging_20261123/data_quality.md)及[文献与机制研究](../studies/hedging_20261123/research_direction.md)；行情对账不等于旧执行模型和策略排名通过验收。
