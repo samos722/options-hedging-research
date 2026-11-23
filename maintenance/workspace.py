@@ -5,6 +5,7 @@ import argparse
 from collections import Counter, defaultdict
 import csv
 from datetime import datetime
+import gzip
 import hashlib
 from itertools import product
 import json
@@ -30,7 +31,9 @@ DESKTOP_LINKS = {
 }
 PAGES = ["GOAL.md", "README.md", "WORKSPACE.md", "docs/README.md",
          "docs/CURRENT_STATE.md", "deliverables/README.md", "deliverables/portfolio_decisions.md",
-         "studies/hedging_20261123/README.md", "archive/README.md",
+         "studies/hedging_20261123/README.md", "studies/hedging_20261123/us_delta_results.md",
+         "studies/hedging_20261123/us_delta_signal_protocol.md",
+         "studies/hedging_20261123/us_intraday_option_source.md", "archive/README.md",
          "maintenance/README.md", "src/README.md", "report/README.md"]
 MARKDOWN_LINK = re.compile(r"\]\(([^)]+)\)")
 EXCLUDE = {".git", "__pycache__", ".venv", "node_modules", ".DS_Store"}
@@ -109,6 +112,49 @@ def check_style_results():
     print(f"Held-out point estimates verified: {passed}/{len(rows)} groups passed (2025).")
 
 
+def check_us_delta_ledgers():
+    """Recompute published US means and absolute-loss tails with the standard library."""
+    study = REPORT.parent
+    fields = ("year", "names", "signal", "method")
+    def key(row):
+        return tuple(row[f] for f in fields)
+    def es95(pnl):
+        losses = sorted((-x for x in pnl), reverse=True)
+        mass = len(losses) / 20
+        whole = int(mass)
+        return (sum(losses[:whole]) + (mass - whole) * losses[whole]) / mass
+
+    with (study / "us_delta_paired_summary.csv").open(encoding="utf-8") as stream:
+        rows = list(csv.DictReader(stream))
+    summaries = {key(row): row for row in rows}
+    if len(rows) != len(summaries):
+        raise ValueError("Duplicate annual US delta result")
+    groups = defaultdict(dict)
+    for year in sorted({row["year"] for row in rows}):
+        with gzip.open(study / f"us_delta_{year}_windows.csv.gz", "rt", encoding="utf-8") as stream:
+            for row in csv.DictReader(stream):
+                group = groups[key(row)]
+                base, alt = float(row["daily_pnl_bp"]), float(row["alt_pnl_bp"])
+                gain = float(row["net_gain_bp"])
+                reconstructed = float(row["cost_saved_bp"]) + float(row["gross_holding_gain_bp"])
+                if (row["year"] != year or row["start"] in group
+                        or not math.isclose(alt - base, gain, abs_tol=1e-7)
+                        or not math.isclose(reconstructed, gain, abs_tol=1e-7)):
+                    raise ValueError(f"Invalid US window ledger on {row['start']} for {key(row)}")
+                group[row["start"]] = (base, alt, gain)
+    if groups.keys() != summaries.keys():
+        raise ValueError("US delta windows and summaries contain different groups")
+    for group, windows in groups.items():
+        base, alt, gains = zip(*windows.values())
+        daily_es, alt_es = es95(base), es95(alt)
+        calculated = dict(windows=len(gains), net_gain_bp=sum(gains)/len(gains), daily_es95_bp=daily_es,
+                          alt_es95_bp=alt_es, es_change_bp=alt_es-daily_es)
+        for column, value in calculated.items():
+            if not math.isclose(value, float(summaries[group][column]), abs_tol=1e-7):
+                raise ValueError(f"US summary differs from window ledgers for {group}, {column}")
+    print(f"Verified US net P&L and whole-book ES95 for {len(summaries)} annual comparisons.")
+
+
 def check(local=False):
     with REPORT.open("rb") as report:
         if report.read(5) != b"%PDF-":
@@ -141,6 +187,7 @@ def check(local=False):
                 raise ValueError(f"Broken link in {page.name}: {target}")
             count += 1
     check_style_results()
+    check_us_delta_ledgers()
     print(f"Verified report, archived text and {count} document links.")
 
 

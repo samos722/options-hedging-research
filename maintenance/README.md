@@ -8,7 +8,7 @@ cd options-hedging-research
 python3 maintenance/workspace.py check
 ```
 
-需要该私有仓库的读取权限。最后一条命令只读文件，使用 Python 3.9+ 标准库。它检查主要导航、研究 PDF 和归档交接说明的 SHA-256，再将八类组合的 2025 年窗口数、净收益与 ES 差对照年度汇总。通过组数按原登记的点估计判据计算；联合区间结果在[逐类决策](../deliverables/portfolio_decisions.md)。
+需要该私有仓库的读取权限。最后一条命令只读文件，使用 Python 3.9+ 标准库。它检查主要导航、研究 PDF 和归档交接说明的 SHA-256，再将八类组合的 2025 年窗口数、净收益与 ES 差对照年度汇总。美国四种 delta 信号的净收益、费用恒等式和两本账各自的 ES95 也直接从已发布的逐窗账本重算。深市通过组数按原登记的点估计判据计算；联合区间结果在[逐类决策](../deliverables/portfolio_decisions.md)。
 
 ## 各项复现所需的文件
 

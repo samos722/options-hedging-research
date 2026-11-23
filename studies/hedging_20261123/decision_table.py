@@ -365,8 +365,10 @@ def additional_us_rows():
         add(data,"2022分组、两日下单和回补费用、"+history,source,["adv_band","cap_band"],valuation="existing_mark")
     periods=[("2016–2021","昨收",[f"us_long_{y}_prior_windows.csv.gz" for y in range(2016,2022)]),
              ("2025","昨收",["us_long_2025_prior_windows.csv.gz"])]
-    if (HERE/"us_long_2025_preclose_windows.csv.gz").is_file():
-        periods.append(("2025","15:45",["us_long_2025_preclose_windows.csv.gz"]))
+    for year in (2020,2025):
+        source=f"us_long_{year}_preclose_windows.csv.gz"
+        if (HERE/source).is_file():
+            periods.append((str(year),"15:45",[source]))
     for year in (2020,2024,2025):
         source=f"us_delta_{year}_windows.csv.gz"
         if not (HERE/source).exists():
@@ -376,6 +378,14 @@ def additional_us_rows():
         for estimator,g in frame.groupby("delta_signal"):
             add(g,f"{year}、15:45、delta 信号 {estimator}",source,[],valuation="existing_mark",
                 impact_sensitivity_source=f"us_delta_{year}_impact.csv.gz",**bands)
+        if year==2020 and (HERE/"us_delta_2020_crossed_windows.csv.gz").is_file():
+            extra_source="us_delta_2020_crossed_windows.csv.gz"
+            extra=pd.read_csv(HERE/extra_source).rename(columns={"signal":"delta_signal","daily_fallback":"fallback"})
+            combined=pd.concat([frame,extra])
+            assert not combined.duplicated(["start","names","delta_signal","method"]).any()
+            for estimator,g in combined.groupby("delta_signal"):
+                add(g,f"2020、15:45、核准交叉报价、delta 信号 {estimator}",source+","+extra_source,[],
+                    valuation="existing_mark",**bands)
     for period,clock,sources in periods:
         data=pd.concat([pd.read_csv(HERE/path) for path in sources])
         for boundary,g in data.groupby("boundary"):
