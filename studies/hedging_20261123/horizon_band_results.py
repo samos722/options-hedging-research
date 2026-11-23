@@ -230,6 +230,18 @@ def shared_threshold(market):
                 training_books=g.training_books.iloc[0],
                 latest_training_close=g.latest_training_close.iloc[0],
                 training_above=int(g.observed_above.iloc[0]),
+                realized_daily_above=int(g.daily_loss_bp.gt(u).sum()),
+                realized_band_above=int(g.alt_loss_bp.gt(u).sum()),
+                realized_either_above=int(
+                    g[["daily_loss_bp", "alt_loss_bp"]].max(axis=1).gt(u).sum()
+                ),
+                selected_unforecast_exceedances=int(
+                    (
+                        g.selected
+                        & g.paths_over_u.eq(0)
+                        & g[["daily_loss_bp", "alt_loss_bp"]].max(axis=1).gt(u)
+                    ).sum()
+                ),
                 test_books=len(g),
                 forecasts=g.reason.eq("forecast").sum(),
                 choices=g.selected.sum(),
