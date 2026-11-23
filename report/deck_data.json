@@ -1,0 +1,859 @@
+{
+ "daily_cost": [
+  {
+   "structure": "call",
+   "样本内": 23.0,
+   "样本外": 23.0,
+   "cost": "只有手续费"
+  },
+  {
+   "structure": "snowball",
+   "样本内": 54.0,
+   "样本外": 60.0,
+   "cost": "只有手续费"
+  },
+  {
+   "structure": "call",
+   "样本内": 257.0,
+   "样本外": 170.0,
+   "cost": "手续费+冲击"
+  },
+  {
+   "structure": "snowball",
+   "样本内": 768.0,
+   "样本外": 569.0,
+   "cost": "手续费+冲击"
+  }
+ ],
+ "front_snowball": {
+  "x": [
+   -0.0,
+   78.4,
+   112.4,
+   138.8,
+   152.3,
+   156.1,
+   179.5,
+   202.5,
+   219.9,
+   222.9,
+   253.9,
+   268.1,
+   319.3,
+   349.9,
+   383.7,
+   407.5,
+   430.5,
+   539.9,
+   558.6,
+   648.3
+  ],
+  "y": [
+   0.0,
+   7.5,
+   10.4,
+   12.4,
+   12.6,
+   13.5,
+   14.6,
+   15.3,
+   15.6,
+   17.4,
+   18.5,
+   19.6,
+   21.8,
+   22.7,
+   23.5,
+   23.9,
+   24.2,
+   24.6,
+   27.7,
+   28.4
+  ],
+  "xo": [
+   -0.0,
+   83.8,
+   110.8,
+   140.6,
+   163.9,
+   165.4,
+   180.5,
+   201.8,
+   219.4,
+   225.6,
+   252.8,
+   279.2,
+   320.9,
+   345.6,
+   375.3,
+   398.0,
+   464.0,
+   519.4,
+   605.5,
+   623.5
+  ],
+  "yo": [
+   0.0,
+   8.2,
+   12.0,
+   14.1,
+   14.0,
+   15.3,
+   17.1,
+   18.0,
+   18.3,
+   20.2,
+   21.7,
+   22.6,
+   25.3,
+   26.5,
+   27.5,
+   27.9,
+   27.6,
+   28.5,
+   31.7,
+   32.9
+  ],
+  "knee": [
+   "ww_g30+上限5.0%"
+  ],
+  "kx": [
+   268.1
+  ],
+  "ky": [
+   19.6
+  ]
+ },
+ "front_call": {
+  "x": [
+   -0.0,
+   44.9,
+   63.1,
+   63.1,
+   63.4,
+   80.0,
+   89.7,
+   90.4,
+   90.4,
+   90.4,
+   90.7,
+   119.5,
+   123.9,
+   124.0,
+   124.0,
+   124.5,
+   124.5,
+   146.9,
+   172.4,
+   174.3,
+   174.5,
+   175.1,
+   175.1,
+   175.1,
+   209.3,
+   235.3,
+   329.8,
+   391.8,
+   511.3
+  ],
+  "y": [
+   0.0,
+   4.7,
+   6.2,
+   6.2,
+   6.2,
+   6.7,
+   7.9,
+   8.0,
+   8.0,
+   8.0,
+   8.0,
+   9.4,
+   9.8,
+   9.8,
+   9.8,
+   9.8,
+   9.8,
+   9.9,
+   11.6,
+   11.7,
+   11.7,
+   11.7,
+   11.7,
+   11.7,
+   11.9,
+   13.3,
+   14.1,
+   14.9,
+   15.9
+  ],
+  "xo": [
+   -0.0,
+   40.8,
+   57.8,
+   57.9,
+   58.0,
+   85.3,
+   84.1,
+   85.2,
+   85.3,
+   85.3,
+   85.3,
+   112.7,
+   118.5,
+   118.7,
+   118.7,
+   118.6,
+   118.6,
+   159.9,
+   162.7,
+   165.1,
+   165.4,
+   165.3,
+   165.3,
+   165.3,
+   229.3,
+   223.5,
+   365.5,
+   428.7,
+   548.2
+  ],
+  "yo": [
+   0.0,
+   4.9,
+   6.4,
+   6.4,
+   6.4,
+   6.9,
+   8.2,
+   8.3,
+   8.3,
+   8.3,
+   8.3,
+   9.7,
+   10.1,
+   10.1,
+   10.1,
+   10.1,
+   10.1,
+   10.2,
+   11.8,
+   11.9,
+   12.0,
+   12.0,
+   12.0,
+   12.0,
+   12.1,
+   13.6,
+   14.3,
+   15.0,
+   16.1
+  ],
+  "knee": [
+   "ww_g30+上限15.0%"
+  ],
+  "kx": [
+   174.5
+  ],
+  "ky": [
+   11.7
+  ]
+ },
+ "limit_year_g100": {
+  "mean": [
+   4.0,
+   12.0,
+   20.9,
+   17.4,
+   11.5,
+   7.0,
+   8.7,
+   14.0,
+   16.5
+  ],
+  "cvar": [
+   0.6,
+   6.4,
+   7.8,
+   -3.0,
+   0.6,
+   2.2,
+   -1.9,
+   -1.8,
+   -3.6
+  ]
+ },
+ "limit_year_g300": {
+  "mean": [
+   15.4,
+   38.1,
+   68.8,
+   59.2,
+   34.5,
+   20.5,
+   29.2,
+   48.5,
+   47.0
+  ],
+  "cvar": [
+   -10.4,
+   -9.2,
+   16.9,
+   -5.4,
+   -8.1,
+   4.2,
+   -24.2,
+   -13.7,
+   -7.7
+  ]
+ },
+ "limit_oos": {
+  "ww_g1000+上限2.5%": [
+   8.6,
+   -2.1
+  ],
+  "ww_g100+上限5.0%": [
+   15.2,
+   -3.2
+  ],
+  "ww_g300+上限5.0%": [
+   19.7,
+   -5.0
+  ],
+  "ww_g300+上限10.0%": [
+   47.7,
+   -10.6
+  ],
+  "ww_g300+上限15.0%": [
+   72.4,
+   -24.6
+  ]
+ },
+ "seal": [
+  {
+   "seal": "一字板",
+   "n": 1547.0,
+   "mean": 107.89,
+   "p5": -69.4,
+   "neg": 0.17
+  },
+  {
+   "seal": "封板(盘中开过)",
+   "n": 21137.0,
+   "mean": 35.81,
+   "p5": -140.05,
+   "neg": 0.39
+  },
+  {
+   "seal": "未封住",
+   "n": 598.0,
+   "mean": -2.97,
+   "p5": -148.52,
+   "neg": 0.55
+  }
+ ],
+ "menu": [
+  {
+   "structure": "call",
+   "CVaR5_limit": 100,
+   "rule": "daily",
+   "value_out": 0.0,
+   "cvar5_out": 0.0,
+   "years_held": 9,
+   "rule_no_overlay": "daily",
+   "value_out_no_overlay": 0.0
+  },
+  {
+   "structure": "call",
+   "CVaR5_limit": 150,
+   "rule": "band_1%_edge",
+   "value_out": 6.9,
+   "cvar5_out": -87.8,
+   "years_held": 9,
+   "rule_no_overlay": "band_1%_edge",
+   "value_out_no_overlay": 6.9
+  },
+  {
+   "structure": "call",
+   "CVaR5_limit": 200,
+   "rule": "ww_g100+上限2.5%+涨跌停不调(守上限)",
+   "value_out": 9.9,
+   "cvar5_out": -116.5,
+   "years_held": 9,
+   "rule_no_overlay": "ww_g100+上限2.5%",
+   "value_out_no_overlay": 9.7
+  },
+  {
+   "structure": "call",
+   "CVaR5_limit": 300,
+   "rule": "ww_g30+上限5.0%+涨跌停不调(守上限)",
+   "value_out": 12.3,
+   "cvar5_out": -182.3,
+   "years_held": 9,
+   "rule_no_overlay": "ww_g30+上限5.0%",
+   "value_out_no_overlay": 11.9
+  },
+  {
+   "structure": "call",
+   "CVaR5_limit": 500,
+   "rule": "ww_g30+上限5.0%+涨跌停不调(守上限)",
+   "value_out": 12.3,
+   "cvar5_out": -182.3,
+   "years_held": 9,
+   "rule_no_overlay": "ww_g30+上限5.0%",
+   "value_out_no_overlay": 11.9
+  },
+  {
+   "structure": "snowball",
+   "CVaR5_limit": 100,
+   "rule": "daily",
+   "value_out": 0.0,
+   "cvar5_out": 0.0,
+   "years_held": 9,
+   "rule_no_overlay": "daily",
+   "value_out_no_overlay": 0.0
+  },
+  {
+   "structure": "snowball",
+   "CVaR5_limit": 150,
+   "rule": "band_1%_edge",
+   "value_out": 8.2,
+   "cvar5_out": -90.5,
+   "years_held": 9,
+   "rule_no_overlay": "band_1%_edge",
+   "value_out_no_overlay": 8.2
+  },
+  {
+   "structure": "snowball",
+   "CVaR5_limit": 200,
+   "rule": "ww_g1000+上限2.5%+涨跌停不调(守上限)",
+   "value_out": 21.4,
+   "cvar5_out": -116.7,
+   "years_held": 9,
+   "rule_no_overlay": "ww_g1000+上限2.5%",
+   "value_out_no_overlay": 12.1
+  },
+  {
+   "structure": "snowball",
+   "CVaR5_limit": 300,
+   "rule": "ww_g300+上限5.0%+涨跌停不调(守上限)",
+   "value_out": 38.5,
+   "cvar5_out": -189.0,
+   "years_held": 9,
+   "rule_no_overlay": "ww_g300+上限5.0%",
+   "value_out_no_overlay": 17.2
+  },
+  {
+   "structure": "snowball",
+   "CVaR5_limit": 500,
+   "rule": "ww_g300+上限20.0%+涨跌停不调(守上限)",
+   "value_out": 119.1,
+   "cvar5_out": -308.7,
+   "years_held": 9,
+   "rule_no_overlay": "ww_g30+上限5.0%",
+   "value_out_no_overlay": 22.7
+  }
+ ],
+ "last1y": [
+  {
+   "structure": "call",
+   "side": -1,
+   "rule": "daily",
+   "delta_net": -231.0,
+   "gamma": -1052.0,
+   "theta": 1032.0,
+   "vega": -135.0,
+   "event_resid": -1.0,
+   "cost": -24.0,
+   "total": -411.0,
+   "total_p5": -1572.0,
+   "total_p95": 424.0,
+   "share_ki": 0.0,
+   "n": 960
+  },
+  {
+   "structure": "call",
+   "side": -1,
+   "rule": "ww_g30+上限5.0%",
+   "delta_net": -230.0,
+   "gamma": -1052.0,
+   "theta": 1032.0,
+   "vega": -135.0,
+   "event_resid": -1.0,
+   "cost": -11.0,
+   "total": -398.0,
+   "total_p5": -1557.0,
+   "total_p95": 430.0,
+   "share_ki": 0.0,
+   "n": 960
+  },
+  {
+   "structure": "call",
+   "side": 1,
+   "rule": "daily",
+   "delta_net": 128.0,
+   "gamma": 1052.0,
+   "theta": -1032.0,
+   "vega": 135.0,
+   "event_resid": 1.0,
+   "cost": -26.0,
+   "total": 258.0,
+   "total_p5": -464.0,
+   "total_p95": 1139.0,
+   "share_ki": 0.0,
+   "n": 960
+  },
+  {
+   "structure": "call",
+   "side": 1,
+   "rule": "ww_g30+上限5.0%",
+   "delta_net": 143.0,
+   "gamma": 1052.0,
+   "theta": -1032.0,
+   "vega": 135.0,
+   "event_resid": 1.0,
+   "cost": -14.0,
+   "total": 286.0,
+   "total_p5": -477.0,
+   "total_p95": 1229.0,
+   "share_ki": 0.0,
+   "n": 960
+  },
+  {
+   "structure": "snowball",
+   "side": -1,
+   "rule": "daily",
+   "delta_net": -133.0,
+   "gamma": 3526.0,
+   "theta": -1638.0,
+   "vega": 64.0,
+   "event_resid": -1321.0,
+   "cost": -53.0,
+   "total": 446.0,
+   "total_p5": -809.0,
+   "total_p95": 1867.0,
+   "share_ki": 1.0,
+   "n": 960
+  },
+  {
+   "structure": "snowball",
+   "side": -1,
+   "rule": "ww_g300+上限5.0%",
+   "delta_net": -119.0,
+   "gamma": 3526.0,
+   "theta": -1638.0,
+   "vega": 64.0,
+   "event_resid": -1321.0,
+   "cost": -38.0,
+   "total": 475.0,
+   "total_p5": -830.0,
+   "total_p95": 1937.0,
+   "share_ki": 1.0,
+   "n": 960
+  },
+  {
+   "structure": "snowball",
+   "side": -1,
+   "rule": "ww_g300+上限5.0%+涨跌停不调(守上限,非系统性≤10%)",
+   "delta_net": -98.0,
+   "gamma": 3526.0,
+   "theta": -1638.0,
+   "vega": 64.0,
+   "event_resid": -1321.0,
+   "cost": -37.0,
+   "total": 497.0,
+   "total_p5": -830.0,
+   "total_p95": 2055.0,
+   "share_ki": 1.0,
+   "n": 960
+  },
+  {
+   "structure": "snowball",
+   "side": 1,
+   "rule": "daily",
+   "delta_net": -89.0,
+   "gamma": -3526.0,
+   "theta": 1638.0,
+   "vega": -64.0,
+   "event_resid": 1321.0,
+   "cost": -56.0,
+   "total": -776.0,
+   "total_p5": -2891.0,
+   "total_p95": 699.0,
+   "share_ki": 1.0,
+   "n": 960
+  },
+  {
+   "structure": "snowball",
+   "side": 1,
+   "rule": "ww_g300+上限5.0%",
+   "delta_net": -88.0,
+   "gamma": -3526.0,
+   "theta": 1638.0,
+   "vega": -64.0,
+   "event_resid": 1321.0,
+   "cost": -41.0,
+   "total": -761.0,
+   "total_p5": -2832.0,
+   "total_p95": 672.0,
+   "share_ki": 1.0,
+   "n": 960
+  },
+  {
+   "structure": "snowball",
+   "side": 1,
+   "rule": "ww_g300+上限5.0%+涨跌停不调(守上限,非系统性≤10%)",
+   "delta_net": -85.0,
+   "gamma": -3526.0,
+   "theta": 1638.0,
+   "vega": -64.0,
+   "event_resid": 1321.0,
+   "cost": -41.0,
+   "total": -758.0,
+   "total_p5": -2832.0,
+   "total_p95": 708.0,
+   "share_ki": 1.0,
+   "n": 960
+  }
+ ],
+ "skip": [
+  {
+   "structure": "call",
+   "bucket": "中Γ(0.5-2bp) | vol 30-45%",
+   "days_B10_worst_year": 1,
+   "days_B25_worst_year": 2,
+   "days_B50_worst_year": 2
+  },
+  {
+   "structure": "call",
+   "bucket": "中Γ(0.5-2bp) | vol<30%",
+   "days_B10_worst_year": 1,
+   "days_B25_worst_year": 2,
+   "days_B50_worst_year": 3
+  },
+  {
+   "structure": "call",
+   "bucket": "中Γ(0.5-2bp) | vol>45%",
+   "days_B10_worst_year": 1,
+   "days_B25_worst_year": 2,
+   "days_B50_worst_year": 3
+  },
+  {
+   "structure": "call",
+   "bucket": "大Γ(>2bp) | vol 30-45%",
+   "days_B10_worst_year": 0,
+   "days_B25_worst_year": 0,
+   "days_B50_worst_year": 1
+  },
+  {
+   "structure": "call",
+   "bucket": "大Γ(>2bp) | vol<30%",
+   "days_B10_worst_year": 0,
+   "days_B25_worst_year": 1,
+   "days_B50_worst_year": 2
+  },
+  {
+   "structure": "call",
+   "bucket": "大Γ(>2bp) | vol>45%",
+   "days_B10_worst_year": 0,
+   "days_B25_worst_year": 0,
+   "days_B50_worst_year": 1
+  },
+  {
+   "structure": "call",
+   "bucket": "小Γ(<0.5bp) | vol 30-45%",
+   "days_B10_worst_year": 2,
+   "days_B25_worst_year": 2,
+   "days_B50_worst_year": 3
+  },
+  {
+   "structure": "call",
+   "bucket": "小Γ(<0.5bp) | vol<30%",
+   "days_B10_worst_year": 2,
+   "days_B25_worst_year": 3,
+   "days_B50_worst_year": 3
+  },
+  {
+   "structure": "call",
+   "bucket": "小Γ(<0.5bp) | vol>45%",
+   "days_B10_worst_year": 3,
+   "days_B25_worst_year": 3,
+   "days_B50_worst_year": 5
+  },
+  {
+   "structure": "snowball",
+   "bucket": "中Γ(0.5-2bp) | vol 30-45%",
+   "days_B10_worst_year": 0,
+   "days_B25_worst_year": 1,
+   "days_B50_worst_year": 2
+  },
+  {
+   "structure": "snowball",
+   "bucket": "中Γ(0.5-2bp) | vol<30%",
+   "days_B10_worst_year": 0,
+   "days_B25_worst_year": 0,
+   "days_B50_worst_year": 1
+  },
+  {
+   "structure": "snowball",
+   "bucket": "中Γ(0.5-2bp) | vol>45%",
+   "days_B10_worst_year": 0,
+   "days_B25_worst_year": 0,
+   "days_B50_worst_year": 0
+  },
+  {
+   "structure": "snowball",
+   "bucket": "大Γ(>2bp) | vol 30-45%",
+   "days_B10_worst_year": 0,
+   "days_B25_worst_year": 0,
+   "days_B50_worst_year": 0
+  },
+  {
+   "structure": "snowball",
+   "bucket": "大Γ(>2bp) | vol<30%",
+   "days_B10_worst_year": 0,
+   "days_B25_worst_year": 0,
+   "days_B50_worst_year": 0
+  },
+  {
+   "structure": "snowball",
+   "bucket": "大Γ(>2bp) | vol>45%",
+   "days_B10_worst_year": 0,
+   "days_B25_worst_year": 0,
+   "days_B50_worst_year": 0
+  },
+  {
+   "structure": "snowball",
+   "bucket": "小Γ(<0.5bp) | vol 30-45%",
+   "days_B10_worst_year": 0,
+   "days_B25_worst_year": 1,
+   "days_B50_worst_year": 1
+  },
+  {
+   "structure": "snowball",
+   "bucket": "小Γ(<0.5bp) | vol<30%",
+   "days_B10_worst_year": 0,
+   "days_B25_worst_year": 0,
+   "days_B50_worst_year": 1
+  },
+  {
+   "structure": "snowball",
+   "bucket": "小Γ(<0.5bp) | vol>45%",
+   "days_B10_worst_year": 0,
+   "days_B25_worst_year": 0,
+   "days_B50_worst_year": 1
+  }
+ ],
+ "sector": [
+  {
+   "structure": "call",
+   "side": -1,
+   "sample": "in",
+   "base": "ww_g30+上限5.0%",
+   "variant": "行业跌停≥10%推迟",
+   "d_mean": 4.2,
+   "d_cvar5": 6.6
+  },
+  {
+   "structure": "call",
+   "side": -1,
+   "sample": "out",
+   "base": "ww_g30+上限5.0%",
+   "variant": "行业跌停≥10%推迟",
+   "d_mean": 3.9,
+   "d_cvar5": 1.3
+  },
+  {
+   "structure": "call",
+   "side": -1,
+   "sample": "in",
+   "base": "ww_g100+上限5.0%",
+   "variant": "行业跌停≥10%推迟",
+   "d_mean": 5.3,
+   "d_cvar5": 5.3
+  },
+  {
+   "structure": "call",
+   "side": -1,
+   "sample": "out",
+   "base": "ww_g100+上限5.0%",
+   "variant": "行业跌停≥10%推迟",
+   "d_mean": 5.1,
+   "d_cvar5": 2.1
+  },
+  {
+   "structure": "call",
+   "side": -1,
+   "sample": "in",
+   "base": "ww_g300+上限10.0%",
+   "variant": "行业跌停≥10%推迟",
+   "d_mean": 8.1,
+   "d_cvar5": 3.0
+  },
+  {
+   "structure": "call",
+   "side": -1,
+   "sample": "out",
+   "base": "ww_g300+上限10.0%",
+   "variant": "行业跌停≥10%推迟",
+   "d_mean": 10.8,
+   "d_cvar5": 2.8
+  }
+ ],
+ "bigmove": [
+  {
+   "structure": "call",
+   "side": -1,
+   "sample": "in",
+   "base": "ww_g30+上限5.0%",
+   "th": "7%",
+   "d_mean": 2.4,
+   "d_cvar5": -13.9
+  },
+  {
+   "structure": "call",
+   "side": -1,
+   "sample": "out",
+   "base": "ww_g30+上限5.0%",
+   "th": "7%",
+   "d_mean": 3.9,
+   "d_cvar5": -7.2
+  },
+  {
+   "structure": "call",
+   "side": -1,
+   "sample": "in",
+   "base": "ww_g100+上限5.0%",
+   "th": "7%",
+   "d_mean": 2.9,
+   "d_cvar5": -21.8
+  },
+  {
+   "structure": "call",
+   "side": -1,
+   "sample": "out",
+   "base": "ww_g100+上限5.0%",
+   "th": "7%",
+   "d_mean": 4.5,
+   "d_cvar5": -14.7
+  },
+  {
+   "structure": "call",
+   "side": -1,
+   "sample": "in",
+   "base": "ww_g300+上限10.0%",
+   "th": "7%",
+   "d_mean": 3.7,
+   "d_cvar5": -84.5
+  },
+  {
+   "structure": "call",
+   "side": -1,
+   "sample": "out",
+   "base": "ww_g300+上限10.0%",
+   "th": "7%",
+   "d_mean": 9.1,
+   "d_cvar5": -53.4
+  }
+ ]
+}

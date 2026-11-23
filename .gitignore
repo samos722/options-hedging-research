@@ -218,3 +218,56 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# 本项目
+data/tables/
+.DS_Store
+outputs/stocks/runs.parquet
+outputs/stocks/runs_pass2.parquet
+outputs/stocks/runs_pass3.parquet
+outputs/stocks/impact_sens.parquet
+outputs/stocks/vol_sens.parquet
+outputs/stocks/runs_delisted.parquet
+outputs/stocks/coupon_sens.parquet
+outputs/stocks/exec_sens.parquet
+outputs/stocks/skip_ml_stock.parquet
+outputs/stocks/skip_ml_opt.parquet
+outputs/stocks/skip_ml_pred.parquet
+outputs/stocks/runs_limit.parquet
+outputs/stocks/runs_limit_parts/
+outputs/stocks/limit_detect_check.parquet
+outputs/stocks/last1y_daily.parquet
+outputs/stocks/impact_form.parquet
+outputs/stocks/runs_limit_exec.parquet
+outputs/stocks/limit_exec.parquet
+outputs/stocks/runs_limit_close.parquet
+outputs/stocks/fee_band.parquet
+outputs/stocks/asym_cap.parquet
+outputs/stocks/vol_cap.parquet
+outputs/stocks/ko_zone.parquet
+outputs/stocks/stack_test.parquet
+outputs/stocks/bigmove.parquet
+outputs/stocks/limit_context.parquet
+outputs/stocks/sector_crash.parquet
+outputs/stocks/sector_breadth.parquet
+outputs/stocks/holiday.parquet
+outputs/stocks/micro_more.parquet
+
+# 书（版权材料，只放本地，不提交）
+docs/books/*.pdf
+
+# 第 289 步：2016 年以前的个股日线 + 现有数据（链接）
+data_ext/
+data_ext2/
+
+# Local research storage: keep market data and generated caches out of Git.
+/data/
+/data_ext*/
+/outputs/
+/external/
+/docs/books/
+/docs/papers/
+/report/*.pdf
+/report/*.pptx
+/archive/imports/**/*.pdf
+/maintenance/inventory.json

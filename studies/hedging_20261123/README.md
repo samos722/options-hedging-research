@@ -1,0 +1,28 @@
+# 动态对冲研究 · 2026 年 11 月 23 日
+
+问题是对每种个股看涨期权组合，怎样在尾部预算内减少真实交易成本和工作量，并考察净损益能否保持。每只名义 300 万元，一本账 50–100 份。每种情景都重放同一批实际模拟股票、同一期权的每日 delta，损益和费用差均按每份名义本金换算成 bp。项目研究目标在 [GOAL.md](../../GOAL.md)。
+
+## 先看哪些结果
+
+- [研究报告](hedging_report.pdf)汇总历史重建、逐类判断、按成本与净收益排名及同收盘／下一收盘的差异。[分类决策表](research_decisions.csv)和[逐段指标](decision_metrics.csv)提供机读版本。
+- [双目标选择](dual_objectives.md)列出周年日同收盘下各类别实际比较的规则数、过线候选、两个训练段得分及原期限敏感性。[后移报单](lagged_execution.md)解释随机 50 只如何出现结论翻转。
+- [事前 β 分组](systematic_allocation.md)及其[前一收盘定单复验](lagged_small.md)比较相同名单和调仓名额下，系统分配与固定随机分配是否产生不同尾部。
+- [成交逐笔重建](replay.md)和[27 个限价例外](replay_limit_exceptions.csv)说明哪些数据能从原行情独立核准。[独立核对记录](audit.md)列明复算范围、误差及数据限制。所有新策略来自研究模拟，无交易回执。
+
+## 复现顺序
+
+从本目录运行，需本地原项目中的行情和已归档的逐本/逐日数组。Python 依赖 NumPy、pandas、Numba、SciPy；编译中文报告另需 Matplotlib、XeLaTeX 及中文字体。大规模逐本产物按原项目惯例生成于 outputs/stocks/grid711/p3，不与研究代码混在一起。源行情中已知缺口和替代路径见 replay.md。各步骤从文件自身定位项目。
+
+1. 运行 `python calendar_risk.py`、`python borderline.py` 和 `python replay.py` 重建旧推荐、按时间区块重抽、审计 2015 年 5 月起息批。
+2. 运行 `python split_policy.py`、`python sector_policy.py` 重建原股和相位，再按真实逐股费用混合。
+3. 运行 `python anniversary.py`、`python anniversary.py --styles`、`python sector_anniversary.py`、`python random50_anniversary.py`；对组合检查运行 `python random100.py old`，对账后运行 `python random100.py new`。
+4. 运行 `python systematic_allocation.py`、`python dual_objectives.py --refresh-comparators`。各模型及扩展均有独立登记稿；β 分组按研究观察单列。
+5. 运行 `python lagged_execution.py`、`python lagged_small.py`，再运行行业、风格和随机账追加脚本。最后用 `python build_report.py` 生成逐类摘要与 PDF。原随机账分项费用的归档核算方法见 [original_costs.md](original_costs.md)。
+
+## 怎样验证下一轮
+
+先固定一次建账的实际时间戳，只使用该时点以前能知道的股票名册、成交额和行业分类。对有真实 14:30 行情的股票，预先确定样本，比较 14:30 决策、收盘成交和上一日决策的结果；每日对照用同一可用记录、成交规则和整手取整。单列无法取得盘中行情、限价参考或结算条款的股票日，同时记录每个交易日全账需要下单的股票数。
+
+拟合必须向前滚动。训练中只允许使用在下一段起始日前已实际结清的合约，清除跨越边界的路径。校准在内层完成，外层锁定规则，四段已反复查看的历史继续标作研发。统计检验按市场月份成块，增加候选时对同一批路径上的多个检验一并校正；留存所有失败的候选。最终用首次封存的独立时期或上线前的前瞻模拟验收。若仍无可用独立数据，保留研究候选身份。
+
+独立核验本金、费用、归档选股与相位不等于已经验证市场真实成交。项目按原要求限存续股票，历史行业标签、收盘限价队列、长期停牌资金成本和已知样本的重复使用均须跟随结论报告。
