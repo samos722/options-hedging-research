@@ -163,6 +163,21 @@ def run(year):
     print(year, len(w_all), "replayed configurations", flush=True)
 
 
+def admission_on_same_orders(log, method):
+    """Hold the chosen tickets and prior ledger fixed while adding stress families."""
+    taken = log[log.chosen.eq(True) & log.infeasible.eq(False)]
+    mu = taken.projected_gain_bp.to_numpy()
+    floors = mu.copy()
+    out = {"same_order_checks": len(mu)}
+    for index, family in enumerate(("market", "industry", "single"), 1):
+        floors = np.minimum(floors, taken[f"stress_{family}_bp"].to_numpy())
+        mixed = (120 * mu + floors) / 121
+        out[f"same_order_rejected_through_{family}"] = int(np.sum(mixed < -TOL))
+        if PARAMETERS[method][1] >= index and PARAMETERS[method][0] == 1:
+            assert np.all(mixed >= -TOL - 1e-10)
+    return out
+
+
 def summarize(year):
     windows, j, c = [
         pd.read_csv(file(year, s)) for s in ("windows", "decisions", "coverage")
@@ -192,6 +207,7 @@ def summarize(year):
                     base = top_mean(-b.alt_pnl_bp)[0]
                     ids = meta | dict(scope=scope, method=method, reference=ref)
                     r = ids | dict(
+                        **admission_on_same_orders(log, method),
                         year=year,
                         planned=planned,
                         windows=len(a),

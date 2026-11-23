@@ -215,7 +215,8 @@ def licensed():
     q2, log2 = choose(future, future.context(k, "preclose"))
     np.testing.assert_array_equal(q, q2)
     for key in (
-        "estimated_net_bp",
+        "projected_gain_bp",
+        "projected_fee_saving_bp",
         "guard_floor_bp",
         "stress_market_bp",
         "stress_industry_bp",
