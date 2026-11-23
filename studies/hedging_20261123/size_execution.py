@@ -99,6 +99,7 @@ class MarketPath:
     sell: np.ndarray
     calendar_days: np.ndarray
     sigma: np.ndarray       # daily vol, including funds
+    history_returns: np.ndarray | None = None
 
 
 def call_price(spot, daily_sigma, remaining):
@@ -107,7 +108,7 @@ def call_price(spot, daily_sigma, remaining):
     return spot*ndtr(d1) - ndtr(d1-scale)
 
 
-def account(path, capital, h, projection, mode, audit=None):
+def account(path, capital, h, projection, mode, audit=None, stock_policy=None):
     prices, adv, sigma = path.prices, path.adv, path.sigma
     T, n = len(prices)-1, len(sigma)-len(FUNDS)
     limited = mode.startswith("lag_limits")
@@ -130,8 +131,11 @@ def account(path, capital, h, projection, mode, audit=None):
         stock = sig_p[:n]
         scale = sigma[:n]*np.sqrt(30-s)
         delta = ndtr(np.log(stock)/scale + .5*scale)/n
-        stock_order = delta-held[:n] if k%h == 0 or k == T else np.zeros(n)
         capacity = .01*adv[s]/(capital*sig_p)
+        if stock_policy is None:
+            stock_order = delta-held[:n] if k%h == 0 or k == T else np.zeros(n)
+        else:
+            stock_order = stock_policy(k, T, stock, held[:n], delta, capacity[:n], adv[s,:n])
         planned_stock = np.clip(stock_order, -capacity[:n], capacity[:n]) if limited else stock_order
         etf_target = projection @ ((delta-held[:n]-planned_stock)*stock) / sig_p[n:]
         if k == T:
@@ -226,18 +230,11 @@ def summarize(data):
     return pd.DataFrame(results)
 
 
-def main(strict_marks=False, long_aware=False):
+def prepared_books(strict_marks=False, group_builder=matched_groups):
     prices, active, adv, buy, sell, equities = market_panels(carry_halt=not strict_marks)
-    prefix = "size_execution_strict_" if strict_marks else "size_execution_"
-    modes = MODES
-    if long_aware:
-        from long_only_policy import choose_long_only
-        modes = ("lag_limits_long",)
-        prefix = "size_long_policy_"
     dates = prices.index
     starts = list(range(dates.searchsorted("2016-01-01"), len(dates)-9, 20))
     caps = load_caps(dates[np.array(starts)-1], equities)
-    results, coverage = [], []
     for j in starts:
         signal = dates[j-1]
         history = prices.iloc[j-121:j]
@@ -246,54 +243,77 @@ def main(strict_marks=False, long_aware=False):
                  & active[equities].iloc[j-1] & returns[equities].std().gt(1e-7)
                  & adv[equities].iloc[j-1].gt(0) & caps.loc[signal].gt(0))
         chosen_dates = slice(j-1,j+10)
-        for band, size, n, names in matched_groups(adv.loc[signal,avail.index[avail]],
+        for band, size, n, names in group_builder(adv.loc[signal,avail.index[avail]],
                                                   caps.loc[signal,avail.index[avail]], signal):
             entry = dict(signal=str(signal.date()), adv_band=band, cap_band=size, names=n,
                          eligible=int(avail.sum()))
-            coverage.append(entry)
             if names is None:
                 entry["status"] = "insufficient_matched_names"
+                yield entry, None, None
                 continue
             if not (history[FUNDS]>0).all().all():
                 entry["status"] = "missing_etf_history"
+                yield entry, None, None
                 continue
             cols = list(names)+FUNDS
             cov = returns[cols].cov().to_numpy()
-            inputs = (cov[:n,:n], cov[:n,n:], cov[n:,n:], n, 10.)
-            if long_aware:
-                h, alpha, pred, _, b = choose_long_only(*inputs)
-            else:
-                h, alpha, pred, _, b = choose(*inputs, fractional=True)
-            # Log choice before inspecting the evaluation observations.
-            entry.update(H=h, alpha=alpha, pred_ideal_bp=pred,
-                         adv_median_cny=adv.loc[signal,names].median(),
+            entry.update(adv_median_cny=adv.loc[signal,names].median(),
                          cap_median_source_units=caps.loc[signal,names].median())
             p = prices[cols].iloc[chosen_dates].to_numpy()
             a = adv[cols].iloc[chosen_dates].to_numpy()
             # End-of-window ADV is never used for impact or lagged trading.
             if not (np.isfinite(p) & (p>0)).all() or not (np.isfinite(a[:-1]) & (a[:-1]>0)).all():
                 entry["status"] = "missing_evaluation_mark_or_trailing_amount"
+                yield entry, cov, None
                 continue
             entry["status"] = "evaluated"
             path = MarketPath(p/p[0], a, buy[cols].iloc[chosen_dates].to_numpy(),
                         sell[cols].iloc[chosen_dates].to_numpy(), np.diff(dates[chosen_dates]).astype("timedelta64[D]").astype(int),
-                        np.sqrt(cov.diagonal()))
-            for mode in modes:
-                for size_rule, amount in CAPITALS.items():
-                    capital = amount if size_rule=="fixed_total" else amount*n
-                    daily = account(path, capital, 1, np.zeros_like(b), mode)
-                    alt = account(path, capital, h, b, mode)
-                    pair = compare(daily, alt)
-                    if long_aware:
-                        no_etf = account(path, capital, h, np.zeros_like(b), mode) if alpha else alt
-                        control = compare(daily, no_etf)
-                        for field in ["D_bp", "net_gain_bp", "cost_saved_bp"]:
-                            pair["no_etf_"+field] = control[field]
-                    if h==1:
-                        np.testing.assert_allclose([pair["D_bp"],pair["net_gain_bp"],pair["residual_bp"]],0.,atol=1e-8)
-                    results.append({**entry, "size_rule":size_rule, "capital_cny":capital, "mode":mode, **pair})
+                        np.sqrt(cov.diagonal()), returns[cols].to_numpy())
+            yield entry, cov, path
+
+
+def main(strict_marks=False, long_aware=False):
+    prefix = "size_execution_strict_" if strict_marks else "size_execution_"
+    modes = MODES
+    if long_aware:
+        from long_only_policy import choose_long_only
+        modes = ("lag_limits_long",)
+        prefix = "size_long_policy_"
+    results, coverage = [], []
+    for entry, cov, path in prepared_books(strict_marks):
+        coverage.append(entry)
+        if cov is None:
+            continue
+        n = entry["names"]
+        inputs = (cov[:n,:n], cov[:n,n:], cov[n:,n:], n, 10.)
+        if long_aware:
+            h, alpha, pred, _, b = choose_long_only(*inputs)
+        else:
+            h, alpha, pred, _, b = choose(*inputs, fractional=True)
+        entry.update(H=h, alpha=alpha, pred_ideal_bp=pred)
+        if path is None:
+            continue
+        for mode in modes:
+            for size_rule, amount in CAPITALS.items():
+                capital = amount if size_rule=="fixed_total" else amount*n
+                daily = account(path, capital, 1, np.zeros_like(b), mode)
+                alt = account(path, capital, h, b, mode)
+                pair = compare(daily, alt)
+                if long_aware:
+                    no_etf = account(path, capital, h, np.zeros_like(b), mode) if alpha else alt
+                    control = compare(daily, no_etf)
+                    for field in ["D_bp", "net_gain_bp", "cost_saved_bp"]:
+                        pair["no_etf_"+field] = control[field]
+                if h==1:
+                    np.testing.assert_allclose([pair["D_bp"],pair["net_gain_bp"],pair["residual_bp"]],0.,atol=1e-8)
+                results.append({**entry, "size_rule":size_rule, "capital_cny":capital, "mode":mode, **pair})
     data = pd.DataFrame(results)
-    cover = pd.DataFrame(coverage)
+    # Keep the published schema stable across the common book iterator.
+    metadata = ["signal", "adv_band", "cap_band", "names", "eligible", "H", "alpha",
+                "pred_ideal_bp", "adv_median_cny", "cap_median_source_units", "status"]
+    cover = pd.DataFrame(coverage).reindex(columns=metadata)
+    data = data[metadata+[col for col in data if col not in metadata]]
     assert not data.duplicated(["signal","adv_band","cap_band","names","size_rule","mode"]).any()
     assert (len(data) == cover.status.eq("evaluated").sum()*len(modes)*len(CAPITALS))
     cover.to_csv(HERE/(prefix+"coverage.csv"), index=False)
