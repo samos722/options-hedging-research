@@ -1,0 +1,316 @@
+"""Replay a frozen risk-budget policy on capitalization/turnover-stratified books."""
+from dataclasses import dataclass
+import hashlib
+import json
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from scipy.special import ndtr
+
+from asof_sources import load_caps, load_etf_limits
+from etf_source_check import fetch
+from paired_policy import choose
+from provider_audit import OUT
+from split_policy import HERE
+
+FUNDS = ["510500", "159915"]
+MODES = ("same_ideal", "lag_ideal", "lag_limits_signed", "lag_limits_long")
+CAPITALS = {"fixed_total": 150e6, "per_name": 3e6}
+BP = 10000
+
+
+def market_panels(carry_halt=True):
+    """Load verified source bytes and separate economic marks from execution fields."""
+    columns = ["stkcd", "trddt", "filling", "dnshrtrd", "dnvaltrd", "adjprcwd",
+               "clsprc", "limitdown", "limitup"]
+    parts = []
+    for manifest in sorted(OUT.glob("csmar_universe_*_manifest.json")):
+        f = Path(str(manifest).replace("_manifest.json", ".csv"))
+        assert hashlib.sha256(f.read_bytes()).hexdigest() == json.loads(manifest.read_text())["sha256"]
+        parts.append(pd.read_csv(f, usecols=columns, dtype={"stkcd": str}, parse_dates=["trddt"]))
+    rows = pd.concat(parts, ignore_index=True)
+    assert rows.stkcd.nunique() == 711 and not rows.duplicated(["stkcd", "trddt"]).any()
+    rows["active"] = rows.filling.eq(0) & rows.dnshrtrd.gt(0)
+    dates = rows.groupby("trddt").active.any()
+    dates = dates.index[dates]
+    quotes = fetch()
+    limits = load_etf_limits()
+    quotes = quotes[quotes.symbol.isin(FUNDS)].merge(
+        limits, on=["symbol", "tradingdate"], suffixes=("", "_check"), validate="one_to_one", how="left")
+    for col in ["closeprice", "volume", "filling"]:
+        np.testing.assert_allclose(quotes[col], quotes[col + "_check"], equal_nan=True)
+    quotes = quotes.rename(columns={"symbol": "stkcd", "tradingdate": "trddt",
+        "closeprice": "clsprc", "comparableprice": "adjprcwd", "amount": "dnvaltrd"})
+    quotes["active"] = quotes.filling.eq(0) & quotes.volume.gt(0)
+    if carry_halt:
+        # Documented holder-vote halt. A carried mark values existing inventory only.
+        halt = quotes.stkcd.eq("159915")
+        halt &= quotes.trddt.eq("2021-02-08")
+        prior = quotes.loc[quotes.stkcd.eq("159915") & quotes.trddt.eq("2021-02-05")].squeeze()
+        row = quotes.loc[halt].squeeze()
+        assert halt.sum() == 1 and row.filling == 1 and row.volume == 0 and pd.isna(row.adjprcwd)
+        assert prior.active and row.clsprc == prior.clsprc
+        quotes.loc[halt, "adjprcwd"] = prior.adjprcwd
+    equities = sorted(rows.stkcd.unique())
+    assert not set(equities).intersection(FUNDS)
+    columns = equities + FUNDS
+    # On historical ETF records the raw theoretical limit can differ from the
+    # tradable tick by < half a tick. Use the applicable cash-price tick here.
+    for frame, half_tick in [(rows, .005), (quotes, .0005)]:
+        frame["buy"] = (frame.active & frame.limitup.gt(0) &
+                        frame.clsprc.lt(frame.limitup - half_tick - 1e-9))
+        frame["sell"] = (frame.active & frame.limitdown.gt(0) &
+                         frame.clsprc.gt(frame.limitdown + half_tick + 1e-9))
+    data = pd.concat([rows, quotes], ignore_index=True)
+    def panel(field):
+        return data.pivot(index="trddt", columns="stkcd", values=field).reindex(index=dates, columns=columns)
+    amount = panel("dnvaltrd")
+    return (panel("adjprcwd"), panel("active").eq(True),
+            amount.where(amount.ge(0)).rolling(20, min_periods=20).mean(),
+            panel("buy").eq(True), panel("sell").eq(True), equities)
+
+
+def matched_groups(adv, caps, seed_date):
+    pool = pd.DataFrame({"adv": adv, "cap": caps}).dropna().sort_values("adv", kind="stable")
+    ranked = np.array_split(np.arange(len(pool)), 10)
+    for adv_band, offset in [("low", 0), ("high", 5)]:
+        for cap_band in ["small", "large"]:
+            sleeves = []
+            for j in range(offset, offset+5):
+                block = pool.iloc[ranked[j]].sort_values("cap", kind="stable")
+                # With an odd count, omit the middle issuer so the halves have equal size.
+                half = len(block)//2
+                pool_names = block.index[:half] if cap_band == "small" else block.index[len(block)-half:]
+                rng = np.random.default_rng([20261123, seed_date.toordinal(), j, int(cap_band == "large")])
+                sleeves.append(rng.permutation(pool_names))
+            for n in (50, 100):
+                k = n//5
+                names = [s[:k] for s in sleeves]
+                ok = all(len(s) == k for s in names)
+                yield adv_band, cap_band, n, np.concatenate(names) if ok else None
+
+
+@dataclass
+class MarketPath:
+    prices: np.ndarray      # normalized total-return units; last two columns are funds
+    adv: np.ndarray         # prior 20 market-day average turnover in CNY at each close
+    buy: np.ndarray
+    sell: np.ndarray
+    calendar_days: np.ndarray
+    sigma: np.ndarray       # daily vol, including funds
+
+
+def call_price(spot, daily_sigma, remaining):
+    scale = daily_sigma*np.sqrt(remaining)
+    d1 = np.log(spot)/scale + .5*scale
+    return spot*ndtr(d1) - ndtr(d1-scale)
+
+
+def account(path, capital, h, projection, mode, audit=None):
+    prices, adv, sigma = path.prices, path.adv, path.sigma
+    T, n = len(prices)-1, len(sigma)-len(FUNDS)
+    limited = mode.startswith("lag_limits")
+    lag = int(mode != "same_ideal")
+    fee_rate = np.r_[np.full(n, .0001), [.00005]*len(FUNDS)]
+    spread_rate = np.r_[np.full(n, .0004), [.00005]*len(FUNDS)]
+    held = np.r_[ndtr(.5*sigma[:n]*np.sqrt(30))/n, np.zeros(len(FUNDS))]
+    initial_call = call_price(prices[0,:n], sigma[:n], 30).mean()
+    cash = initial_call - held@prices[0]
+    gross = commission = spread = impact = funding = 0.
+    requested = fills = clipped = rejected = 0
+    for k in range(1, T+1):
+        s = k-lag
+        sig_p = prices[s]
+        gross += held@(prices[k]-prices[k-1])
+        interest = max(-cash, 0)*.03*path.calendar_days[k-1]/365
+        cash -= interest
+        funding += interest
+        # The strike is one (ATM on the initial normalized mark), n calls share unit notional.
+        stock = sig_p[:n]
+        scale = sigma[:n]*np.sqrt(30-s)
+        delta = ndtr(np.log(stock)/scale + .5*scale)/n
+        stock_order = delta-held[:n] if k%h == 0 or k == T else np.zeros(n)
+        capacity = .01*adv[s]/(capital*sig_p)
+        planned_stock = np.clip(stock_order, -capacity[:n], capacity[:n]) if limited else stock_order
+        etf_target = projection @ ((delta-held[:n]-planned_stock)*stock) / sig_p[n:]
+        if k == T:
+            etf_target = np.zeros(len(FUNDS))
+        if mode == "lag_limits_long":
+            etf_target = np.maximum(etf_target, 0)
+        desired = np.r_[stock_order, etf_target-held[n:]]
+        # Eliminate only round-off in normalized units to keep ticket counts meaningful.
+        desired[abs(desired) < 1e-14] = 0
+        order = np.clip(desired, -capacity, capacity) if limited else desired.copy()
+        requested += np.count_nonzero(desired)
+        clipped += np.count_nonzero(abs(desired-order) > 1e-14)
+        if limited:
+            blocked = ((order > 0) & ~path.buy[k]) | ((order < 0) & ~path.sell[k])
+            rejected += np.count_nonzero(blocked)
+            order[blocked] = 0.
+        if audit is not None:
+            audit.append((desired.copy(), order.copy()))
+        fills += np.count_nonzero(order)
+        signed_value = order*prices[k]
+        value = abs(signed_value)
+        # For same-close ideal the order decision can see k, but impact inputs always end at k-1.
+        fee, half_spread = value@fee_rate, value@spread_rate
+        execution_impact = value @ (.2*sigma*np.sqrt(value*capital/adv[k-1]))
+        commission += fee
+        spread += half_spread
+        impact += execution_impact
+        cash -= signed_value.sum()+fee+half_spread+execution_impact
+        held += order
+        if mode == "lag_limits_long":
+            assert held[n:].min() >= -1e-13
+    end_call = call_price(prices[-1,:n], sigma[:n], 30-T).mean()
+    net = cash + held@prices[-1] - end_call
+    np.testing.assert_allclose(net, gross+initial_call-end_call-commission-spread-impact-funding, atol=2e-14)
+    return dict(gross=gross, net=net, commission=commission, spread=spread, impact=impact,
+                funding=funding, requested=requested, fills=fills, clipped=clipped,
+                rejected=rejected, exposure=held*prices[-1])
+
+
+def compare(daily, alt):
+    row = {f"{c}_saved_bp": BP*(daily[c]-alt[c]) for c in ["commission", "spread", "impact", "funding"]}
+    row["cost_saved_bp"] = sum(row.values())
+    row["D_bp"] = BP*(daily["gross"]-alt["gross"])
+    row["net_gain_bp"] = BP*(alt["net"]-daily["net"])
+    np.testing.assert_allclose(row["net_gain_bp"], row["cost_saved_bp"]-row["D_bp"], atol=4e-10)
+    row["residual_bp"] = BP*np.sum(abs(alt["exposure"]-daily["exposure"]))
+    for label, book in [("daily", daily), ("alt", alt)]:
+        row[label+"_loss_bp"] = -book["net"]*BP
+        for c in ["requested", "fills", "clipped", "rejected"]:
+            row[label+"_"+c] = book[c]
+    return row
+
+
+def tail(values):
+    a = np.sort(np.asarray(values))[::-1]
+    mass = .05*len(a)
+    whole = int(mass)
+    return (a[:whole].sum() + (mass-whole)*a[whole])/mass
+
+
+def summarize(data):
+    results = []
+    for key, g in data.groupby(["adv_band", "cap_band", "names", "mode", "size_rule"], sort=True):
+        g = g.sort_values("signal")
+        d, net, m = g.D_bp.to_numpy(), g.net_gain_bp.to_numpy(), len(g)
+        rng = np.random.default_rng(2026112320)
+        idx = rng.integers(m, size=(1999, (m+5)//6))
+        draws = ((idx[:,:,None]+np.arange(6))%m).reshape(len(idx),-1)[:,:m]
+        rms = lambda a, axis=None: np.sqrt(np.mean(a*a, axis=axis))
+        rms_ci = np.quantile(rms(d[draws], 1), [.025, .975])
+        net_ci = np.quantile(net[draws].mean(1), [.025, .975])
+        row = dict(zip(["adv_band","cap_band","names","mode","size_rule"],key))
+        row.update(windows=m, realized_rms_bp=rms(d), pred_ideal_rms_bp=rms(g.pred_ideal_bp),
+                   rms_lo=rms_ci[0], rms_hi=rms_ci[1], net_gain_bp=net.mean(),
+                   net_lo=net_ci[0], net_hi=net_ci[1], net_loss_es95_bp=tail(-net),
+                   daily_es95_bp=tail(g.daily_loss_bp), alt_es95_bp=tail(g.alt_loss_bp),
+                   residual_mean_bp=g.residual_bp.mean(), residual_windows=(g.residual_bp>1e-8).sum(),
+                   h1_windows=(g.H==1).sum(), adv_median_cny=g.adv_median_cny.median(),
+                   cap_median_source_units=g.cap_median_source_units.median())
+        for c in ["cost_saved_bp", "commission_saved_bp", "spread_saved_bp", "impact_saved_bp",
+                  "funding_saved_bp", "daily_fills", "alt_fills", "alt_rejected", "alt_clipped"]:
+            row[c] = g[c].mean()
+        if "no_etf_D_bp" in g:
+            baseline = g.no_etf_D_bp.to_numpy()
+            effect = rms(baseline[draws],1)-rms(d[draws],1)
+            row.update(etf_selected=(g.alpha>0).sum(), no_etf_same_h_rms_bp=rms(baseline),
+                       rms_reduction_due_to_etf_bp=rms(baseline)-rms(d),
+                       reduction_lo=np.quantile(effect,.025), reduction_hi=np.quantile(effect,.975),
+                       net_gain_due_to_etf_bp=(g.net_gain_bp-g.no_etf_net_gain_bp).mean(),
+                       cost_added_by_etf_bp=(g.no_etf_cost_saved_bp-g.cost_saved_bp).mean())
+        results.append(row)
+    return pd.DataFrame(results)
+
+
+def main(strict_marks=False, long_aware=False):
+    prices, active, adv, buy, sell, equities = market_panels(carry_halt=not strict_marks)
+    prefix = "size_execution_strict_" if strict_marks else "size_execution_"
+    modes = MODES
+    if long_aware:
+        from long_only_policy import choose_long_only
+        modes = ("lag_limits_long",)
+        prefix = "size_long_policy_"
+    dates = prices.index
+    starts = list(range(dates.searchsorted("2016-01-01"), len(dates)-9, 20))
+    caps = load_caps(dates[np.array(starts)-1], equities)
+    results, coverage = [], []
+    for j in starts:
+        signal = dates[j-1]
+        history = prices.iloc[j-121:j]
+        returns = history.pct_change(fill_method=None).iloc[1:]
+        avail = ((history[equities]>0).all() & active[equities].iloc[j-120:j].sum().ge(108)
+                 & active[equities].iloc[j-1] & returns[equities].std().gt(1e-7)
+                 & adv[equities].iloc[j-1].gt(0) & caps.loc[signal].gt(0))
+        chosen_dates = slice(j-1,j+10)
+        for band, size, n, names in matched_groups(adv.loc[signal,avail.index[avail]],
+                                                  caps.loc[signal,avail.index[avail]], signal):
+            entry = dict(signal=str(signal.date()), adv_band=band, cap_band=size, names=n,
+                         eligible=int(avail.sum()))
+            coverage.append(entry)
+            if names is None:
+                entry["status"] = "insufficient_matched_names"
+                continue
+            if not (history[FUNDS]>0).all().all():
+                entry["status"] = "missing_etf_history"
+                continue
+            cols = list(names)+FUNDS
+            cov = returns[cols].cov().to_numpy()
+            inputs = (cov[:n,:n], cov[:n,n:], cov[n:,n:], n, 10.)
+            if long_aware:
+                h, alpha, pred, _, b = choose_long_only(*inputs)
+            else:
+                h, alpha, pred, _, b = choose(*inputs, fractional=True)
+            # Log choice before inspecting the evaluation observations.
+            entry.update(H=h, alpha=alpha, pred_ideal_bp=pred,
+                         adv_median_cny=adv.loc[signal,names].median(),
+                         cap_median_source_units=caps.loc[signal,names].median())
+            p = prices[cols].iloc[chosen_dates].to_numpy()
+            a = adv[cols].iloc[chosen_dates].to_numpy()
+            # End-of-window ADV is never used for impact or lagged trading.
+            if not (np.isfinite(p) & (p>0)).all() or not (np.isfinite(a[:-1]) & (a[:-1]>0)).all():
+                entry["status"] = "missing_evaluation_mark_or_trailing_amount"
+                continue
+            entry["status"] = "evaluated"
+            path = MarketPath(p/p[0], a, buy[cols].iloc[chosen_dates].to_numpy(),
+                        sell[cols].iloc[chosen_dates].to_numpy(), np.diff(dates[chosen_dates]).astype("timedelta64[D]").astype(int),
+                        np.sqrt(cov.diagonal()))
+            for mode in modes:
+                for size_rule, amount in CAPITALS.items():
+                    capital = amount if size_rule=="fixed_total" else amount*n
+                    daily = account(path, capital, 1, np.zeros_like(b), mode)
+                    alt = account(path, capital, h, b, mode)
+                    pair = compare(daily, alt)
+                    if long_aware:
+                        no_etf = account(path, capital, h, np.zeros_like(b), mode) if alpha else alt
+                        control = compare(daily, no_etf)
+                        for field in ["D_bp", "net_gain_bp", "cost_saved_bp"]:
+                            pair["no_etf_"+field] = control[field]
+                    if h==1:
+                        np.testing.assert_allclose([pair["D_bp"],pair["net_gain_bp"],pair["residual_bp"]],0.,atol=1e-8)
+                    results.append({**entry, "size_rule":size_rule, "capital_cny":capital, "mode":mode, **pair})
+    data = pd.DataFrame(results)
+    cover = pd.DataFrame(coverage)
+    assert not data.duplicated(["signal","adv_band","cap_band","names","size_rule","mode"]).any()
+    assert (len(data) == cover.status.eq("evaluated").sum()*len(modes)*len(CAPITALS))
+    cover.to_csv(HERE/(prefix+"coverage.csv"), index=False)
+    data.to_csv(HERE/(prefix+"windows.csv.gz"), index=False, float_format="%.12g",
+                compression={"method":"gzip","mtime":0})
+    summary = summarize(data)
+    summary.to_csv(HERE/(prefix+"summary.csv"), index=False)
+    print(cover.status.value_counts().to_string())
+    print(summary.query("mode=='lag_limits_long' and size_rule=='fixed_total'")[
+        ["adv_band","cap_band","names","windows","realized_rms_bp","cost_saved_bp","net_gain_bp"]].round(2).to_string(index=False))
+
+
+if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--long-aware", action="store_true", help="select H and ETF fraction with the long-only moments")
+    group.add_argument("--strict-marks", action="store_true", help="retain the missing ETF halt mark")
+    args = parser.parse_args()
+    main(args.strict_marks, args.long_aware)

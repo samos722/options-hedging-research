@@ -4,6 +4,8 @@
 
 ## 已经具备什么
 
+最新的[分组与受限执行检验](../studies/hedging_20261123/size_execution_results.md)覆盖 122 个市场窗口。将 ETF 多头限制纳入选频后，8 类中 7 类的跟踪误差点估计低于研究额度，各类净收益差区间均包含零。
+
 [最新研究](../studies/hedging_20261123/paired_results.md)从组合 gamma 和联合协方差推导个股调仓频率、ETF 比例与成本的关系，在同一组 WRDS 历史窗口检验该模型的风险约束与费用预测。10 只 ETF 的独立日行情已从 WRDS 取得，[覆盖与质量记录](../studies/hedging_20261123/etf_source_summary.csv)列出日期与来源差异。
 
 | 内容 | 当前可读入口 | 能支持什么 |
