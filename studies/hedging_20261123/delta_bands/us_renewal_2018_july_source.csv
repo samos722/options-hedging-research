@@ -1,0 +1,2 @@
+start,date,ticker,sip_time_et,age_seconds,original_nbbo_rows,complete_latest_states,cq_messages,later_cq_no_nbbo_change,later_venues,latest_later_cq_et,supplement_sha256,primary_bundle_sha256
+2018-07-10,2018-07-20,FIZZ,15:43:55.065254851,64.934745149,1,1,36,33,6,15:44:54.353212780,3fb06669a053703e42367db8180f95c0e39a9ec0d6bc5287c8f5c2cb31a25b84,7c2f33ff2c991747a6320f5a17143b218177b99373b5dc9910a95b6e280747de
