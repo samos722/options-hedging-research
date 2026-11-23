@@ -590,7 +590,48 @@ def check_hedge_assignment():
         agree(sum(float(d["net_change_bp"]) for d in days), -float(r["alt_loss_bp"]))
         agree(float(r["daily_loss_bp"])-float(r["alt_loss_bp"]), r["net_gain_bp"])
         agree(sum(float(d["tickets"]) for d in days),r["alt_fills"])
-    print("Verified 71 US books, 319 Shenzhen fee comparisons for two policies, 12 subsequent windows and the November book.")
+    source_books = {r["signal"]:r for r in combined+single if r["method"]=="fees_es"}
+    pressure = defaultdict(list)
+    for r in records("china_long_stress_paths.csv"):
+        pressure[r["signal"]].append(r)
+        agree(float(r["daily_loss_bp"])-float(r["fees_loss_bp"]),r["gain_bp"])
+    prior = by_style[("50","high","large","fees_es")]
+    threshold = sorted(float(r["daily_loss_bp"]) for r in prior)[math.ceil(.95*len(prior))-1]
+    assert len(prior)==40 and max(r["terminal"] for r in prior)<min(source_books)
+    covered = {r["signal"]:r for r in records("china_long_stress_coverage.csv")}
+    assert set(covered)==set(source_books)==set(pressure)
+    for pathfile, sumfile, accept_field, gain_field, loss_field, avgfield, esfield, hinge in (
+        ("china_long_stress_windows.csv", "china_long_stress_summary.csv", "accepted", "gated_net_bp",
+         "gated_loss_bp", "gated_net_bp", "gated_es_diff_bp", False),
+        ("china_stress_hinge_windows.csv", "china_stress_hinge_summary.csv", "hinge_ok", "hinge_net_bp",
+         "hinge_loss_bp", "net_gain_bp", "es_change_bp", True)):
+        groups = defaultdict(list)
+        for r in records(pathfile):
+            key = r["signal"]
+            old = source_books[key]
+            cases = sorted(pressure[key], key=lambda x:x["first"])
+            assert len(cases)==int(covered[key]["paths"])
+            assert all(a["last"] < b["first"] for a,b in zip(cases,cases[1:]))
+            assert all(a["last"] < covered[key]["recent_first"] <= key for a in cases)
+            if hinge:
+                gate = all(max(float(a["fees_loss_bp"])-threshold,0) <= max(float(a["daily_loss_bp"])-threshold,0)+1e-8 for a in cases)
+            else:
+                gate = all(float(a["gain_bp"])>=-1e-8 for a in cases)
+            gate = gate and len(cases)==5
+            assert gate==(r[accept_field]=="True")
+            agree(r[gain_field], old["net_gain_bp"] if gate else 0)
+            agree(r[loss_field], old["alt_loss_bp"] if gate else old["daily_loss_bp"])
+            groups["november" if key.startswith("2026-11") else "feb_jul"].append((r,old,gate))
+        for r in records(sumfile):
+            group = groups[r["period"]]
+            agree(len(group),r["windows"])
+            agree(sum(ok for _,_,ok in group),r["accepted"])
+            agree(sum(float(x[gain_field]) for x,_,_ in group)/len(group),r[avgfield])
+            base = es95([-float(x["daily_loss_bp"]) for _,x,_ in group])
+            agree(es95([-float(x[loss_field]) for x,_,_ in group])-base,r[esfield])
+            if hinge:
+                agree(threshold,r["attachment_bp"])
+    print("Verified US and Shenzhen hedge accounts, including five historical stress paths per 2026 window and both admission rules.")
 
 
 def check(local=False):

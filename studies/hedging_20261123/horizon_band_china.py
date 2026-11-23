@@ -30,9 +30,9 @@ def opening_history(p, panels, bar_data):
     return historical_bars(p.members, hist, series, raw, buy, sell, bar_data)
 
 
-def historical_bars(members, hist, series, raw, buy, sell, bar_data):
-    if len(hist) != 120 or not hist.is_monotonic_increasing or not hist.is_unique:
-        raise ValueError("Expected 120 unique chronological historical sessions")
+def historical_bars(members, hist, series, raw, buy, sell, bar_data, *, days=120):
+    if len(hist) != days or not hist.is_monotonic_increasing or not hist.is_unique:
+        raise ValueError(f"Expected {days} unique chronological historical sessions")
     bars = np.stack(
         [bar_data(code).reindex(hist).to_numpy(dtype=float) for code in members],
         axis=-1,
@@ -52,13 +52,15 @@ def historical_bars(members, hist, series, raw, buy, sell, bar_data):
     return series, fraction, live, b, s, eligible, int((~(known == 1) & match).sum())
 
 
-def bars_for_year(year):
+def bars_for_year(year, *, first_year=None):
+    first = year - 1 if first_year is None else first_year
+
     @lru_cache(None)
     def bars(code):
         def extract(recent):
             df = minute_marks(code, last_trade=recent)
             return df[
-                (df.timestamp.dt.year >= year - 1) & (df.timestamp.dt.year <= year)
+                (df.timestamp.dt.year >= first) & (df.timestamp.dt.year <= year)
             ].copy()
 
         base = extract(False)
@@ -100,6 +102,7 @@ def forecast(
     stock_paths=False,
     band_stocks=None,
     with_savings=False,
+    stress_index=None,
 ):
     n = len(p.members)
     if with_savings and not stock_paths:
@@ -109,9 +112,30 @@ def forecast(
     elif band_stocks.shape != (n,) or band_stocks.dtype != bool:
         raise ValueError("One boolean band choice is required per stock")
     hist, ratio, live, buy, sell, available, unknown = history
-    gross, ix = blocks(hist, available)
+    if stress_index is None:
+        gross, ix = blocks(hist, available)
+    else:
+        ix = np.asarray(stress_index)
+        gross = 1 + hist
+        if (
+            stock_paths
+            or u is not None
+            or ix.ndim != 2
+            or ix.shape[1] != 10
+            or len(ix) == 0
+            or ix.dtype.kind not in "iu"
+            or ix.min() < 0
+            or ix.max() >= len(hist)
+            or not np.all(np.diff(ix, axis=1) == 1)
+            or not available[ix].all()
+            or not np.isfinite(gross[ix]).all()
+            or not (gross[ix] > 0).all()
+        ):
+            raise ValueError(
+                "Stress replay requires complete, chronological ten-day paths"
+            )
     extra = dict(known_history_days=int(available.sum()), unknown_trade_cells=unknown)
-    if len(ix) < 60:
+    if stress_index is None and len(ix) < 60:
         report = prediction(reason="insufficient_history", count=len(ix)) | extra
         return (report, None) if stock_paths else report
     ex = LotExecution(p, CAPITAL)
@@ -184,6 +208,10 @@ def forecast(
         stock_gain + p.option_value(np.ones(n), 0) - p.option_value(price, 10) - charge
     )
     np.testing.assert_allclose(wealth[:, good], expected[:, good], rtol=0, atol=1e-12)
+    if stress_index is not None:
+        if not good.all():
+            raise ValueError("Nonpositive price on a registered stress path")
+        return wealth * BP, charge * BP
     report = prediction(wealth[:, good] * BP, charge[:, good] * BP, u=u) | extra
     if not stock_paths:
         return report

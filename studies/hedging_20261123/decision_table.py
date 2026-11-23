@@ -976,6 +976,31 @@ def china_stock_cost_rows():
             assessment="独立单窗实现损益，总体尾部待验证",net_gain_bp=r.net_gain_bp,cost_saved_bp=r.cost_saved_bp,
             gross_holding_gain_bp=-r.D_bp,daily_realized_loss_bp=r.daily_loss_bp,alt_realized_loss_bp=r.alt_loss_bp,
             daily_tickets=r.daily_fills,alt_tickets=r.alt_fills,alt_peak_debt_pct=r.peak_debt_pct))
+    file = "delta_bands/china_long_stress_summary.csv"
+    for r in pd.read_csv(HERE/file).itertuples():
+        row = dict(market="深市股票与模型个股期权", family=f"五段长期共同波动压力/{r.period}",
+            names=50, adv_band="high", cap_band="large", method="fees_es_stress", size_rule="fixed_total",
+            windows=r.windows, allowance_bp=0, policy="保留逐股每日对冲", source=file,
+            assessment=f"研发回放，{r.windows} 本放行 {r.accepted} 本", net_gain_bp=r.gated_net_bp,
+            cost_saved_bp=r.gated_saving_bp, gross_holding_gain_bp=r.gated_net_bp-r.gated_saving_bp)
+        if r.windows > 1:
+            row.update(tail_mass=.05*r.windows, daily_es95_bp=r.daily_es_bp,
+                       alt_es95_bp=r.daily_es_bp+r.gated_es_diff_bp, es_change_bp=r.gated_es_diff_bp)
+        else:
+            row.update(daily_realized_loss_bp=r.daily_es_bp, alt_realized_loss_bp=r.daily_es_bp+r.gated_es_diff_bp)
+        rows.append(row)
+    file = "delta_bands/china_stress_hinge_summary.csv"
+    for r in pd.read_csv(HERE/file).itertuples():
+        row = dict(market="深市股票与模型个股期权", family=f"五段压力与历史绝对损失门槛/{r.period}",
+            names=50, adv_band="high", cap_band="large", method="fees_es_stress_hinge", size_rule="fixed_total",
+            windows=r.windows, allowance_bp=0, policy="保留逐股每日对冲", source=file,
+            assessment=f"研发回放，采用早期 40 本的统一门槛，{r.accepted} 本放行", net_gain_bp=r.net_gain_bp,
+            cost_saved_bp=r.cost_saved_bp, gross_holding_gain_bp=r.holding_gain_bp)
+        if r.windows > 1:
+            row.update(tail_mass=.05*r.windows, daily_es95_bp=r.daily_es_bp, alt_es95_bp=r.candidate_es_bp, es_change_bp=r.es_change_bp)
+        else:
+            row.update(daily_realized_loss_bp=r.daily_es_bp, alt_realized_loss_bp=r.candidate_es_bp)
+        rows.append(row)
     return rows
 
 

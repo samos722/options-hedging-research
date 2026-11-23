@@ -2,6 +2,7 @@
 
 from argparse import ArgumentParser
 from collections import defaultdict
+from hashlib import sha256
 import re
 
 import numpy as np
@@ -255,6 +256,13 @@ def score():
                         reason=diag["reason"],
                         paths=diag["paths"],
                         selected_names=0 if mask is None else mask.sum(),
+                        mask_fingerprint=sha256(
+                            (
+                                np.zeros(len(path.members), bool)
+                                if mask is None
+                                else mask
+                            ).tobytes()
+                        ).hexdigest()[:16],
                         shares_distributions=len(cash),
                     )
                 )

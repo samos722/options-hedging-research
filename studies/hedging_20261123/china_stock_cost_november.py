@@ -12,11 +12,9 @@ from delta_bands import DATA
 from horizon_band_china import bars_for_year, historical_bars
 
 
-def run():
-    from china_independent_source_nov import DATES, HISTORY, load, minutes
-    from china_independent_source_nov_checks import trade_clock
+def opening_history(p, src):
+    from china_independent_source_nov import HISTORY, minutes
 
-    e, c, p, src = load()
     old = bars_for_year(2026)
     split = pd.Timestamp("2026-08-06")
     raw = src["panels"][6]
@@ -53,7 +51,7 @@ def run():
         )
         return pd.concat([before, after]).reindex(HISTORY)
 
-    hist = historical_bars(
+    return historical_bars(
         p.members,
         HISTORY,
         p.history_returns[:, : len(p.members)],
@@ -62,7 +60,15 @@ def run():
         src["history_sell"],
         bars,
     )
-    diag, masks, predicted = select(p, src, hist)
+
+
+def run():
+    from china_independent_source_nov import DATES, load, minutes
+    from china_independent_source_nov_checks import trade_clock
+
+    e, c, p, src = load()
+    raw = src["panels"][6]
+    diag, masks, predicted = select(p, src, opening_history(p, src))
     for code in raw.columns:
         main = minutes(code)[1].set_index("timestamp")
         for day in DATES:

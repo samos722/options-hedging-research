@@ -1,0 +1,3 @@
+period,windows,accepted,daily_es_bp,fee_net_bp,gated_net_bp,fee_es_diff_bp,gated_es_diff_bp,fee_saving_bp,gated_saving_bp,fee_fills_saved,gated_fills_saved,daily_above_ordinary,daily_above_union,fee_above_ordinary,fee_above_union
+feb_jul,12,2,133.346314401,0.198640113268,-0.0118165857906,1.522075034,0,0.158449002156,0.0284739697646,97.25,18.1666666667,1,0,1,0
+november,1,0,24.3856487647,0.0957007776825,0,-0.0957007777,0,0.16923411102,0,101,0,0,0,0,0
