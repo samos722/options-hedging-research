@@ -71,6 +71,9 @@ def licensed(path):
     from us_earlier_source import stream
 
     count = 0
+    valuations = pd.read_csv(DATA / "us_iv_quote_conventions.csv").set_index(
+        ["signal", "method"]
+    )
     with patch(
         "us_option_pilot.connect",
         side_effect=AssertionError("use only audited sources"),
@@ -86,7 +89,27 @@ def licensed(path):
                 z.block_unknown_capacity = True
                 write_historical_bundle(target, z, lots)
                 stock_tables(target)
-                tables, _ = simulate(target, center_band=True)
+                tables, _ = simulate(target, center_band=True, valuation_check=True)
+                marked = (
+                    tables["option_valuations"]
+                    .query("method == 'band02'")
+                    .set_index("convention")
+                )
+                loss_cols = [
+                    "common_shift_bp",
+                    "daily_loss_bp",
+                    "alt_loss_bp",
+                    "net_gain_bp",
+                ]
+                expected = valuations.loc[start]
+                assert len(marked) == len(expected) == 5
+                np.testing.assert_allclose(
+                    marked[loss_cols],
+                    expected.loc[marked.index, loss_cols],
+                    atol=5e-8,
+                    rtol=0,
+                    err_msg=start,
+                )
                 cols = [
                     "alt_pnl_bp",
                     "daily_pnl_bp",

@@ -447,7 +447,38 @@ def reset_market(m, z, config):
     )
 
 
-def simulate(folder, *, reset_depths=False, center_band=False):
+def endpoint_valuations(m, summary):
+    """Revalue the fixed option liability at both closes after all trades are final."""
+    spreads = 0.5 * (m.option_ask[[0, -1]] - m.option_bid[[0, -1]])
+    opening, terminal = 100 * (m.contracts[[0, -1]] * spreads).sum(axis=1)
+    conventions = {
+        "mid": 0.0,
+        "terminal_bid": -terminal,
+        "terminal_ask": terminal,
+        "both_bid": opening - terminal,
+        "both_ask": terminal - opening,
+    }
+    rows = []
+    for convention, loss_shift_usd in conventions.items():
+        shift = loss_shift_usd / m.net_notional * 10000
+        rows.append(
+            pd.DataFrame(
+                dict(
+                    start=m.dates[0].date().isoformat(),
+                    terminal=m.dates[-1].date().isoformat(),
+                    method=summary.method,
+                    convention=convention,
+                    common_shift_bp=shift,
+                    daily_loss_bp=-summary.daily_pnl_bp + shift,
+                    alt_loss_bp=-summary.alt_pnl_bp + shift,
+                    net_gain_bp=summary.net_gain_bp,
+                )
+            )
+        )
+    return pd.concat(rows, ignore_index=True)
+
+
+def simulate(folder, *, reset_depths=False, center_band=False, valuation_check=False):
     require(not (reset_depths and center_band), "choose one replay mode")
     m, z, sessions, config, allowance = read_bundle(folder, center_band=center_band)
     if center_band:
@@ -491,6 +522,8 @@ def simulate(folder, *, reset_depths=False, center_band=False):
     )
     out = out.merge(risks(m, journal, trace), on="method", validate="one_to_one")
     tables = dict(summary=out, sessions=journal)
+    if valuation_check:
+        tables["option_valuations"] = endpoint_valuations(m, out)
     impact_in_account = reset_depths or center_band
     if not impact_in_account:
         tables["impact"] = price_orders(
@@ -585,8 +618,15 @@ def simulate(folder, *, reset_depths=False, center_band=False):
     return tables | {"orders": orders}, recap
 
 
-def export(folder, destination, *, reset_depths=False, center_band=False):
-    tables, recap = simulate(folder, reset_depths=reset_depths, center_band=center_band)
+def export(
+    folder, destination, *, reset_depths=False, center_band=False, valuation_check=False
+):
+    tables, recap = simulate(
+        folder,
+        reset_depths=reset_depths,
+        center_band=center_band,
+        valuation_check=valuation_check,
+    )
     dest = Path(destination)
     require(not dest.exists(), "choose a new output directory")
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -606,6 +646,11 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("book", type=Path)
     ap.add_argument("output", type=Path)
+    ap.add_argument(
+        "--valuation-check",
+        action="store_true",
+        help="report whole-book losses at five opening and terminal bid/ask conventions",
+    )
     group = ap.add_mutually_exclusive_group()
     group.add_argument(
         "--center-band",
@@ -624,6 +669,7 @@ if __name__ == "__main__":
             args.output,
             reset_depths=args.reset_depths,
             center_band=args.center_band,
+            valuation_check=args.valuation_check,
         )[
             ["method", "daily_pnl_bp", "alt_pnl_bp", "net_gain_bp", "cost_saved_bp"]
         ].to_string(index=False)

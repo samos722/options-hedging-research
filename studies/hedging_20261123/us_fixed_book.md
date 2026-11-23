@@ -21,6 +21,8 @@ python us_fixed_book_checks.py
 
 ## 输入
 
+若要检查期权估值如何影响整账亏损，可在任一回放命令附上 `--valuation-check`。新增的 `option_valuations.csv` 给出每个策略在五种日终口径下的实际窗口损失（正值为亏损，单位为期初名义的 bp）：两端中价、期初中价且期末 bid 或 ask、两端均 bid 或均 ask。期权张数按两个端点分别读取，包含已核实的拆股调整。每种口径沿用原来的股票交易、费用和现金。多窗串联时可按共同口径分别计算每日与候选的损失 ES，再相减；单窗只能计算损失。逐合约报价变化的压力范围另见[美国报价检验](us_iv_proxy_results.md)。
+
 | 文件 | 内容 |
 |---|---|
 | `book.json` | `opening_cash_usd` 为起始收盘后可用现金，负数为融资；`opening_receivables` 可列多笔已赚取应收，每笔含 `pay_date` 和 `usd`。在 `sources` 下分别提供 `equities`、`options`、`signals` 的来源与版本。 |
