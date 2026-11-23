@@ -9,6 +9,7 @@ from scipy.special import ndtr, ndtri
 from conditional_tail_policy import top_mean
 from split_policy import HERE
 from us_guard_incremental import diagnose
+from us_guard_optimizer import TOL
 from us_guard_study import registered, risks
 from us_industry_impact import price_orders
 from us_joint_hedge import Market
@@ -121,6 +122,22 @@ def run_book(m,signal,fallback):
     windows,journal,trace=replay(m,"preclose",debug=True,fallback=fallback,
         additional={"quantity_guard":partial(diagnose,reference="global")},method_budgets=METHODS)
     windows=windows.merge(risks(m,journal,trace),on="method",validate="one_to_one")
+    guard=journal[journal.method.eq("quantity_guard")]
+    if "global_upper_bp" in guard:
+        active=guard.loc[guard.global_upper_bp.notna()]
+    else:
+        active=guard.iloc[:0]
+    observed=bool(len(active))
+    guard_row=windows.method.eq("quantity_guard")
+    total=int(windows.loc[guard_row,"infeasible"].item())
+    assert len(active)==int(windows.loc[guard_row,"decisions"].item())
+    sunk=int(active.global_upper_bp.lt(-TOL).sum()) if observed else 0
+    relaxed=int(active.relaxation_breach_bp.gt(TOL).sum()) if observed else 0
+    assert sunk<=relaxed<=total
+    windows.loc[guard_row,["sunk_impossible","relaxed_impossible","unproven_integer_failures",
+                "worst_combined_breach_bp"]]=[sunk,relaxed,total-relaxed,
+                active.exact_combined_breach_bp.max() if observed else 0.]
+
     book_orders={}
     for k,name,order in trace:
         book_orders[k,name]=order
@@ -198,6 +215,10 @@ def summarize(years=(2020,2024,2025)):
             decisions=g.decisions.sum(),changed_order_days_vs_linear=g.changed_order_days_vs_linear.sum(),
             changed_orders_vs_linear=g.changed_orders_vs_linear.sum(),leave_one_gain_low_bp=min(x for x,_ in drop),
             leave_one_es_high_bp=max(y for _,y in drop),**{c+"_saved_bp":g[c+"_saved_bp"].mean() for c in COST}))
+        if key[-1]=="quantity_guard":
+            rows[-1].update(sunk_impossible=int(g.sunk_impossible.sum()),relaxed_impossible=int(g.relaxed_impossible.sum()),
+                unproven_integer_failures=int(g.unproven_integer_failures.sum()),
+                worst_combined_breach_bp=g.worst_combined_breach_bp.max())
     pd.DataFrame(rows).to_csv(HERE/"us_delta_paired_summary.csv",index=False)
     groups=[]
     for key,g in errors.groupby(["year","names","signal","subset"]):
@@ -224,6 +245,20 @@ def summarize(years=(2020,2024,2025)):
             matched_zero_net_gain_bp=reference.net_gain_bp.mean(),matched_zero_es_change_bp=zero_alt-zero_daily))
     pd.DataFrame(impact_rows).to_csv(HERE/"us_delta_impact_summary.csv",index=False)
 
+    missing_rows=[]
+    for year in sorted(set(years)&{2020,2025}):
+        cap=pd.read_csv(HERE/f"us_long_{year}_capacity.csv")
+        openings=cap.query("size_rule=='oi_10pct' and horizon_within_source and status=='formed'")
+        for key,g in w[(w.year==year)&w.method.ne("daily")].groupby(["names","signal","method"]):
+            formed=set(openings.loc[openings.names.eq(key[0]),"start"])
+            observed=set(g.start)
+            assert observed<=formed and len(observed)==len(g)
+            missing=sorted(formed-observed)
+            missing_rows.append(dict(zip(["names","signal","method"],key))|dict(year=year,formed=len(formed),
+                valued=len(g),missing=len(missing),missing_starts="|".join(missing),valued_mean_gain_bp=g.net_gain_bp.mean(),
+                missing_mean_gain_for_full_mean_zero_bp=-g.net_gain_bp.sum()/len(missing) if missing else np.nan,
+                max_fraction_of_full_es_mass_missing=min(1.,len(missing)/(.05*len(formed)))))
+    pd.DataFrame(missing_rows).to_csv(HERE/"us_delta_missing_windows.csv",index=False)
     if 2020 in years:
         from style_calendar_bounds import simultaneous
         stress=w[(w.year==2020)&w.method.ne("daily")].rename(columns={"signal":"delta_signal","start":"signal"}).copy()

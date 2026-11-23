@@ -7,6 +7,7 @@
 | 想了解什么 | 从哪里看 |
 |---|---|
 | 深市八类组合目前怎样对冲 | [逐类决策与数值解释](deliverables/portfolio_decisions.md)按股票数（50／100）、成交额（高／低）、档内市值（较大／较小）分组。[2024 年选定规则及 2025 年检验结果](studies/hedging_20261123/style_year_transfer.csv)逐行列出八组。 |
+| 美国真实期权在不同 delta 估计下结果如何 | [四种公式的逐年盈亏与尾部](studies/hedging_20261123/us_delta_results.md)，附[真正同一 15:45 时点的期权核验](studies/hedging_20261123/us_intraday_option_source.md)。 |
 | 国内与美国研究分别用了什么样本、时点和费用 | [研究索引及复现顺序](studies/hedging_20261123/README.md)和[当前证据与限制](docs/CURRENT_STATE.md) |
 | 查阅更多策略、预算与来源 | [决策表 CSV](deliverables/decision_table.csv)及[报告导读](deliverables/README.md) |
 | 阅读本轮较早完成的分类复验 | [研究 PDF](studies/hedging_20261123/hedging_report.pdf)记录周年日与报单时点比较。后续的八类组合见上方逐类决策。 |

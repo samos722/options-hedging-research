@@ -16,6 +16,7 @@ python3 maintenance/workspace.py check
 |---|---|
 | 阅读或复查八类结果 | [2024 年选定的规则与 2025 年结果](../studies/hedging_20261123/style_year_transfer.csv)、[2025 年各候选汇总](../studies/hedging_20261123/china_intraday_styles_2025_summary.csv)。上面的 `check` 可离线运行。 |
 | 重新排版本轮较早的研究 PDF | 已跟踪的 CSV、[TeX 源稿](../studies/hedging_20261123/hedging_report.tex)与[生成器](../studies/hedging_20261123/build_report.py)。安装 NumPy、pandas、Matplotlib、带 xeCJK 的 XeLaTeX，以及 Arial 和中文字体 Hiragino Sans GB 或 Noto Sans CJK SC。运行 `python3 studies/hedging_20261123/build_report.py` 会改写该目录下的 PDF、`research_decisions.csv` 和 `decision_metrics.csv`。 |
+| 复核美国 delta 公式和已发布账本 | 在研究子目录运行 `python us_delta_signal_checks.py 2024 2025`。离线读已发布结果，依赖项目的 Python 科学计算环境及 psycopg2，无需 WRDS 登录。覆盖解析曲线、拆股、收盘信息扰动、每组绝对 ES 和零冲击对账。[数据与结果](../studies/hedging_20261123/us_delta_results.md) |
 | 重跑当前组合回测 | 从获准使用的来源恢复所选实验需要的行情、公司行动和中间数组。其中原始行情在 `data/` 与 `data_ext*/`，原逐日数组在 `outputs/stocks/grid711/p3/`。沿[研究说明中的复现顺序](../studies/hedging_20261123/README.md)运行。常用 NumPy、pandas、Numba、SciPy。联网取数的模块还可能需要 requests、psycopg2 和对应 WRDS 数据库权限。行情核查及查询缓存在 `outputs/data_validation_20261123/`。 |
 | 恢复旧分类报告 | 克隆中可直接读[文字稿](../docs/分类账_推荐规则报告.md)。原机导出的 PDF 在 `outputs/report_etf236/`。如需重排，先恢复该目录的报告图表、准备生成器使用的中文字体和 PyMuPDF，再运行 `python3 report/build_types349.py pdf`。[历史报告生成器](../report/build_types349.py) |
 | 恢复用户导入的 PDF | 从原件持有者或自己的备份取回文件，按[移动清单](organization_moves.json)恢复到记录的路径，并核对 SHA-256。原件和项目生成的历史 PDF 内容不同。 |

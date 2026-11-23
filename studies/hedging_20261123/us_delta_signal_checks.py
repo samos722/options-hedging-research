@@ -76,6 +76,10 @@ def check_ledgers(year):
     assert len(zero)==len(w) and zero.verified.all()
     for col in ["daily_pnl_bp","alt_pnl_bp","net_gain_bp"]:
         np.testing.assert_allclose(zero[col+"_stress"],zero[col],atol=2e-8)
+    guard=w.loc[w.method.eq("quantity_guard")]
+    np.testing.assert_array_equal(guard.relaxed_impossible+guard.unproven_integer_failures,guard.infeasible)
+    assert (guard.sunk_impossible<=guard.relaxed_impossible).all()
+    assert (guard.infeasible<=guard.decisions).all()
     for row in s.itertuples():
         sample=w[(w.names==row.names)&(w.method==row.method)&(w.signal==row.signal)]
         d,b=top_mean(-sample[["daily_pnl_bp","alt_pnl_bp"]].to_numpy().T)
