@@ -136,16 +136,19 @@ def call_price(spot, daily_sigma, remaining, strike=1.):
 
 
 def account(path, capital, h, projection, mode, audit=None, stock_policy=None,
-            joint_policy=None, state_history=None, sell_tax=None, execution=None, distribution_account=None):
+            joint_policy=None, state_history=None, sell_tax=None, execution=None, distribution_account=None,
+            fund_count=len(FUNDS)):
     prices, adv, sigma = path.prices, path.adv, path.sigma
-    T, n = len(prices)-1, len(sigma)-len(FUNDS)
+    T, n = len(prices)-1, len(sigma)-fund_count
+    if not 0 <= fund_count < len(sigma):
+        raise ValueError("Expected at least one stock and a nonnegative number of funds")
     limited = mode.startswith("lag_limits")
     lag = int(mode != "same_ideal")
-    fee_rate = np.r_[np.full(n, .0001), [.00005]*len(FUNDS)]
-    spread_rate = np.r_[np.full(n, .0004), [.00005]*len(FUNDS)]
+    fee_rate = getattr(execution, "rate", np.r_[np.full(n, .0001), np.full(fund_count, .00005)])
+    spread_rate = np.r_[np.full(n, .0004), np.full(fund_count, .00005)]
     if path.expiry_days <= T:
         raise ValueError("The evaluation window must end before option expiry")
-    held = np.r_[path.delta(prices[0,:n],0), np.zeros(len(FUNDS))]
+    held = np.r_[path.delta(prices[0,:n],0), np.zeros(fund_count)]
     if execution is not None:
         held=execution.initial(held)
     initial_call = path.option_value(prices[0,:n],0)
@@ -195,7 +198,7 @@ def account(path, capital, h, projection, mode, audit=None, stock_policy=None,
             planned_stock = np.clip(stock_order, -capacity[:n], capacity[:n]) if limited else stock_order
             etf_target = projection @ ((delta-held[:n]-planned_stock)*stock) / sig_p[n:]
             if k == T:
-                etf_target = np.zeros(len(FUNDS))
+                etf_target = np.zeros(fund_count)
             if mode == "lag_limits_long":
                 etf_target = np.maximum(etf_target, 0)
             desired = np.r_[stock_order, etf_target-held[n:]]
@@ -230,7 +233,7 @@ def account(path, capital, h, projection, mode, audit=None, stock_policy=None,
         if state_history is not None:
             state_history.append((held.copy(),cash))
         if mode == "lag_limits_long":
-            assert held[n:].min() >= -1e-13
+            assert (held[n:] >= -1e-13).all()
     end_call = path.option_value(prices[-1,:n],T)
     receivable = 0. if distribution_account is None else distribution_account.receivable
     net = cash + receivable + held@prices[-1] - end_call

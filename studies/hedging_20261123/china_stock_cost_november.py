@@ -73,9 +73,8 @@ def run():
         main = minutes(code)[1].set_index("timestamp")
         for day in DATES:
             field = main.loc[day + pd.Timedelta(minutes=870)]
-            np.testing.assert_allclose(
-                trade_clock(code, day), field.close, rtol=0, atol=1e-6
-            )
+            price, _ = trade_clock(code, day)
+            np.testing.assert_allclose(price, field.close, rtol=0, atol=1e-6)
             assert field.volume > 0
 
     rows, days = [], []

@@ -631,6 +631,36 @@ def check_hedge_assignment():
             agree(es95([-float(x[loss_field]) for x,_,_ in group])-base,r[esfield])
             if hinge:
                 agree(threshold,r["attachment_bp"])
+    early = records("china_early_band_previous_close_windows.csv")
+    tape = defaultdict(list)
+    for row in records("china_early_band_previous_close_days.csv"):
+        tape[tuple(row[k] for k in ("signal","commission_rate_bp","method"))].append(row)
+    for row in early:
+        days = tape[tuple(row[k] for k in ("signal","commission_bp","method"))]
+        assert len(days)==10 and len({d["date"] for d in days})==10
+        agree(sum(float(d["net_change_bp"]) for d in days), -float(row["alt_loss_bp"]))
+        agree(sum(int(d["tickets"]) for d in days), row["alt_fills"])
+    for r in records("china_early_band_previous_close_summary.csv"):
+        check_group([x for x in early if x["commission_bp"]==r["commission_bp"] and x["method"]=="band02"],r|{"windows":r["scored"]})
+    widths = defaultdict(float)
+    for r in records("china_early_band_clock_priority.csv"):
+        widths[r["signal"],r["commission_bp"]] += float(r["net_interval_width_bp"])
+    bounded = records("china_early_band_bounds_windows.csv")
+    for r in bounded:
+        agree(float(r["net_gain_hi"])-float(r["net_gain_lo"]), widths[r["signal"],r["commission_bp"]])
+        agree(r["net_gain_hi"],float(r["daily_loss_hi"])-float(r["band_loss_lo"]))
+        agree(r["net_gain_lo"],float(r["daily_loss_lo"])-float(r["band_loss_hi"]))
+        assert float(r["max_possible_prefunding_cash_pct"])<0
+    for r in records("china_early_band_bounds_summary.csv"):
+        g = [x for x in bounded if x["commission_bp"]==r["commission_bp"]]
+        assert len(g)==3 and sum(int(x["unknown_cells"]) for x in g)==120
+        for k in ("net_gain_lo","net_gain_hi"):
+            agree(sum(float(x[k]) for x in g)/len(g),r[k])
+        for k in ("daily","band"):
+            for side in ("lo","hi"):
+                agree(es95([-float(x[k+"_loss_"+side]) for x in g]),r[k+"_es_"+side])
+        agree(float(r["band_es_lo"])-float(r["daily_es_hi"]),r["es_change_lo"])
+        agree(float(r["band_es_hi"])-float(r["daily_es_lo"]),r["es_change_hi"])
     print("Verified US and Shenzhen hedge accounts, including five historical stress paths per 2026 window and both admission rules.")
 
 

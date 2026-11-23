@@ -1001,6 +1001,21 @@ def china_stock_cost_rows():
         else:
             row.update(daily_realized_loss_bp=r.daily_es_bp, alt_realized_loss_bp=r.candidate_es_bp)
         rows.append(row)
+    file = "delta_bands/china_early_band_previous_close_summary.csv"
+    for r in pd.read_csv(HERE/file).itertuples():
+        rows.append(dict(market="深市股票与模型个股期权",family=f"早年深圳前收盘时钟/佣金{r.commission_bp}bp",
+            method="band02",names=50,adv_band="high",cap_band="large",size_rule="fixed_total",windows=r.scored,
+            eligible_calendar_windows=r.registered,allowance_bp=0,policy="保留逐股每日对冲",source=file,
+            assessment="单独前收盘时钟，三本最差一次决定样本ES",net_gain_bp=r.net_gain_bp,
+            cost_saved_bp=r.cost_saved_bp,gross_holding_gain_bp=r.holding_gain_bp,
+            daily_es95_bp=r.daily_es_bp,alt_es95_bp=r.candidate_es_bp,es_change_bp=r.es_change_bp))
+    file = "delta_bands/china_early_band_bounds_summary.csv"
+    for r in pd.read_csv(HERE/file).itertuples():
+        rows.append(dict(market="深市股票与模型个股期权",family=f"早年深圳14:30时钟缺失界/佣金{r.commission_bp}bp",
+            method="band02",names=50,adv_band="high",cap_band="large",size_rule="fixed_total",windows=r.registered,
+            eligible_calendar_windows=r.registered,fully_valued_windows=0,allowance_bp=0,policy="保留逐股每日对冲",
+            source=file,valuation="clock_identification_bounds",assessment="部分识别；均值和ES差均含零；区间未含抽样误差",
+            net_lo=r.net_gain_lo,net_hi=r.net_gain_hi,es_lo=r.es_change_lo,es_hi=r.es_change_hi))
     return rows
 
 
@@ -1356,7 +1371,12 @@ def main():
              "method", "windows", "allowance_bp", "policy", "assessment", "net_gain_bp", "cost_saved_bp",
              "gross_holding_gain_bp", "daily_es95_bp", "alt_es95_bp", "es_change_bp"]
     assert not table.duplicated(first[:9] + ["allowance_bp"]).any()
-    assert (table.windows > 0).all() and table[first[13:16]].notna().all().all()
+    interval = table.valuation.eq("clock_identification_bounds")
+    assert (table.windows > 0).all() and table.loc[~interval,first[13:16]].notna().all().all()
+    assert table.loc[interval,first[13:16]].isna().all().all()
+    for low,high in (("net_lo","net_hi"),("es_lo","es_hi")):
+        pair = table.loc[interval,[low,high]]
+        assert np.isfinite(pair).all().all() and pair[low].le(pair[high]).all()
     table[first + [c for c in table if c not in first]].to_csv(OUT, index=False, float_format="%.8g")
     print(f"Published {len(table)} comparable rows: {OUT}")
 

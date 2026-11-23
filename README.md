@@ -6,6 +6,7 @@
 
 | 想了解什么 | 从哪里看 |
 |---|---|
+| 更早的三份深圳 50 股组合能否独立检验 0.02 窄带 | [完整名册的逐笔覆盖、收益识别界和费用敏感性](studies/hedging_20261123/china_early_band_results.md)。 |
 | 较长历史能否识别大亏，能否决定何时少调仓 | [深圳同名册五段共同波动压力与真实十日账](studies/hedging_20261123/china_long_stress_results.md)。 |
 | 只按预计节费选股能否守住深市尾部预算 | [319 本研发回放、随后同名册的全部 12 窗与六笔送转](studies/hedging_20261123/china_stock_cost_results.md)。 |
 | 深市逐股挑选少调仓的股票，能否比每日更好 | [319 本整账对照、选股优化与实现尾损](studies/hedging_20261123/china_stock_subset_results.md)。 |

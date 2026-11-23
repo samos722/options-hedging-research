@@ -55,7 +55,7 @@ def forward_scenes(scenes,p,events):
 
 def journal(p,ex,taxes,states,orders,acct,ledger,rule,log):
     n=len(p.members);dates=p.dates
-    spread=np.r_[np.full(n,.0004),.00005,.00005]
+    spread=np.r_[np.full(n,.0004),np.full(len(ex.units)-n,.00005)]
     result=[]
     marks_at=[p.option_value(row[:n],k) for k,row in enumerate(p.prices)]
     start_wealth=states[0][1]+states[0][0]@p.prices[0]-marks_at[0]

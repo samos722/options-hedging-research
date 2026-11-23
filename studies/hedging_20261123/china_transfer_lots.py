@@ -11,11 +11,12 @@ from split_policy import HERE
 
 
 class LotExecution:
-    def __init__(self,path,capital):
+    def __init__(self,path,capital,*, stock_commission=.0001):
         self.units=100*path.raw_prices[0]/capital
         self.floor=5./capital
-        self.rate=np.r_[np.full(len(path.members),.0001),.00005,.00005]
-        chi=np.array([ticker.startswith(("300","301","302")) for ticker in path.members]+[False,False])
+        fund_count=len(self.units)-len(path.members)
+        self.rate=np.r_[np.full(len(path.members),stock_commission),np.full(fund_count,.00005)]
+        chi=np.array([ticker.startswith(("300","301","302")) for ticker in path.members]+[False]*fund_count)
         self.ticket_lots=np.array([np.where(chi & (day>=pd.Timestamp("2020-08-24")),3000,10000)
                                    for day in path.dates])
 
