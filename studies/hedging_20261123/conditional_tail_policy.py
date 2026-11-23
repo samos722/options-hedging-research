@@ -106,7 +106,7 @@ class Selector:
         self.allow_funds=allow_funds
         self.log = []
 
-    def __call__(self,k,T,spot,held,delta,capacity,adv,cash):
+    def __call__(self,k,T,spot,held,delta,capacity,adv,cash,receivable_gap=0.):
         n = len(delta)
         need = delta-held[:n]
         full = np.clip(need,-capacity[:n],capacity[:n])
@@ -119,7 +119,7 @@ class Selector:
         ref_order = np.r_[np.clip(delta-ref_position[:n],-capacity[:n],capacity[:n]),np.zeros(2)]
         if scene.execution is not None:
             ref_order=scene.execution.round_order(ref_order,ref_position,capacity)
-        budget = scene.score(ref_order[None,:],ref_position,ref_cash,self.capital)[0][0]
+        budget = scene.score(ref_order[None,:],ref_position,ref_cash,self.capital)[0][0] + receivable_gap
         if self.method=="paired_orders":
             from paired_orders import candidates,select
             order=scene.execution.round_order(np.r_[full,close_etf],held,capacity)
@@ -179,7 +179,7 @@ class Selector:
                 accrued_cash = cash - ref_cash - scene.first_rate * (max(-cash,0.) - max(-ref_cash,0.))
                 if scene.known_cash_per_unit is not None:
                     accrued_cash += difference @ scene.known_cash_per_unit
-                wealth_gap = accrued_cash + difference @ spot
+                wealth_gap = accrued_cash + difference @ spot + receivable_gap
                 exposure = (difference + orders - ref_order) @ spot
                 adverse = fee(orders) - fee(ref_order) - wealth_gap + .10 * abs(exposure)
                 stress_log["whole_stress_shortfall_bp"] = adverse * BP

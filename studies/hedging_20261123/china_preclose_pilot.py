@@ -26,8 +26,9 @@ def intraday_window(entry,cov,path,source,last_trade=False,evaluator=None):
     prior=raw.index[raw.index<=path.dates[0]][-120:]
     np.testing.assert_array_equal(prior[-1],path.dates[0])
     calendar=prior.union(path.dates)
+    reader=source.get("minute_reader",fetch_symbol)
     with ThreadPoolExecutor(4) as executor:
-        marks={code:bars.set_index("timestamp") for code,bars in executor.map(fetch_symbol,assets)}
+        marks={code:bars.set_index("timestamp") for code,bars in executor.map(reader,assets)}
     def matrix(field,hour,minute):
         stamps=calendar+pd.Timedelta(hours=hour,minutes=minute)
         return pd.DataFrame({code:frame[field].reindex(stamps).to_numpy() for code,frame in marks.items()},
@@ -35,7 +36,18 @@ def intraday_window(entry,cov,path,source,last_trade=False,evaluator=None):
     pre,vol,close=matrix("close",14,30),matrix("volume",14,30),matrix("close",15,0)
     tick=np.r_[np.full(len(path.members),.01),[.001,.001]]
     checked=(close-raw.loc[calendar]).abs().lt(tick/2)
-    unresolved=int((~checked.loc[path.dates]).sum().sum())
+    valuation_ok=checked.loc[path.dates].copy()
+    frozen=pd.DataFrame(False,index=path.dates,columns=assets)
+    if "known_halts" in source:
+        frozen=source["known_halts"].reindex(index=path.dates,columns=assets,fill_value=False)
+        assert frozen.notna().all().all() and not frozen.iloc[0].any()
+        prior_marks=raw.ffill().shift().loc[path.dates]
+        held_marks=source["valuation_close"].loc[path.dates,assets]
+        np.testing.assert_allclose(held_marks.to_numpy(),path.raw_prices,atol=1e-9)
+        repeated=(held_marks-prior_marks).abs().lt(tick/2)
+        assert not (frozen & (~repeated | vol.loc[path.dates].gt(0))).any().any()
+        valuation_ok |= frozen
+    unresolved=int((~valuation_ok).sum().sum())
     if unresolved:
         raise MissingObservations(f"{unresolved} unverified auction closing marks")
     # Historical scenario: today's remaining half-hour, then the chronological
@@ -49,6 +61,8 @@ def intraday_window(entry,cov,path,source,last_trade=False,evaluator=None):
     stock_count=len(path.members)
     path.prices=path.raw_prices/path.raw_prices[0]
     signal=pre.loc[path.dates].to_numpy(copy=True)
+    if frozen.to_numpy().any():
+        signal=np.where(frozen,prior_marks,signal)
     if not (np.isfinite(signal)&(signal>0)).all():
         raise MissingObservations("Missing fixed-book evaluation signal")
     path.preclose_tradable=vol.loc[path.dates].gt(0).to_numpy()
@@ -56,12 +70,12 @@ def intraday_window(entry,cov,path,source,last_trade=False,evaluator=None):
     if last_trade:
         missing=np.flatnonzero((~path.preclose_tradable[1:,:stock_count]).any(axis=0))
         with ThreadPoolExecutor(4) as executor:
-            for code,recent in executor.map(fetch_symbol,[assets[j] for j in missing],[True]*len(missing)):
+            for code,recent in executor.map(reader,[assets[j] for j in missing],[True]*len(missing)):
                 j=assets.index(code)
                 recent=recent.set_index(recent.timestamp.dt.normalize())
                 for k in np.flatnonzero(~path.preclose_tradable[1:,j])+1:
                     day=path.dates[k]
-                    if day not in recent.index:
+                    if day not in recent.index or frozen.loc[day,code]:
                         continue
                     mark=recent.loc[day]
                     age=int((day+pd.Timedelta(hours=14,minutes=30)-mark.timestamp).total_seconds()/60)
@@ -71,7 +85,7 @@ def intraday_window(entry,cov,path,source,last_trade=False,evaluator=None):
                     ages.append(age)
     path.preclose_prices=signal/path.raw_prices[0]
     capital=CAPITALS["fixed_total"]
-    rate=np.full(len(path.dates),.0005)
+    rate=np.where(path.dates>=pd.Timestamp("2023-08-28"),.0005,.001)
     execution=LotExecution(path,capital)
     fees=np.r_[np.full(stock_count,.0005),[.0001,.0001]]
     scenes=[]

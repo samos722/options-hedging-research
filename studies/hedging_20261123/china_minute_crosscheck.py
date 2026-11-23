@@ -1,5 +1,6 @@
 """Check the actual 14:30 signal against a second archived bar stream on common stock-days."""
 from functools import lru_cache
+from argparse import ArgumentParser
 
 import numpy as np
 import pandas as pd
@@ -11,13 +12,13 @@ from split_policy import CMS,HERE
 
 
 @lru_cache(None)
-def compare_marks(code):
+def compare_marks(code,first,last):
     source=CMS/"data/minute30_bs"/f"{code}.csv"
     b=pd.read_csv(source,parse_dates=["day"]).set_index("day")
     assert b.index.is_unique
     m=minute_marks(code).set_index("timestamp")
     stamp=m.index
-    days=stamp[(stamp.year>=2024)&(stamp.year<=2025)&(stamp.hour==14)&(stamp.minute==30)]
+    days=stamp[(stamp.year>=first)&(stamp.year<=last)&(stamp.hour==14)&(stamp.minute==30)]
     local=b.close.reindex(days)
     observed=m.close.reindex(days).where(m.volume.reindex(days)>0)
     missing=observed.isna()
@@ -33,12 +34,15 @@ def compare_marks(code):
     return q
 
 
-def main():
+def main(locked=False):
     controls={p.stem for p in (CMS/"data/minute30_bs").glob("*.csv") if p.stat().st_size>100}
     examples=[]
     coverage=[]
-    for year in (2024,2025):
-        frozen=pd.read_csv(HERE/f"china_intraday_styles_{year}_coverage.csv")
+    years=range(2019,2024) if locked else (2024,2025)
+    prefix="china_locked_eras_minute" if locked else "china_minute_crosscheck"
+    for year in years:
+        file=f"china_locked_eras_{year}.csv.gz" if locked else f"china_intraday_styles_{year}_coverage.csv"
+        frozen=pd.read_csv(HERE/file)
         eligible=frozen[frozen.status.eq("complete")].set_index(["signal","names","adv_band","cap_band"])
         sources=inputs(year)
         all_keys=set()
@@ -53,7 +57,7 @@ def main():
             for j,code in enumerate(path.members):
                 if code not in controls:
                     continue
-                marks=compare_marks(code).reindex(days)
+                marks=compare_marks(code,min(years),max(years)).reindex(days)
                 for i,day in enumerate(days):
                     if (code,day) in matched:
                         continue
@@ -66,7 +70,7 @@ def main():
         coverage.append(dict(year=year,eligible_stock_days=len(all_keys),archive_intersection=len(matched)))
     df=pd.DataFrame(examples).drop_duplicates(["code","day"])
     discrepancies=df[df.signal_tick.abs().ge(.5)|df.close_source_tick.abs().ge(.5)|df.close_archived_tick.abs().ge(.5)]
-    discrepancies.to_csv(HERE/"china_minute_crosscheck_exceptions.csv",index=False)
+    discrepancies.to_csv(HERE/(prefix+"_exceptions.csv"),index=False)
     summaries=[]
     for meta in coverage:
         g=df[df.year.eq(meta["year"])]
@@ -78,9 +82,11 @@ def main():
             closing_triplets=(g.close_source_tick.notna()&g.close_archived_tick.notna()).sum(),
             closing_both_match=(g.close_source_tick.abs().lt(.5)&g.close_archived_tick.abs().lt(.5)).sum()))
     out=pd.DataFrame(summaries)
-    out.to_csv(HERE/"china_minute_crosscheck.csv",index=False)
+    out.to_csv(HERE/(prefix+".csv"),index=False)
     print(out.to_string(index=False))
 
 
 if __name__=="__main__":
-    main()
+    parser=ArgumentParser()
+    parser.add_argument("--locked",action="store_true")
+    main(parser.parse_args().locked)

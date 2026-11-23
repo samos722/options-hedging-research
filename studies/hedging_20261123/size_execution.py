@@ -136,7 +136,7 @@ def call_price(spot, daily_sigma, remaining, strike=1.):
 
 
 def account(path, capital, h, projection, mode, audit=None, stock_policy=None,
-            joint_policy=None, state_history=None, sell_tax=None, execution=None):
+            joint_policy=None, state_history=None, sell_tax=None, execution=None, distribution_account=None):
     prices, adv, sigma = path.prices, path.adv, path.sigma
     T, n = len(prices)-1, len(sigma)-len(FUNDS)
     limited = mode.startswith("lag_limits")
@@ -163,14 +163,18 @@ def account(path, capital, h, projection, mode, audit=None, stock_policy=None,
         s = k-lag
         sig_p = prices[s]
         gross += held@(prices[k]-prices[k-1])
-        decision_cash = cash
-        interest = max(-cash, 0)*.03*path.calendar_days[k-1]/365
-        cash -= interest
+        if distribution_account is None:
+            decision_cash = cash
+            interest = max(-cash, 0)*.03*path.calendar_days[k-1]/365
+            cash -= interest
+            if path.cash_dividends is not None:
+                payment = held @ path.cash_dividends[k]
+                cash += payment
+                gross += payment
+        else:
+            cash,decision_cash,earned,interest = distribution_account.accrue(k,held,cash)
+            gross += earned
         funding += interest
-        if path.cash_dividends is not None:
-            payment = held @ path.cash_dividends[k]
-            cash += payment
-            gross += payment
         stock = sig_p[:n]
         age=s
         if path.preclose_prices is not None:
@@ -228,7 +232,8 @@ def account(path, capital, h, projection, mode, audit=None, stock_policy=None,
         if mode == "lag_limits_long":
             assert held[n:].min() >= -1e-13
     end_call = path.option_value(prices[-1,:n],T)
-    net = cash + held@prices[-1] - end_call
+    receivable = 0. if distribution_account is None else distribution_account.receivable
+    net = cash + receivable + held@prices[-1] - end_call
     np.testing.assert_allclose(net, gross+initial_call-end_call-commission-spread-impact-funding-tax_paid, atol=2e-14)
     return dict(gross=gross, net=net, stamp_tax=tax_paid, commission=commission, spread=spread, impact=impact,
                 funding=funding, requested=requested, fills=fills, clipped=clipped,

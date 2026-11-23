@@ -468,12 +468,67 @@ def china_style_clock_rows():
     return results
 
 
+def locked_china_rows():
+    source="china_locked_eras_summary.csv"
+    limits=pd.read_csv(HERE/"china_locked_eras_bounds.csv").query("block==6").set_index(
+        ["names","adv_band","cap_band","method"])
+    rows=[]
+    fixed=dict(market="中国股票与模型期权",size_rule="fixed_total",allowance_bp=0,policy="保留逐股每日对冲",
+               cost_scope="当地整手、最低佣金、半价差、非线性冲击、卖出印花税与负现金融资")
+    for r in pd.read_csv(HERE/source).itertuples():
+        data=fixed|dict(source=source,family=f"盘中八类锁定选择、历史迁移、{r.period}、相位{r.phase}",
+            names=r.names,adv_band=r.adv_band,cap_band=r.cap_band,method=r.method,windows=r.windows,
+            eligible_calendar_windows=r.scheduled,coverage_fraction=r.windows/r.scheduled,tail_mass=r.tail_mass,
+            assessment="回溯迁移，日期未用于该盘中选型",net_gain_bp=r.net_gain_bp,cost_saved_bp=r.cost_saved_bp,
+            gross_holding_gain_bp=r.holding_gain_bp,daily_es95_bp=r.daily_es95_bp,alt_es95_bp=r.alt_es95_bp,
+            es_change_bp=r.es_change_bp,daily_tickets=r.daily_tickets,alt_tickets=r.alt_tickets,
+            stamp_tax_saved_bp=r.stamp_tax_saved_bp,commission_saved_bp=r.commission_saved_bp,
+            spread_saved_bp=r.spread_saved_bp,impact_saved_bp=r.impact_saved_bp,funding_saved_bp=r.funding_saved_bp)
+        if r.period=="pooled" and r.phase=="pooled":
+            bound=limits.loc[(r.names,r.adv_band,r.cap_band,r.method)]
+            data.update(net_joint_lo=bound.net_joint_lo,es_joint_hi=bound.es_joint_hi,
+                        joint_reference="china_locked_eras_bounds.csv; 6-window blocks, 8 locked policies")
+        rows.append(data)
+    for source,bounds,family in [
+        ("china_locked_recovered_summary.csv","china_locked_recovered_bounds.csv","盘中锁定选择、补回27个固定日期"),
+        ("china_alternate_summary.csv","china_alternate_bounds.csv","盘中锁定选择、全组合第二股票分钟档")]:
+        augmented=pd.read_csv(HERE/bounds).query(
+            "block==6 and allocation=='floor_floor' and names==50 and adv_band=='high' and cap_band=='large'").iloc[0]
+        historical=pd.read_csv(HERE/source).query("allocation=='floor_floor'")
+        if "source" in historical:
+            historical=historical[historical.source.eq("second_all")]
+        for r in historical.itertuples():
+            data=fixed|dict(source=source,family=f"{family}、{r.period}",names=50,
+                adv_band="high",cap_band="large",method="local_guard_etf",windows=r.windows,
+                eligible_calendar_windows=r.scheduled,coverage_fraction=r.windows/r.scheduled,tail_mass=.05*r.windows,
+                assessment="按首轮表现核查全日历与报价源；2020年有偿配股仍缺条款",
+                net_gain_bp=r.net_gain_bp,cost_saved_bp=r.cost_saved_bp,gross_holding_gain_bp=r.holding_gain_bp,
+                daily_es95_bp=r.daily_es95_bp,alt_es95_bp=r.alt_es95_bp,es_change_bp=r.es_change_bp,
+                daily_tickets=r.daily_tickets,alt_tickets=r.alt_tickets,stamp_tax_saved_bp=r.stamp_tax_saved_bp,
+                commission_saved_bp=r.commission_saved_bp,spread_saved_bp=r.spread_saved_bp,
+                impact_saved_bp=r.impact_saved_bp,funding_saved_bp=r.funding_saved_bp)
+            if r.period=="pooled":
+                data.update(net_joint_lo=augmented.net_joint_lo,es_joint_hi=augmented.es_joint_hi,
+                            joint_reference=f"{bounds}, 6-window blocks, 8 locked policies")
+            rows.append(data)
+    source="china_forward_replay_2026.csv"
+    for r in pd.read_csv(HERE/source).query("status=='complete'").itertuples():
+        rows.append(fixed|dict(source=source,family="2026年1月5日锁定组合、14:30、单窗",names=r.names,
+            adv_band=r.adv_band,cap_band=r.cap_band,method=r.method,windows=1,eligible_calendar_windows=1,
+            assessment="单窗前向回放，只报告已实现的两账损失",net_gain_bp=r.net_gain_bp,cost_saved_bp=r.cost_saved_bp,
+            gross_holding_gain_bp=-r.D_bp,daily_realized_loss_bp=r.daily_loss_bp,alt_realized_loss_bp=r.alt_loss_bp,
+            daily_tickets=r.daily_fills,alt_tickets=r.alt_fills,stamp_tax_saved_bp=r.stamp_tax_saved_bp,
+            commission_saved_bp=r.commission_saved_bp,spread_saved_bp=r.spread_saved_bp,impact_saved_bp=r.impact_saved_bp,
+            funding_saved_bp=r.funding_saved_bp))
+    return rows
+
+
 def main():
     legacy = china_rows() + us_rows()
     assert len(legacy) == 172
     table = pd.DataFrame(legacy + us_portfolio_rows() + china_transfer_rows() + additional_us_rows()
                          + china_full_universe_rows() + china_verified_action_rows() + china_intraday_rows()
-                         + china_two_session_rows() + china_style_clock_rows() + china_split_rows())
+                         + china_two_session_rows() + china_style_clock_rows() + china_split_rows() + locked_china_rows())
     first = ["market", "family", "names", "size_rule", "adv_band", "cap_band", "sector", "industry_book",
              "method", "windows", "allowance_bp", "policy", "assessment", "net_gain_bp", "cost_saved_bp",
              "gross_holding_gain_bp", "daily_es95_bp", "alt_es95_bp", "es_change_bp"]

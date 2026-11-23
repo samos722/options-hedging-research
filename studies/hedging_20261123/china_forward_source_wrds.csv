@@ -1,0 +1,9 @@
+series,provider,last_in_2024_to_cutoff,rows_2026,symbols_2026,dates_2026
+sz_a_daily,csmar_trade.trdnew_dalyr,2025-12-31,0,0,0
+sz_a_valid_total_cap,csmar_trade.trdnew_dalyr,2025-12-31,0,0,0
+sz_a_actions_ex,csmar_trade.trdnew_cptl,2025-12-31,0,0,0
+all_fund_actions_ex,csmar_funds.fund_funddividend,20260107,3,3,2
+159915_daily,csmar_funds.fund_mkt_quotation,2025-12-31,0,0,0
+159915_actions_ex,csmar_funds.fund_funddividend,,0,0,0
+510500_daily,csmar_funds.fund_mkt_quotation,2025-12-31,0,0,0
+510500_actions_ex,csmar_funds.fund_funddividend,20250116,0,0,0

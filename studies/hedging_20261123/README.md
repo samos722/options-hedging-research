@@ -4,6 +4,8 @@
 
 ## 先看哪些结果
 
+- [2019–2023 年锁定规则与 2026 年首个十日窗口](china_locked_results.md)列出八类深市组合、补全至 120 窗后的结果及盘中行情换源敏感性。[中美卖方尾部数学界](cross_market_theory.md)可直接与两地账本对照。
+
 - [八类组合按年锁定的决策表](../../deliverables/portfolio_decisions.md)列出 2025 年真正转移成功和失败的候选、ETF 贡献、行情覆盖及联合区间。
 - [美国 2025 年 15:45 真实上市期权](us_long_preclose_results.md)与[深市同一批 24 个日期的两种时钟](china_split_preclose.md)按各自市场的每日逐股基准比较，分列成本、持仓与绝对尾部。
 

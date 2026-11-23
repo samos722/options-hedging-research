@@ -29,12 +29,12 @@ class BlockSelector(Selector):
         self.rule,self.path,self.next_signal=method,path,next_signal
         self.rows=[]
 
-    def __call__(self,k,T,spot,held,delta,capacity,adv,cash):
+    def __call__(self,k,T,spot,held,delta,capacity,adv,cash,receivable_gap=0.):
         full=np.clip(np.r_[delta,0.,0.]-held,-capacity,capacity)
         if k%2==0 or k==T:
             return full
         if self.rule=="forced":
-            choice=super().__call__(k,T,spot,held,delta,capacity,adv,cash)
+            choice=super().__call__(k,T,spot,held,delta,capacity,adv,cash,receivable_gap)
             self.rows.append(dict(k=k,pairs=self.log[-1]["pairs"],infeasible=self.log[-1]["infeasible"]))
             return choice
         scene=self.scenes[k-1]
@@ -69,6 +69,7 @@ class BlockSelector(Selector):
         ref_held,ref_cash=self.reference[k-1]
         ref_full=execution.round_order(np.r_[delta,0.,0.]-ref_held,ref_held,capacity)
         ref_es,_=score(ref_full[None,:],ref_held,ref_cash)
+        ref_es=ref_es+receivable_gap
         risk,cost=score(orders,held,cash)
         passing=np.flatnonzero(risk<=ref_es[0]+1e-12)
         chosen=0

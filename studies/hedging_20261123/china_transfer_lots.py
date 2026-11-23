@@ -15,7 +15,7 @@ class LotExecution:
         self.units=100*path.raw_prices[0]/capital
         self.floor=5./capital
         self.rate=np.r_[np.full(len(path.members),.0001),.00005,.00005]
-        chi=np.array([ticker.startswith(("300","302")) for ticker in path.members]+[False,False])
+        chi=np.array([ticker.startswith(("300","301","302")) for ticker in path.members]+[False,False])
         self.ticket_lots=np.array([np.where(chi & (day>=pd.Timestamp("2020-08-24")),3000,10000)
                                    for day in path.dates])
 
