@@ -1,4 +1,6 @@
 """Locked US option pilot, June 3–17 2024. Licensed records stay local."""
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -17,6 +19,24 @@ START, END = "2024-06-03", "2024-06-17"
 IDENTIFIER_TYPES = dict.fromkeys(("cusip", "ncusip"), str)
 
 
+_source_connection = ContextVar("wrds_source_connection",default=None)
+
+
+@contextmanager
+def source_connection():
+    """Use one read-only WRDS connection for a batch of ordinary, request-hashed cache reads."""
+    conn=connect()
+    try:
+        conn.set_session(readonly=True)
+        token=_source_connection.set(conn)
+        try:
+            yield
+        finally:
+            _source_connection.reset(token)
+    finally:
+        conn.close()
+
+
 def cached(tag, query, args, root=ROOT, timeout_seconds=120):
     root.mkdir(parents=True,exist_ok=True)
     path, meta = root/(tag+".csv"), root/(tag+".json")
@@ -25,7 +45,7 @@ def cached(tag, query, args, root=ROOT, timeout_seconds=120):
         m = json.loads(meta.read_text())
         if m["request"]==request and hashlib.sha256(path.read_bytes()).hexdigest()==m["sha256"]:
             return pd.read_csv(path, dtype=IDENTIFIER_TYPES)
-    with connect() as c,c.cursor() as cursor:
+    with (_source_connection.get() or connect()) as c,c.cursor() as cursor:
         cursor.execute("SET LOCAL statement_timeout = %s",(str(int(timeout_seconds))+"s",))
         sql = cursor.mogrify(query,args).decode()
         with NamedTemporaryFile(mode="wb",dir=root,delete=False) as f:

@@ -92,7 +92,7 @@ def clear_issue(z, label):
         setattr(z, attr, "|".join(s for s in getattr(z, attr).split("|") if s != label) or "complete")
 
 
-def adjust_special(z, b, terms):
+def adjust_special(z, b, terms, base=BASE):
     """Exact standard-cash continuation independently checked against actual quotes, CRSP and OCC."""
     ticker, optionid, strike, special, ordinary, announced, ex, pay, memo = terms
     held = b.index[b.optionid.eq(optionid)]
@@ -113,9 +113,9 @@ def adjust_special(z, b, terms):
     assert z.issue_counts["contract_or_row"] >= affected
     listed = cached(
         "occ_series_" + str(optionid),
-        "SELECT date, optionid, symbol, symbol_flag, contract_size, strike_price FROM optionm_all.opprcd2023 WHERE optionid=%s AND date BETWEEN %s AND %s ORDER BY date",
+        f"SELECT date, optionid, symbol, symbol_flag, contract_size, strike_price FROM optionm_all.opprcd{int(z.start[:4])} WHERE optionid=%s AND date BETWEEN %s AND %s ORDER BY date",
         (optionid, z.start, dates[-1]),
-        BASE / "contract_evidence",
+        base / "contract_evidence",
     )
     expiry = pd.Timestamp(b.at[i, "exdate"]).strftime("%y%m%d")
     assert listed.date.tolist() == dates.tolist() and listed.contract_size.eq(100).all()
@@ -384,7 +384,7 @@ def source_fingerprint(root, tags):
 
 def verify_history_and_draw(start, z, b, market, pool):
     days, hist = dates_for(start)
-    before = calendar(YEAR)
+    before = calendar(int(start[:4]))
     pairs = dict(zip(before[1:], before[:-1]))
     relevant = market.loc[market.permno.isin(z.names + z.etf_permno.tolist()) & market.date.isin(hist)].copy()
     assert not relevant.duplicated(["date", "permno"]).any() and relevant.date.max() == start
