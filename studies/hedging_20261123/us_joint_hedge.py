@@ -29,7 +29,7 @@ def interest_rate(days):
 
 
 class Market:
-    def __init__(self, data):
+    def __init__(self, data, initial_lots=None):
         self.dates = pd.DatetimeIndex(data.dates)
         self.assets = list(data.names) + list(data.funds)
         self.n = len(data.names)
@@ -39,6 +39,11 @@ class Market:
         # Adjusted study supports explicitly verified terminal forward splits only.
         assert (self.splits[:-1] == 1).all() and (self.contracts[0] == 1).all()
         assert np.equal(self.splits, np.rint(self.splits)).all() and (self.splits >= 1).all()
+        if initial_lots is not None:
+            lots = np.asarray(initial_lots)
+            if lots.shape != (self.n,) or not np.all((lots >= 1) & (lots == np.rint(lots))):
+                raise ValueError("each initial lot count must be a positive integer")
+            self.contracts = self.contracts * lots
         self.bid = np.column_stack((data.stock_bid, data.etf_bid)).astype(float)
         self.ask = np.column_stack((data.stock_ask, data.etf_ask)).astype(float)
         self.tradeable = np.ones(self.ask.shape, bool) if not hasattr(data, "tradeable") else np.asarray(data.tradeable, bool)
@@ -57,8 +62,12 @@ class Market:
         self.signals = {"prior": data.signal_lag.to_numpy(float), "preclose": data.signal_preclose.to_numpy(float)}
         self.preclose = np.column_stack((data.stock_preclose_mid, data.etf_preclose_mid))
         self.regular = np.asarray(data.regular_session, dtype=bool)
-        self.net_notional = 100 * self.mid[0, :self.n].sum()
+        self.net_notional = 100 * (self.contracts[0] @ self.mid[0, :self.n])
         self.strike = np.asarray(data.strike, dtype=float)
+        self.strikes = np.asarray(getattr(data, "strike_path",
+                                 np.broadcast_to(self.strike, self.contracts.shape)), dtype=float)
+        if self.strikes.shape != self.contracts.shape or not np.all(np.isfinite(self.strikes) & (self.strikes > 0)):
+            raise ValueError("verified daily strikes must cover every date and fixed option")
         self.expiry = pd.DatetimeIndex(data.expiry)
         self.history = data.history_returns.to_numpy(float)
         self.has_history = np.isfinite(self.history).all()
@@ -114,12 +123,13 @@ class Market:
         vol = self.iv[prev]
         year0 = (self.expiry-self.dates[prev]).days.to_numpy()/365
         year2 = (self.expiry-self.dates[k+1]).days.to_numpy()/365
-        old = call_value(self.stock_close[prev], self.strike, vol, year0)
-        predicted = self.option_mid[prev] + call_value(p2[:, :self.n], self.strike, vol, year2) - old
-        predicted = np.maximum.reduce([predicted, p2[:, :self.n]-self.strike, np.zeros_like(predicted)])
-        liability = 100 * predicted.sum(axis=1)
+        strike = self.strikes[prev]
+        old = call_value(self.stock_close[prev], strike, vol, year0)
+        predicted = self.option_mid[prev] + call_value(p2[:, :self.n], strike, vol, year2) - old
+        predicted = np.maximum.reduce([predicted, p2[:, :self.n]-strike, np.zeros_like(predicted)])
+        liability = 100 * (predicted @ self.contracts[prev])
         if k+1 == len(self.dates)-1:
-            liability += 50 * (self.option_ask[prev]-self.option_bid[prev]).sum() + 1.65*self.contracts[k+1].sum()
+            liability += 50 * (self.contracts[prev] @ (self.option_ask[prev]-self.option_bid[prev])) + 1.65*self.contracts[k+1].sum()
         return Scenarios(p1, p2, liability, half, interest_rate(self.calendar_days[prev]),
                          interest_rate(self.calendar_days[k]))
 

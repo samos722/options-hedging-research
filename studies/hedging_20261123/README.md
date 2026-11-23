@@ -4,6 +4,9 @@
 
 ## 先看哪些结果
 
+- [美国行业 ETF 与宽基 ETF 的逐账比较](us_industry_results.md)给出计算机服务股和匹配对照的扣费收益、固定 delta 跟踪误差、行业压力及成交冲击敏感性。
+- [逐股选量与双重风险约束](us_guard_results.md)列出 2024 美国开发结果、可证明的压力等式和整数优化的核验。2022 年美国分组数据的来源与可回放范围见[数据审计](us_style_data_results.md)。
+
 - [美国真实上市期权、个股与 ETF 的联合对冲](us_joint_results.md)给出 2024 年冻结月份的尾盘配对结果、原始样本覆盖、公司行动核对、未成交和压力损失。
 
 - [联合调仓、尾部归因与真实期权检验](conditional_tail_results.md)附[逐类决策表](../../deliverables/decision_table.csv)、[逐笔不交易条件](tail_trade_condition.md)及[美国真实合约费用现金账](us_cost_results.md)。

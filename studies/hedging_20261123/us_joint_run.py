@@ -16,13 +16,14 @@ METHODS = {"daily": 0, "alternate": 0, "joint": 0, "stocks": 0,
 
 class Account:
     def __init__(self, m):
-        self.held = np.r_[np.floor(100*m.signals["prior"][0]+.5), 0., 0.]
-        self.cash = 100*m.option_bid[0].sum() - self.held@m.mid[0] - 1.65*m.n
+        lots = m.contracts[0]
+        self.held = np.r_[np.floor(100*lots*m.signals["prior"][0]+.5), 0., 0.]
+        self.cash = 100*(lots@m.option_bid[0]) - self.held@m.mid[0] - 1.65*lots.sum()
         self.receivable = 0.
         self.payments = defaultdict(float)
         self.cost = dict.fromkeys(COST, 0.)
-        self.cost.update(option_spread=100*(m.option_mid[0]-m.option_bid[0]).sum(),
-                         commission=.65*m.n, slippage=float(m.n))
+        self.cost.update(option_spread=100*(lots@(m.option_mid[0]-m.option_bid[0])),
+                         commission=.65*lots.sum(), slippage=lots.sum())
         self.gross = 0.
         self.stock_gain = self.fund_gain = 0.
         self.tickets = self.etf_tickets = self.etf_days = self.infeasible = self.decisions = 0
@@ -82,10 +83,11 @@ class Account:
         np.testing.assert_allclose(self.pnl, self.gross - sum(self.cost.values()), rtol=1e-9, atol=1e-7)
 
 
-def replay(m, clock, debug=False, fallback=False):
+def replay(m, clock, debug=False, fallback=False, additional=None, method_budgets=None):
     if not (m.has_history or fallback):
         raise ValueError("incomplete risk history requires the registered daily fallback")
-    books = {key: Account(m) for key in METHODS}
+    budgets = METHODS if method_budgets is None else method_budgets
+    books = {key: Account(m) for key in budgets}
     traces, journals = [], []
     for k in range(1, len(m.dates)):
         for book in books.values():
@@ -102,11 +104,18 @@ def replay(m, clock, debug=False, fallback=False):
             log = dict(stock="full", overlay="close", infeasible=False, forecast_excess_usd=0.)
             if terminal or method == "daily" or (fallback and method != "alternate") or (method == "alternate" and k%2 == 0):
                 order = full_order(book, info)
+            elif additional is not None and method in additional:
+                if not info[-1]:
+                    order = full_order(book, info)
+                else:
+                    order, log = additional[method](m, book, info, scene, budget, benchmark, daily_order)
+                    book.infeasible += log["infeasible"]
+                    book.decisions += 1
             elif method == "alternate":
                 order = np.zeros_like(book.held)
                 log["stock"] = "hold"
             else:
-                allowance = m.net_notional * METHODS[method] / BP
+                allowance = m.net_notional * budgets[method] / BP
                 order, log = choose(m, book, info, scene, budget+allowance, method != "stocks")
                 book.infeasible += log["infeasible"]
                 book.decisions += 1
@@ -133,7 +142,7 @@ def replay(m, clock, debug=False, fallback=False):
         stock_gain = (book.stock_gain-b.stock_gain)*mult
         fund_gain = (book.fund_gain-b.fund_gain)*mult
         np.testing.assert_allclose([net, stock_gain+fund_gain], [gross+sum(saved.values()), gross], atol=5e-8)
-        out.append(dict(method=method, allowance_bp=METHODS[method], nominal_usd=m.net_notional,
+        out.append(dict(method=method, allowance_bp=budgets[method], nominal_usd=m.net_notional,
                         daily_pnl_bp=b.pnl*mult, alt_pnl_bp=book.pnl*mult, net_gain_bp=net,
                         gross_holding_gain_bp=gross, stock_gain_bp=stock_gain, etf_gain_bp=fund_gain, cost_saved_bp=sum(saved.values()), **saved, **costs,
                         daily_tickets=b.tickets, tickets=book.tickets, daily_rejected=b.rejected, rejected=book.rejected, etf_tickets=book.etf_tickets,

@@ -154,12 +154,53 @@ def us_rows():
     return rows
 
 
+def us_portfolio_rows():
+    """Only compare complete, identical books underlying each registered method."""
+    rows = []
+    studies = [
+        ("us_guard_2024_windows.csv.gz", "2024尾盘压力约束开发样本", False),
+        ("us_industry_windows.csv.gz", "2022行业ETF、昨收决定、共同月份", True),
+        ("us_guard_2024_incremental_windows.csv.gz", "2024尾盘本次交易压力开发样本", False),
+    ]
+    for source, family, industry in studies:
+        w = pd.read_csv(HERE/source)
+        if "_incremental_" in source:
+            w = w[w.method.eq("quantity_local_guard")]
+        if industry:
+            by_book = w.groupby("book").start.unique()
+            shared = set(by_book["matched"]) & set(by_book["concentrated"])
+            w = w[w.start.isin(shared)]
+            keys = ["sector", "book", "names", "size_rule", "method"]
+        else:
+            keys = TRAITS + ["method"]
+        for k, g in w[w.method.ne("daily")].groupby(keys):
+            entry = dict(zip(keys, k))
+            if industry:
+                entry["industry_book"] = entry.pop("book")
+            group = g.rename(columns={"start":"signal", "tickets":"alt_fills", "daily_tickets":"daily_fills",
+                                     "equity_spread_saved_bp":"spread_saved_bp", "daily_avg_debt_pct":"daily_mean_debt_pct",
+                                     "alt_avg_debt_pct":"alt_mean_debt_pct"}).copy()
+            group["daily_loss_bp"] = -group.daily_pnl_bp
+            group["alt_loss_bp"] = -group.alt_pnl_bp
+            group["D_bp"] = -group.gross_holding_gain_bp
+            result = paired_row(group, 0.)
+            rows.append(entry | result | dict(market="美国股票与上市期权", family=family, source=source,
+                extra_slippage_saved_bp=g.slippage_saved_bp.mean(), etf_tickets=g.etf_tickets.mean(),
+                impact_sensitivity_source="us_industry_impact.csv.gz" if industry else "",
+                stress_down_iv_up_worst_bp=g.market_down_iv_up.max(), stressed_relative_worst_bp=g.common_relative.max(),
+                fallback_windows=int(g.fallback.sum()), actual_initial_nominal_usd=g.nominal_usd.mean(),
+                cost_scope="股票、ETF和期权报价；示例佣金、额外滑点和日历日5%负现金融资"))
+    return rows
+
+
 def main():
-    table = pd.DataFrame(china_rows() + us_rows())
+    legacy = china_rows() + us_rows()
+    assert len(legacy) == 172
+    table = pd.DataFrame(legacy + us_portfolio_rows())
     first = ["market", "family", "names", "size_rule", "adv_band", "cap_band", "sector", "industry_book",
              "method", "windows", "allowance_bp", "policy", "assessment", "net_gain_bp", "cost_saved_bp",
              "gross_holding_gain_bp", "daily_es95_bp", "alt_es95_bp", "es_change_bp"]
-    assert len(table) == 172 and not table.duplicated(first[:9] + ["allowance_bp"]).any()
+    assert not table.duplicated(first[:9] + ["allowance_bp"]).any()
     assert (table.windows > 0).all() and table[first[13:16]].notna().all().all()
     table[first + [c for c in table if c not in first]].to_csv(OUT, index=False, float_format="%.8g")
     print(f"Published {len(table)} comparable rows: {OUT}")

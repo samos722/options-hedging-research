@@ -21,7 +21,7 @@ def shock(m, k, case):
         move[:] = -.10
         iv_jump[:] = .15
     elif case == "largest_issuer_jump":
-        idx = np.argmax(m.mid[0, :n])
+        idx = np.argmax(m.mid[0, :n] * m.contracts[0])
         move[idx] = .30
         iv_jump[idx] = .20
     elif case == "iv_up":
@@ -31,8 +31,9 @@ def shock(m, k, case):
     t = (m.expiry-m.dates[k]).days.to_numpy()/365
     s = m.mid[k, :n]
     v = m.iv[k]
-    option_move = 100*(call_value(s*(1+move[:n]), m.strike, v+iv_jump, t) -
-                       call_value(s, m.strike, v, t)).sum()
+    strike = m.strikes[k]
+    option_move = 100*(m.contracts[k] @ (call_value(s*(1+move[:n]), strike, v+iv_jump, t) -
+                       call_value(s, strike, v, t)))
     return m.mid[k]*move, option_move
 
 

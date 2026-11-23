@@ -13,8 +13,8 @@ from us_option_pilot import cached
 from us_preclose import LINK, ROOT as PREVIOUS
 
 
-def read_snapshot(start):
-    path = CACHE/start/"preclose.csv"
+def read_snapshot(start, base=CACHE):
+    path = base/start/"preclose.csv"
     meta = path.with_suffix(".json")
     if not meta.exists():
         return None
@@ -30,7 +30,7 @@ def latest(date, mapping, root):
       SELECT sym_root,time_m,time_m_nano,best_bid,best_ask,best_bidsizeshares,best_asksizeshares,
         trim(qu_cond) qu_cond,trim(nbbo_qu_cond) nbbo_qu_cond,qu_source,natbbo_ind,
         dense_rank() OVER (PARTITION BY sym_root ORDER BY time_m DESC,time_m_nano DESC NULLS FIRST) AS r
-      FROM taqm_2024.complete_nbbo_{tag}
+      FROM taqm_{tag[:4]}.complete_nbbo_{tag}
       WHERE sym_root=ANY(%s) AND sym_suffix IS NULL AND time_m >= '15:44:00' AND
         (time_m < '15:45:00' OR (time_m='15:45:00' AND time_m_nano=0)))
       SELECT sym_root,max(time_m) time_m,max(time_m_nano) time_m_nano,min(best_bid) bid,min(best_ask) ask,
@@ -39,7 +39,9 @@ def latest(date, mapping, root):
         count(*) records,count(distinct row(best_bid,best_ask,best_bidsizeshares,best_asksizeshares,
           qu_cond,nbbo_qu_cond,qu_source,natbbo_ind)) states
       FROM recent WHERE r=1 GROUP BY sym_root ORDER BY sym_root"""
-    return cached("nbbo_"+tag,sql,(roots,),root)
+    # Larger joint books can exceed two minutes on unusually active 2022 trading days.
+    timeout=240 if tag.startswith("2022") and len(roots)>300 else 120
+    return cached("nbbo_"+tag,sql,(roots,),root,timeout_seconds=timeout)
 
 
 def obtain(start):
@@ -47,20 +49,25 @@ def obtain(start):
         return
     dates,_ = dates_for(start)
     _,book,_,_,funds,dc,_ = raw(start)
-    root = CACHE/start/"taq"
+    collect(start,dates,book,funds,dc,CACHE,EARLY)
+
+
+def collect(start,dates,book,funds,dc,base,early,complete_grid=False):
+    """Get at most one terminal quote-state per symbol per regular decision day."""
+    root = base/start/"taq"
     ids = book.permno.astype(int).tolist()+funds.permno.astype(int).tolist()
     links = cached("link",LINK,(dates[1],dates[-1],ids),root)
     links["ambiguous"] = links.duplicated(["permno","date"],keep=False)
     links = links.drop_duplicates(["permno","date"])
     result=[]
     for dt in dates[1:]:
-        if dt in EARLY:
+        if dt in early:
             continue
         tag=dt.replace("-","")
-        idsday = dc.loc[dc.date.eq(dt),["permno","date","ticker","cusip"]].copy()
+        idsday = dc.loc[dc.date.eq(dt)&dc.permno.isin(ids),["permno","date","ticker","cusip"]].copy()
         master = cached("master_"+tag,f"""SELECT date,symbol_15,cta_symbol,cusip,sec_type,test_symbol_flag
-            FROM taqm_2024.mastm_{tag} WHERE left(cusip,8)=ANY(%s) ORDER BY symbol_15""",
-            (idsday.cusip.tolist(),),root)
+            FROM taqm_{tag[:4]}.mastm_{tag} WHERE left(cusip,8)=ANY(%s) ORDER BY symbol_15""",
+            (idsday.cusip.dropna().tolist(),),root)
         master["cusip8"] = master.cusip.str[:8]
         master["unique_master"] = ~(master.cusip8.duplicated(keep=False)|master.symbol_15.duplicated(keep=False))
         day = idsday.merge(master.drop_duplicates("cusip8"),left_on=["date","cusip"],right_on=["date","cusip8"],
@@ -92,7 +99,13 @@ def obtain(start):
         result.append(day[["date","permno","strict_map","verified_map","age_sec","mid"]])
     out = pd.concat(result,ignore_index=True)
     assert not out.duplicated(["date","permno"]).any()
-    path=CACHE/start/"preclose.csv"
+    if complete_grid:
+        # Missing CRSP identity or delisting leaves an explicit ineligible asset-day.
+        grid=pd.MultiIndex.from_product(([d for d in dates[1:] if d not in early],ids),names=["date","permno"])
+        out=out.set_index(["date","permno"]).reindex(grid).reset_index()
+        for col in ("strict_map","verified_map"):
+            out[col]=out[col].eq(True)
+    path=base/start/"preclose.csv"
     out.to_csv(path,index=False)
     meta=path.with_suffix(".json")
     stage=meta.with_suffix(".tmp")

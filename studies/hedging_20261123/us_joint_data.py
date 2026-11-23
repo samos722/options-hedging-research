@@ -39,10 +39,16 @@ def raw(start):
     dates,hist = dates_for(start)
     root = CACHE/start
     pool,book,opt,original,om = fetch_book(start,dates[-1],JUNE if start=="2024-06-03" else root)
+    funds,data,ex = asset_records(start,dates,hist,book,root,original)
+    return pool,book,opt,om,funds,data,ex
+
+
+def asset_records(start,dates,hist,book,root,original=None,fund_names=None):
+    fund_names = FUNDS if fund_names is None else list(fund_names)
     funds = cached("fund_identity","""SELECT ticker,permno,cusip,securitytype,securitysubtype FROM crsp.dsf_v2
-        WHERE dlycaldt=%s AND ticker=ANY(%s) ORDER BY ticker""",(start,FUNDS),root)
-    assert sorted(funds.ticker)==sorted(FUNDS) and funds.permno.is_unique
-    fundids = [int(funds.set_index("ticker").loc[t,"permno"]) for t in FUNDS]
+        WHERE dlycaldt=%s AND ticker=ANY(%s) ORDER BY ticker""",(start,fund_names),root)
+    assert sorted(funds.ticker)==sorted(fund_names) and funds.permno.is_unique
+    fundids = [int(funds.set_index("ticker").loc[t,"permno"]) for t in fund_names]
     assert not set(fundids).intersection(book.permno)
     ids = book.permno.astype(int).tolist()+fundids
     data = cached("asset_quotes_history","""SELECT dlycaldt AS date,permno,ticker,cusip,dlybid,dlyask,
@@ -60,7 +66,7 @@ def raw(start):
         dup = data.loc[data.date.isin(dates)&data.permno.isin(book.permno)].set_index(["date","permno"]).sort_index()
         common = [c for c in old if c in dup]
         pd.testing.assert_frame_equal(old[common],dup[common],check_dtype=False)
-    return pool,book,opt,om,funds,data,ex
+    return funds,data,ex
 
 
 def fetch_only(start):
@@ -81,19 +87,27 @@ def load(start,n):
         raise ValueError("Use a registered book size of 50 or 100")
     days, hist = dates_for(start)
     pool,book,opt,om,etfs,market,ex = raw(start)
+    return panel(start,n,days,hist,pool,book,opt,om,etfs,market,ex,market_days(),EARLY,read_snapshot)
+
+
+def panel(start,n,days,hist,pool,book,opt,om,etfs,market,ex,prior_days,early,read_snapshot,fund_names=None):
+    """Build a labeled book from fixed names in caller-supplied order."""
+    fund_names = list(FUNDS if fund_names is None else fund_names)
     idx = pd.DatetimeIndex(days)
     hidx = pd.DatetimeIndex(hist)
     b = book.iloc[:n]
     names=b.permno.astype(int).tolist()
-    z=SimpleNamespace(start=start,dates=idx,names=names,funds=FUNDS.copy(),issuer_pool=len(pool),requested=n,
-                      development=(start=="2024-06-03"),regular_session=pd.Series([d not in EARLY for d in days],index=idx),
+    z=SimpleNamespace(start=start,dates=idx,names=names,funds=fund_names.copy(),issuer_pool=len(pool),requested=n,
+                      development=(start=="2024-06-03"),regular_session=pd.Series([d not in early for d in days],index=idx),
                       status="insufficient_eligible_issuers",history_complete=False,preclose_ready=False)
     if len(names)<n:
         return z
-    fundids=etfs.set_index("ticker").loc[FUNDS].permno.astype(int).tolist()
-    fmap=dict(zip(fundids,FUNDS))
-    assert etfs.securitysubtype.eq("ETF").all() and fundids==[84398,86755]
-    z.etf_permno=pd.Series(fundids,index=FUNDS)
+    fundids=etfs.set_index("ticker").loc[fund_names].permno.astype(int).tolist()
+    fmap=dict(zip(fundids,fund_names))
+    assert etfs.securitysubtype.eq("ETF").all() and len(fundids)==len(set(fundids))==2
+    if fund_names == FUNDS:
+        assert fundids == [84398,86755]
+    z.etf_permno=pd.Series(fundids,index=fund_names)
     z.optionid=pd.Series(b.optionid.astype(int).to_numpy(),index=names)
     z.strike=pd.Series(b.strike_price.to_numpy()/1000,index=names)
     z.expiry=pd.Series(pd.to_datetime(b.exdate).to_numpy(),index=names)
@@ -114,13 +128,12 @@ def load(start,n):
                          ("dlyprcvol","dollar_volume"),("dlyret","returns")]:
         panel=asset(field)
         setattr(z,"stock_"+suffix,panel[names])
-        setattr(z,"etf_"+suffix,panel[FUNDS])
+        setattr(z,"etf_"+suffix,panel[fund_names])
     z.option_bid,z.option_ask,z.delta,z.gamma,z.iv = [option(f) for f in
         ["best_bid","best_offer","delta","gamma","impl_volatility"]]
     z.stock_mid=(z.stock_bid+z.stock_ask)/2
     z.etf_mid=(z.etf_bid+z.etf_ask)/2
     z.history_returns=asset("dlyret",hist)
-    prior_days=market_days()
     first=prior_days.index(hist[0])
     expected_previous=pd.Series(prior_days[first-1:first+119],index=hidx)
     one_session=asset("dlyprevdt",hist).eq(expected_previous,axis=0)
@@ -134,7 +147,7 @@ def load(start,n):
     z.signal_lag.iloc[0]=z.delta.iloc[0]
     z.signal_preclose=z.signal_lag.copy()
     z.stock_preclose_mid=pd.DataFrame(np.nan,index=idx,columns=names)
-    z.etf_preclose_mid=pd.DataFrame(np.nan,index=idx,columns=FUNDS)
+    z.etf_preclose_mid=pd.DataFrame(np.nan,index=idx,columns=fund_names)
     z.preclose_used=pd.DataFrame(False,index=idx,columns=names)
     stock_taq = read_snapshot(start)
     z.etf_preclose_ready = stock_taq is not None
@@ -173,7 +186,7 @@ def load(start,n):
     check("option_quote",np.isfinite(z.option_bid)&np.isfinite(z.option_ask)&z.option_bid.ge(0)&
           z.option_ask.gt(0)&z.option_ask.ge(z.option_bid))
     check("initial_delta",z.delta.iloc[0].between(0,1))
-    for cols,label in [(names,"stock"),(FUNDS,"etf")]:
+    for cols,label in [(names,"stock"),(fund_names,"etf")]:
         bid,ask=asset("dlybid")[cols],asset("dlyask")[cols]
         check(label+"_quote_activity",np.isfinite(bid)&np.isfinite(ask)&bid.gt(0)&ask.ge(bid)&
               asset("dlyvol")[cols].gt(0)&asset("tradingstatusflg")[cols].eq("A"))
@@ -182,20 +195,20 @@ def load(start,n):
         check(label+"_factor_change",fac.diff().iloc[1:].eq(0))
     daily_div=(asset("dlyorddivamt").fillna(0)+asset("dlynonorddivamt").fillna(0)).where(asset("dlyclose").notna())
     z.stock_div=daily_div[names]
-    z.etf_div=daily_div[FUNDS]
+    z.etf_div=daily_div[fund_names]
     implied=(asset("dlyret")-asset("dlyretx"))*asset("dlyclose").shift()
     err=(implied-daily_div).abs().iloc[1:]
     check("stock_distribution_check",err[names].lt(.001))
     # Returns are reported to finite precision; allow price-scaled rounding for
     # expensive ETF shares, while checking their actual cash entries separately.
-    check("etf_distribution_check",err[FUNDS].lt(.001))
+    check("etf_distribution_check",err[fund_names].lt(.001))
     e=ex.loc[ex.permno.isin(names+fundids)&ex.amount.ne(0)].copy()
     e["asset"]=[fmap.get(p,int(p)) for p in e.permno]
     e[["ex_date","pay_date"]]=e[["ex_date","pay_date"]].apply(pd.to_datetime)
     z.distributions=e[["asset","ex_date","pay_date","amount","distype","dispaymenttype"]].reset_index(drop=True)
     check("unverified_payment",e.pay_date.notna()&e.pay_date.ge(e.ex_date)&e.dispaymenttype.eq("USD"))
     summ=e.groupby(["ex_date","asset"]).amount.sum().unstack() if len(e) else pd.DataFrame()
-    totals=summ.reindex(index=idx,columns=names+FUNDS).fillna(0)
+    totals=summ.reindex(index=idx,columns=names+fund_names).fillna(0)
     check("cash_distribution_mismatch",np.isclose(totals.iloc[1:],daily_div.iloc[1:],atol=1e-7,rtol=0))
     z.market_status="|".join(reasons) if reasons else "complete"
     if not z.history_complete:
