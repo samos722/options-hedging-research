@@ -81,6 +81,6 @@
 
 最新版目标的[完整文本](deliverables/goal_prompt.txt)与[逐类决策表](deliverables/decision_table.csv)已归档。已有成果包括分类回测、费用拆分、周年日终止、报单时点和部分调仓试验，见[当前研究入口](studies/hedging_20261123/README.md)及[现状与证据边界](docs/CURRENT_STATE.md)。历史结果没有替代实际持仓、期权报价或成交回执。
 
-当前的[联合调仓研究](studies/hedging_20261123/conditional_tail_results.md)已覆盖核验数据、按时间报单的执行账、四档风险预算、真实美股期权的频率测试及融资敏感性。下一阶段优先在未用于选择的新日期上验证固定联合策略，使用当时可得的尾盘信号，单独核准美国上市合约与相应 ETF 的执行和现金流。
+当前的[联合调仓研究](studies/hedging_20261123/conditional_tail_results.md)已覆盖核验数据、按时间报单的执行账、四档风险预算、真实美股期权的频率测试及融资敏感性。后续已在[2024 美国上市合约与 ETF](studies/hedging_20261123/us_joint_results.md)上按预定日期验证联合规则。进一步的证据需要跨更多互不重叠的市场期，并针对中国样本中出现的市值、成交额和权重条件构造真正可比的组合。
 
 本版依据本次用户请求及用户确认的 ETF 范围整理；由 AI 协助编写。[整理前目标原文](archive/before_organization_20261123/GOAL.md)保留历史承诺和设定。

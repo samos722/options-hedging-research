@@ -4,7 +4,7 @@
 
 ## 已经具备什么
 
-[最新联合调仓研究](../studies/hedging_20261123/conditional_tail_results.md)覆盖市值、成交额、权重、期限、delta 与波动率，交付[可重建的决策表](../deliverables/decision_table.csv)。已完成美国真实上市期权 2023 年 12 个登记窗口的频率与成本检验，并在 2024 年一个窗口以 15:45 股票 NBBO 更新 delta。中国市场联合规则尚待真实上市合约验证。
+[最新联合调仓研究](../studies/hedging_20261123/conditional_tail_results.md)覆盖市值、成交额、权重、期限、delta 与波动率，交付[可重建的决策表](../deliverables/decision_table.csv)。已完成美国真实上市期权 2023 年 12 个登记窗口的频率与成本检验，并在 2024 年一个窗口以 15:45 股票 NBBO 更新 delta。此后已将有限动作菜单转移至美国股票与 SPY／QQQ，在真实上市期权上按月配对验证。结果和不可成交案例见[美国联合对冲检验](../studies/hedging_20261123/us_joint_results.md)。美国账持有每个发行人一张期权，进一步的行业及市值／成交额匹配仍待检验。
 
 此前的[净 P&L 与绝对尾部约束研究](../studies/hedging_20261123/order_selection_results.md)给出 86 个后续窗口的决策、已公布行业配对和美国 100 张真实上市合约的小样本。在固定总名义的八类中国模拟组合中，最大化历史净收益的选法未在后续样本守住与每日对冲相同的 ES 点估计。
 

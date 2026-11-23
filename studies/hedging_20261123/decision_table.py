@@ -129,6 +129,28 @@ def us_rows():
                          alt_peak_debt_pct=100*r.alternate_mean_peak_borrow_notional,
                          policy="保留逐股每日对冲", assessment="尾部观测过少，仅描述",
                          cost_scope="股票和期权报价；示例佣金、额外滑点、年化5%负现金融资"))
+    for source, reconciled in [("us_joint_summary.csv", False), ("us_joint_reconciled_summary.csv", True)]:
+        joint = pd.read_csv(HERE/source)
+        selected = joint[joint["sample"].isin(["heldout", "heldout_with_fallback"])
+                         & joint.method.isin(["joint", "stocks", "alternate"])]
+        if reconciled:
+            selected = selected[selected["sample"].eq("heldout_with_fallback") & selected.clock.eq("preclose")]
+        for r in selected.itertuples():
+            scope = "完整历史" if r.sample == "heldout" else "含事前每日回退"
+            when = "尾盘" if r.clock == "preclose" else "昨收"
+            rows.append(dict(market="美国股票与上市期权", size_rule="one_contract_per_name",
+                family=f"2024月度{when}、{scope}"+("、已核准调整" if reconciled else ""), method=r.method, names=r.names, windows=r.windows,
+                source=source, net_gain_bp=r.mean_net_gain_bp, gross_holding_gain_bp=r.mean_gross_gain_bp,
+                cost_saved_bp=r.mean_cost_saved_bp, commission_saved_bp=r.commission_saved_bp,
+                spread_saved_bp=r.equity_spread_saved_bp+r.option_spread_saved_bp,
+                extra_slippage_saved_bp=r.slippage_saved_bp, funding_saved_bp=r.funding_saved_bp,
+                worst_alt_loss_bp=r.alt_worst_loss_bp, worst_relative_gain_bp=r.worst_relative_gain_bp,
+                daily_tickets=r.daily_tickets, alt_tickets=r.tickets, etf_tickets=r.etf_tickets,
+                daily_mean_debt_pct=r.daily_avg_debt_pct, alt_mean_debt_pct=r.alt_avg_debt_pct,
+                daily_peak_debt_pct=r.daily_peak_debt_pct, alt_peak_debt_pct=r.alt_peak_debt_pct,
+                tracking_rms_bp=r.tracking_rms_bp, policy="保留逐股每日对冲",
+                assessment="首次冻结的美国窗口，尾部观测过少",
+                cost_scope="股票、ETF与期权报价；示例佣金、滑点和5%负现金融资"))
     return rows
 
 
@@ -137,7 +159,7 @@ def main():
     first = ["market", "family", "names", "size_rule", "adv_band", "cap_band", "sector", "industry_book",
              "method", "windows", "allowance_bp", "policy", "assessment", "net_gain_bp", "cost_saved_bp",
              "gross_holding_gain_bp", "daily_es95_bp", "alt_es95_bp", "es_change_bp"]
-    assert len(table) == 142 and not table.duplicated(first[:9] + ["allowance_bp"]).any()
+    assert len(table) == 172 and not table.duplicated(first[:9] + ["allowance_bp"]).any()
     assert (table.windows > 0).all() and table[first[13:16]].notna().all().all()
     table[first + [c for c in table if c not in first]].to_csv(OUT, index=False, float_format="%.8g")
     print(f"Published {len(table)} comparable rows: {OUT}")

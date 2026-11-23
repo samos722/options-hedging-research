@@ -1,0 +1,5 @@
+date,permno,ticker,crsp_crossed,mapping,mapping_valid,usable,quote_time_et,age_sec,taq_crossed,taq_matches_crsp_both_sides,regular_quote,positive_sizes,records,states,qu_cond,nbbo_qu_cond,status
+2024-05-15,17478,SPGI,True,master_and_link,True,False,15:59:59.999806976,0.000193024,True,True,True,True,1,1,R,,latest_nbbo_crossed
+2024-10-15,20682,CPNG,True,master_and_link,True,False,15:59:59.999366400,0.0006336,True,True,True,True,1,1,R,,latest_nbbo_crossed
+2024-12-02,24878,GEV,True,master_and_link,True,False,15:59:59.999962368,3.7632e-05,True,True,True,True,1,1,R,,latest_nbbo_crossed
+2024-12-10,18727,CHWY,True,master_and_link,True,False,15:59:59.999851776,0.000148224,True,True,True,True,1,1,R,,latest_nbbo_crossed

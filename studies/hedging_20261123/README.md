@@ -4,6 +4,8 @@
 
 ## 先看哪些结果
 
+- [美国真实上市期权、个股与 ETF 的联合对冲](us_joint_results.md)给出 2024 年冻结月份的尾盘配对结果、原始样本覆盖、公司行动核对、未成交和压力损失。
+
 - [联合调仓、尾部归因与真实期权检验](conditional_tail_results.md)附[逐类决策表](../../deliverables/decision_table.csv)、[逐笔不交易条件](tail_trade_condition.md)及[美国真实合约费用现金账](us_cost_results.md)。
 
 - [按净 P&L 最大化、用卖方绝对 ES 约束选策略](order_selection_results.md)汇总逐股选单、滚动时间验证、行业配对以及美国上市期权行情先导。

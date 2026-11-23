@@ -1,0 +1,195 @@
+"""Causal US stock/ETF menu and full-book scenario wealth, in dollars and whole shares."""
+from dataclasses import dataclass
+
+import numpy as np
+import pandas as pd
+from scipy.special import ndtr
+
+from conditional_tail_policy import etf_cover, top_mean
+from order_selection import largest_prefix, prune_orders
+
+BP = 10000.
+ANNUAL_FUNDING = .05
+EQUITY_SLIPPAGE = .0001
+
+
+def commission(order):
+    shares = np.abs(order)
+    return np.maximum(.005 * shares, .35 * (shares > 0)).sum(axis=-1)
+
+
+def call_value(spot, strike, vol, years):
+    scale = vol * np.sqrt(years)
+    d1 = np.log(spot / strike) / scale + .5 * scale
+    return spot * ndtr(d1) - strike * ndtr(d1 - scale)
+
+
+def interest_rate(days):
+    return np.expm1(days * np.log1p(ANNUAL_FUNDING / 365.))
+
+
+class Market:
+    def __init__(self, data):
+        self.dates = pd.DatetimeIndex(data.dates)
+        self.assets = list(data.names) + list(data.funds)
+        self.n = len(data.names)
+        self.contracts = np.ones((len(self.dates), self.n)) if not hasattr(data, "contract_counts") else np.asarray(data.contract_counts, float)
+        self.splits = np.ones((len(self.dates), len(self.assets)))
+        self.splits[1:, :self.n] = self.contracts[1:]/self.contracts[:-1]
+        # Adjusted study supports explicitly verified terminal forward splits only.
+        assert (self.splits[:-1] == 1).all() and (self.contracts[0] == 1).all()
+        assert np.equal(self.splits, np.rint(self.splits)).all() and (self.splits >= 1).all()
+        self.bid = np.column_stack((data.stock_bid, data.etf_bid)).astype(float)
+        self.ask = np.column_stack((data.stock_ask, data.etf_ask)).astype(float)
+        self.tradeable = np.ones(self.ask.shape, bool) if not hasattr(data, "tradeable") else np.asarray(data.tradeable, bool)
+        self.mid = (self.ask + self.bid) / 2
+        if hasattr(data, "crossed_marks"):
+            self.mid = np.where(self.tradeable, self.mid, data.crossed_marks)
+        self.half = (self.ask-self.bid)/(2*self.mid)
+        if hasattr(data, "half_forecast"):
+            self.half = np.asarray(data.half_forecast, float)
+        assert np.isfinite(self.mid).all() and (self.mid > 0).all()
+        assert np.isfinite(self.half).all() and (self.half >= 0).all()
+        self.option_bid = data.option_bid.to_numpy(float)
+        self.option_ask = data.option_ask.to_numpy(float)
+        self.option_mid = (self.option_bid + self.option_ask) / 2
+        self.stock_close = data.stock_close.to_numpy(float)
+        self.signals = {"prior": data.signal_lag.to_numpy(float), "preclose": data.signal_preclose.to_numpy(float)}
+        self.preclose = np.column_stack((data.stock_preclose_mid, data.etf_preclose_mid))
+        self.regular = np.asarray(data.regular_session, dtype=bool)
+        self.net_notional = 100 * self.mid[0, :self.n].sum()
+        self.strike = np.asarray(data.strike, dtype=float)
+        self.expiry = pd.DatetimeIndex(data.expiry)
+        self.history = data.history_returns.to_numpy(float)
+        self.has_history = np.isfinite(self.history).all()
+        self.cov = np.cov(self.history, rowvar=False) if self.has_history else None
+        self.stock_cov = None if self.cov is None else np.ascontiguousarray(self.cov[:self.n, :self.n])
+        realized = np.sqrt(252) * np.nanstd(self.history[:, :self.n], axis=0, ddof=1)
+        self.iv = data.iv.where(np.isfinite(data.iv) & (data.iv > 0)).ffill().fillna(
+            pd.Series(realized, index=data.iv.columns)).to_numpy(float)
+        self.calendar_days = np.diff(self.dates.values).astype("timedelta64[D]").astype(int)
+        volumes = np.column_stack((data.stock_dollar_volume, data.etf_dollar_volume))
+        past = np.vstack((data.history_dollar_volume.to_numpy(float), volumes[1:]))
+        self.adv = np.stack([past[len(self.history)+k-20:len(self.history)+k].mean(axis=0)
+                             for k in range(len(self.dates))])
+        self.events = {}
+        for e in data.distributions.itertuples():
+            day = pd.Timestamp(e.ex_date)
+            if self.dates[0] < day <= self.dates[-1]:
+                idx = self.assets.index(e.asset)
+                self.events.setdefault(day, []).append((idx, pd.Timestamp(e.pay_date), e.amount))
+        assert self.history.shape == (120, len(self.assets))
+        assert (self.bid > 0).all() and np.all((self.ask >= self.bid) | ~self.tradeable)
+        self.capacity_unknown = ~np.isfinite(self.adv)
+        if getattr(data, "block_unknown_capacity", False):
+            self.adv[self.capacity_unknown] = 0.
+        else:
+            assert not self.capacity_unknown.any()
+        assert (self.adv >= 0).all()
+        assert (self.expiry > self.dates[-1]).all() and (self.strike > 0).all()
+        assert np.isfinite(self.iv).all() and (self.iv > 0).all()
+
+    def context(self, k, clock):
+        previous = k-1
+        live = clock == "preclose" and self.regular[k]
+        obs = self.preclose[k] if live else np.full(len(self.assets), np.nan)
+        spot = np.where(np.isfinite(obs) & (obs > 0), obs, self.mid[previous]/self.splits[k])
+        signal_clock = "preclose" if live else "prior"
+        signal = self.signals[signal_clock][k]
+        assert np.isfinite(signal).all() and ((signal >= 0) & (signal <= 1)).all()
+        shares = np.floor(100*self.contracts[k]*signal + .5)
+        limit = np.floor(.01*self.adv[previous] / spot)
+        half = self.half[previous]
+        return spot, shares, limit, half, live
+
+    def scenario(self, k, inputs):
+        spot, _, _, half, live = inputs
+        if live:
+            p1 = np.broadcast_to(spot, self.history.shape)
+            p2 = p1 * (1 + self.history)
+        else:
+            p1 = spot * (1 + self.history[:-1])
+            p2 = p1 * (1 + self.history[1:])
+        prev = k-1
+        vol = self.iv[prev]
+        year0 = (self.expiry-self.dates[prev]).days.to_numpy()/365
+        year2 = (self.expiry-self.dates[k+1]).days.to_numpy()/365
+        old = call_value(self.stock_close[prev], self.strike, vol, year0)
+        predicted = self.option_mid[prev] + call_value(p2[:, :self.n], self.strike, vol, year2) - old
+        predicted = np.maximum.reduce([predicted, p2[:, :self.n]-self.strike, np.zeros_like(predicted)])
+        liability = 100 * predicted.sum(axis=1)
+        if k+1 == len(self.dates)-1:
+            liability += 50 * (self.option_ask[prev]-self.option_bid[prev]).sum() + 1.65*self.contracts[k+1].sum()
+        return Scenarios(p1, p2, liability, half, interest_rate(self.calendar_days[prev]),
+                         interest_rate(self.calendar_days[k]))
+
+    def menu(self, held, inputs, etfs):
+        spot, target, limit, half, _ = inputs
+        n = self.n
+        gap = target - held[:n]
+        full = np.clip(gap, -limit[:n], limit[:n])
+        d = gap * spot[:n] / self.net_notional
+        q = full * spot[:n] / self.net_notional
+        fee = np.maximum(.005*np.abs(full), .35*(full != 0)) / self.net_notional
+        costs = fee + np.abs(q)*(half[:n]+EQUITY_SLIPPAGE)
+        risk = (.0005**2) / (len(self.dates)-1)
+        largest, _ = largest_prefix(d, q, self.stock_cov, risk)
+        marginal, _ = prune_orders(d, q, costs, self.stock_cov, risk)
+        half_order = np.sign(full) * np.floor(np.abs(full)/2 + .5)
+        stock = [("hold", np.zeros(n)), ("half", half_order), ("full", full),
+                 ("largest", full*largest), ("marginal", full*marginal)]
+        fund = held[n:]
+        lo = np.maximum(0, fund-limit[n:]) * spot[n:]
+        hi = (fund+limit[n:]) * spot[n:]
+        orders, labels = [], []
+        for label, order in stock:
+            overlays = [("keep", np.zeros(2))]
+            if etfs:
+                remainder = (gap-order)*spot[:n]
+                cover = etf_cover(remainder, self.cov[:n, n:], self.cov[n:, n:], lo, hi)
+                units = np.floor(cover / spot[n:] + .5)
+                overlays += [("close", np.maximum(-fund, -limit[n:])), ("cover", units-fund)]
+            for name, overlay in overlays:
+                orders.append(np.r_[order, overlay])
+                labels.append((label, name))
+        orders = np.array(orders)
+        assert np.equal(orders, np.rint(orders)).all() and (np.abs(orders) <= limit).all()
+        assert (orders + held >= 0).all()
+        return orders, labels
+
+
+@dataclass
+class Scenarios:
+    p1: np.ndarray
+    p2: np.ndarray
+    liability: np.ndarray
+    half: np.ndarray
+    first_rate: float
+    second_rate: float
+
+    def score(self, orders, book):
+        cash = book.cash - max(-book.cash, 0)*self.first_rate
+        fees = np.abs(orders) @ (self.p1*(self.half+EQUITY_SLIPPAGE)).T + commission(orders)[:, None]
+        after = cash - orders@self.p1.T - fees
+        wealth = (cash + book.receivable + self.p2@book.held - self.liability)[None, :]
+        wealth = wealth + orders@(self.p2-self.p1).T - fees - self.second_rate*np.maximum(-after, 0)
+        return top_mean(-wealth), wealth.mean(axis=1)
+
+
+def full_order(book, inputs):
+    _, target, limit, _, _ = inputs
+    return np.clip(np.r_[target, 0., 0.] - book.held, -limit, limit)
+
+
+def choose(market, book, inputs, scene, budget, etfs):
+    orders, labels = market.menu(book.held, inputs, etfs)
+    es, mean = scene.score(orders, book)
+    feasible = es <= budget + 1e-8
+    if feasible.any():
+        best = feasible & (mean >= mean[feasible].max()-1e-8)
+    else:
+        best = es <= es.min()+1e-8
+    turnover = np.abs(orders) @ inputs[0]
+    index = np.argmin(np.where(best, turnover, np.inf))
+    return orders[index], dict(stock=labels[index][0], overlay=labels[index][1],
+                               infeasible=not feasible.any(), forecast_excess_usd=es[index]-budget)
