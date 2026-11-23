@@ -260,6 +260,21 @@ def collect():
         day = p["date"]
         q = pd.DataFrame([leg(day, c, row, bars) for c, row in p["chain"].iterrows()])
         detail.append(q)
+        # Include error replies for delisted series. A future cold retrieval under
+        # a different publication state must produce a different signature.
+        receipts = [
+            (
+                c,
+                *(
+                    json.loads((ROOT / name).read_text())["sha256"]
+                    for name in (f"chart_{c}_True.json", c + ".json")
+                ),
+            )
+            for c in sorted(q.code)
+        ]
+        price_receipts_sha = sha256(
+            json.dumps(receipts, separators=(",", ":")).encode()
+        ).hexdigest()
         tenors = {int(n): term(g, p["spot"]) for n, g in q.groupby("tau")}
         a = tenors.get(p["short"])
         b = tenors.get(p["long"])
@@ -301,6 +316,7 @@ def collect():
                     .fillna(False)
                     .sum()
                 ),
+                price_receipts_sha=price_receipts_sha,
                 risk_sheet_sha=sha256(
                     (ROOT / f"risk_{day}.xlsx").read_bytes()
                 ).hexdigest(),
