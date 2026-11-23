@@ -1,0 +1,14 @@
+# 不交易带与隔日调仓的配对数据
+
+美国逐年使用真实上市个股 call，深市两年使用真实股票行情和模型个股 call。所有汇总中的收益、节费与损失均为相对期初名义的 bp。各个参照均从相同初始资产和现金独立记账。排序计算整本账的最差 5% 净损失后再作差，正 ES 差表示候选承担更多尾部损失。[美国规则和登记时点](../us_band_protocol.md) [深市结果和费用口径](../china_band_results.md)
+
+| 文件名中的标记 | 内容 |
+|---|---|
+| 美国 `windows`、`orders`、`summary` | 逐窗卖方现金账户、每日订单数量与风控决策、组内相对每日账的指标。真实成交采用历史行情模拟。 |
+| 美国 `comparisons`、深市 `paired`、`bounds` | 相对逐股每日、隔日及逐股带等参照的配对收益和绝对 ES；用同一日历位置重抽所有方法，并报告近似联合区间。[美国算法](../us_band_summary.py) [深市算法](../china_band_summary.py) |
+| 美国 `attribution`、`factors` | 从实际成交后的持仓差计算日方差和下一日分红后损益，`common_dates` 保留 50／100 只两组风险历史完整且可估值的相同日期。[方差与已实现损益归因](../us_band_attribution.py) |
+| 美国 `impact`、`fee_paths`、`fee_intervals`、`fee_bounds` | 固定订单在非线性冲击下的净收益；机械规则在不同佣金及最低票费倍数下逐窗融资、收益与尾部预算边界。费率区间是样本点估计，五个预设倍数另有日历区间。[佣金与融资](../us_band_fees.py) |
+| 美国 `quotes`、`mark_bounds`、`signals` | 共同期权终点估值在双边报价内调整时的 ES 范围，以及更换 delta 估计后相对同信号和原每日账的表现。[期权估值范围](../us_band_qualification.py) [信号配对](../us_band_signals.py) |
+| 深市 `windows`、`decisions`、`checks`、`hand_ledger` | 每日与候选的十日损益、逐日门控、人民币逐笔资金复核和阈值实例。[核验方法](../china_band_checks.py) |
+
+`band02`、`band05`、`band10` 分别代表每一股票的 delta 偏离超过 0.02、0.05、0.10 才调回中心。例：现货库存折合 delta 为 0.50，0.05 带在目标位于 [0.45, 0.55] 内保持库存。超过上边界时按当期目标、整手和可交易容量买入，卖出判定在下边界相同。表中每个比较的 `reference` 指明相对哪一本账计算。

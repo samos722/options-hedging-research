@@ -92,7 +92,8 @@ def match_daily_inventory(book, benchmark, daily_order, limit):
     return np.clip(benchmark.held + daily_order - book.held, -limit, limit)
 
 
-def replay(m, clock, debug=False, fallback=False, additional=None, method_budgets=None, rejoin_methods=()):
+def replay(m, clock, debug=False, fallback=False, additional=None, method_budgets=None, rejoin_methods=(),
+           session_rules=None):
     if not (m.has_history or fallback):
         raise ValueError("incomplete risk history requires the registered daily fallback")
     budgets = METHODS if method_budgets is None else method_budgets
@@ -111,7 +112,11 @@ def replay(m, clock, debug=False, fallback=False, additional=None, method_budget
         orders, records = {}, {}
         for method, book in books.items():
             log = dict(stock="full", overlay="close", infeasible=False, forecast_excess_usd=0.)
-            if terminal or method == "daily" or (fallback and method != "alternate") or (method == "alternate" and k%2 == 0):
+            if not terminal and session_rules is not None and method in session_rules:
+                order, log = session_rules[method](m, k, book, info, scene, budget, benchmark, daily_order)
+                book.infeasible += int(log["infeasible"])
+                book.decisions += int(log.get("risk_checked", False))
+            elif terminal or method == "daily" or (fallback and method != "alternate") or (method == "alternate" and k%2 == 0):
                 order = full_order(book, info)
             elif additional is not None and method in additional:
                 if not info[-1]:

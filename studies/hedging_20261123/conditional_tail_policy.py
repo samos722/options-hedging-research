@@ -29,7 +29,11 @@ def top_mean(losses, p=.05):
 def etf_cover(gap, cross, F, lower, upper):
     """Variance-minimizing two-ETF holdings, bounded in marked notional units."""
     linear = gap@cross
-    target = np.linalg.solve(F,linear)
+    try:
+        target = np.linalg.solve(F,linear)
+    except np.linalg.LinAlgError:
+        # Collinear funds have multiple unconstrained minimizers under a sample covariance.
+        target = np.linalg.lstsq(F,linear,rcond=None)[0]
     if np.all((target>=lower)&(target<=upper)):
         return target
     candidates = []
@@ -38,7 +42,9 @@ def etf_cover(gap, cross, F, lower, upper):
         for edge in [lower[j],upper[j]]:
             z = np.empty(2)
             z[j] = edge
-            z[i] = np.clip((linear[i]-F[i,j]*edge)/F[i,i],lower[i],upper[i])
+            # A zero-variance fund has zero covariance with every return in this sample.
+            free = (linear[i]-F[i,j]*edge)/F[i,i] if F[i,i] > 0 else 0.
+            z[i] = np.clip(free,lower[i],upper[i])
             candidates.append(z)
     points = np.array(candidates)
     values = ((points@F)*points).sum(1)-2*(points@linear)

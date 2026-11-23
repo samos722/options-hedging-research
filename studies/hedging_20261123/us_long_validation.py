@@ -21,7 +21,7 @@ from us_long_pool import CACHE,YEARS,calendar,dates_for,draws,opening,source_lim
 from us_option_pilot import cached
 
 EARLY_2025={"2025-07-03","2025-11-28","2025-12-24"}
-EARLY_BY_YEAR={2020:{"2020-11-27","2020-12-24"},2025:EARLY_2025}
+EARLY_BY_YEAR={2020:{"2020-11-27","2020-12-24"},2021:{"2021-11-26"},2025:EARLY_2025}
 METHODS={"daily":0,"joint":0,"stocks":0,"joint_plus5":5,"joint_plus10":10,"joint_plus25":25}
 
 

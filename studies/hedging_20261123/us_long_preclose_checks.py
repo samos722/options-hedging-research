@@ -133,5 +133,5 @@ def main(year=2025):
 
 if __name__=="__main__":
     parser=ArgumentParser()
-    parser.add_argument("--year",type=int,choices=[2020,2025],default=2025)
+    parser.add_argument("--year",type=int,choices=[2020,2021,2025],default=2025)
     main(parser.parse_args().year)
