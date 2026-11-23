@@ -56,7 +56,7 @@ class RecoveryMarket(Market):
         scene.allow_entry = inputs[-1] and self.regular[k + 1]
         if scene.allow_entry:
             scene.recourse = forecast(
-                self.signals["preclose"][k], self.gamma[k - 1], self.contracts[k], self.adv[k - 1], scene
+                self.signals["preclose"][k], self.gamma[k - 1] * self.splits[k, :self.n], self.contracts[k], self.adv[k - 1], scene
             )
         return scene
 

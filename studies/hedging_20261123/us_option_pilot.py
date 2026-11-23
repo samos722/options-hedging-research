@@ -13,6 +13,10 @@ ROOT = OUT/"us_option_pilot_20240603"
 START, END = "2024-06-03", "2024-06-17"
 
 
+# Numeric-looking CUSIPs can contain E followed by digits or start with zero.
+IDENTIFIER_TYPES = dict.fromkeys(("cusip", "ncusip"), str)
+
+
 def cached(tag, query, args, root=ROOT, timeout_seconds=120):
     root.mkdir(parents=True,exist_ok=True)
     path, meta = root/(tag+".csv"), root/(tag+".json")
@@ -20,7 +24,7 @@ def cached(tag, query, args, root=ROOT, timeout_seconds=120):
     if path.exists() and meta.exists():
         m = json.loads(meta.read_text())
         if m["request"]==request and hashlib.sha256(path.read_bytes()).hexdigest()==m["sha256"]:
-            return pd.read_csv(path)
+            return pd.read_csv(path, dtype=IDENTIFIER_TYPES)
     with connect() as c,c.cursor() as cursor:
         cursor.execute("SET LOCAL statement_timeout = %s",(str(int(timeout_seconds))+"s",))
         sql = cursor.mogrify(query,args).decode()
@@ -31,7 +35,7 @@ def cached(tag, query, args, root=ROOT, timeout_seconds=120):
             except Exception:
                 stage.unlink(missing_ok=True)
                 raise
-    frame = pd.read_csv(stage)
+    frame = pd.read_csv(stage, dtype=IDENTIFIER_TYPES)
     sha = hashlib.sha256(stage.read_bytes()).hexdigest()
     stage.replace(path)
     meta.write_text(json.dumps(dict(sql=sql,request=request,sha256=sha,rows=len(frame),

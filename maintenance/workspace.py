@@ -34,6 +34,7 @@ PAGES = ["GOAL.md", "README.md", "WORKSPACE.md", "docs/README.md",
          "studies/hedging_20261123/README.md", "studies/hedging_20261123/us_delta_results.md",
          "studies/hedging_20261123/us_delta_signal_protocol.md",
          "studies/hedging_20261123/us_reentry_results.md", "studies/hedging_20261123/china_reentry_results.md",
+         "studies/hedging_20261123/us_band_recovery_2021_results.md", "studies/hedging_20261123/us_band_contract_2021_results.md",
          "studies/hedging_20261123/us_band_results.md", "studies/hedging_20261123/china_band_results.md",
          "studies/hedging_20261123/us_band_borrow_results.md", "studies/hedging_20261123/china_band_forward_results.md", "studies/hedging_20261123/delta_bands/README.md",
          "studies/hedging_20261123/us_intraday_option_source.md", "archive/README.md",
@@ -160,8 +161,51 @@ def check_us_delta_ledgers():
     print(f"Verified US net P&L and whole-book ES95 for {len(summaries)} annual comparisons.")
 
 
+def check_recovered_calendar(folder):
+    def records(name):
+        with (folder / name).open(encoding="utf-8") as stream:
+            return list(csv.DictReader(stream))
+
+    prefix = "us_band_recovery_2021_"
+    cover = records(prefix + "coverage.csv")
+    expected = {(r["names"], r["start"]) for r in cover}
+    partial = ("100", "2021-07-26")
+    if (len(cover) != 50 or len(expected) != 50
+            or {r["start"] for r in cover if r["names"] == "50"} !=
+               {r["start"] for r in cover if r["names"] == "100"}
+            or {(r["names"], r["start"]) for r in cover if r["source_stage"] == "unresolved"} != {partial}):
+        raise ValueError("Unexpected fixed-book calendar or coverage")
+    ge = {r["method"]: r for r in records("us_band_contract_2021_ge_bounds.csv")}
+    full = records(prefix + "full_calendar.csv")
+    with gzip.open(folder / (prefix + "windows.csv.gz"), "rt", encoding="utf-8") as f:
+        books = list(csv.DictReader(f))
+    for r in (r for r in full if r["family"] == "mechanical" and r["block"] == "6"):
+        n, m = r["names"], r["method"]
+        sample = [b for b in books if (b["names"], b["method"]) == (n, m)]
+        rows = {(n, b["start"]) for b in sample}
+        if rows != {k for k in expected if k[0] == n} - {partial} or len(sample) != len(rows):
+            raise ValueError(f"Incomplete audited calendar, {n} {m}")
+        base = [float(b["daily_pnl_bp"]) for b in sample]
+        alt = [float(b["alt_pnl_bp"]) for b in sample]
+        gain_low = gain_high = sum(alt) - sum(base)
+        if n == "100":
+            for values, policy in ((base, "daily"), (alt, m)):
+                floor = -float(ge[policy]["zero_cil_loss_upper_bp"])
+                if sum(x < floor for x in values) < 2:
+                    raise ValueError(f"GE may enter the observed 5% tail for {policy}")
+                values.append(floor)
+            gain_low += float(ge[m]["paired_all_credit_low_bp"])
+            gain_high += float(ge[m]["paired_all_credit_high_bp"])
+        for key, value in (("net_gain_floor_bp", gain_low / 25), ("net_gain_ceiling_bp", gain_high / 25),
+                           ("daily_es95_bp", es95(base)), ("alt_es95_bp", es95(alt))):
+            if not math.isclose(float(r[key]), value, abs_tol=1e-7):
+                raise ValueError(f"Full calendar {n} {m}, {key}")
+    print("Verified 25 dates at both book sizes, including GE cash bounds and absolute-loss tail ranks.")
+
+
 def check_band_ledgers():
     folder = REPORT.parent / "delta_bands"
+    check_recovered_calendar(folder)
     usa_groups = 0
     keys = ("names", "adv_band", "cap_band", "method")
     for year in (2020, 2021, 2022, 2024, 2025):

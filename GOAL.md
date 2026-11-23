@@ -80,7 +80,7 @@
 
 ## 6. 目前从哪里接着做
 
-主基准继续使用可执行的尾盘逐股每日账。隔日与逐股固定 delta 带作为简单对照；按预设额度分别评估收益和整账 ES，把逐情景财富追平列为压力对照。[基准与候选的验收](deliverables/portfolio_decisions.md#基准与候选的验收) [费用与风险实测](studies/hedging_20261123/us_band_results.md)
+主基准继续使用可执行的尾盘逐股每日账。隔日与逐股固定 delta 带作为简单对照；按预设额度分别评估收益和整账 ES，把逐情景财富追平列为压力对照。[基准与候选的验收](deliverables/portfolio_decisions.md#基准与候选的验收) [费用与风险实测](studies/hedging_20261123/us_band_results.md) [全日历核验](studies/hedging_20261123/us_band_recovery_2021_results.md)
 
 最新版目标的[完整文本](deliverables/goal_prompt.txt)与[逐类决策表](deliverables/decision_table.csv)已归档。已有成果包括分类回测、费用拆分、周年日终止、报单时点和部分调仓试验，见[当前研究入口](studies/hedging_20261123/README.md)及[现状与证据边界](docs/CURRENT_STATE.md)。历史结果没有替代实际持仓、期权报价或成交回执。
 

@@ -1,6 +1,6 @@
 # 报告入口
 
-[基准和验收规则](portfolio_decisions.md#基准与候选的验收)给出主基准、简单对照和尾部预算。[带宽分组结果](../studies/hedging_20261123/us_band_results.md)可追溯到每个日期的两本账。
+[基准和验收规则](portfolio_decisions.md#基准与候选的验收)给出主基准、简单对照和尾部预算。[带宽分组结果](../studies/hedging_20261123/us_band_results.md)可追溯到每个日期的两本账。美股同档 100 只在 2021 年 25 期的 0.02 窄带节费约 0.219 bp；三窗块的 ES 差上界仍略高于零。[补全公司行动与盘口后的结果](../studies/hedging_20261123/us_band_recovery_2021_results.md)
 
 同一套美股 100 只延期规则在 2020 和 2025 年都节费，按两日预计费用选单时，两年的平均净增益分别为 +1.21 和 −0.62 bp。美股四年及深市两年的固定组合中，若再要求延期后每条情景都追平每日账的财富，实际偏离次数为零。维持同钟逐股每日基准，次日能否补齐按实际数量单列。[中美结果和基准判断](../studies/hedging_20261123/us_reentry_results.md) [深市回补与联合区间](../studies/hedging_20261123/china_reentry_results.md)
 

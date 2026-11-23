@@ -37,8 +37,8 @@ class Market:
         self.contracts = np.ones((len(self.dates), self.n)) if not hasattr(data, "contract_counts") else np.asarray(data.contract_counts, float)
         self.splits = np.ones((len(self.dates), len(self.assets)))
         self.splits[1:, :self.n] = self.contracts[1:]/self.contracts[:-1]
-        # Adjusted study supports explicitly verified terminal forward splits only.
-        assert (self.splits[:-1] == 1).all() and (self.contracts[0] == 1).all()
+        # Forward splits transform already held shares before the effective session.
+        assert (self.contracts[0] == 1).all()
         assert np.equal(self.splits, np.rint(self.splits)).all() and (self.splits >= 1).all()
         if initial_lots is not None:
             lots = np.asarray(initial_lots)
@@ -124,11 +124,14 @@ class Market:
         vol = self.iv[prev]
         year0 = (self.expiry-self.dates[prev]).days.to_numpy()/365
         year2 = (self.expiry-self.dates[k+1]).days.to_numpy()/365
-        strike = self.strikes[prev]
-        old = call_value(self.stock_close[prev], strike, vol, year0)
-        predicted = self.option_mid[prev] + call_value(p2[:, :self.n], strike, vol, year2) - old
+        ratio = self.splits[k, :self.n]
+        strike = self.strikes[k]
+        # Express the previous observed premium and model anchor per new share.
+        # strike[k] contains only effective, verified terms for an adjusted contract.
+        old = call_value(self.stock_close[prev], self.strikes[prev], vol, year0) / ratio
+        predicted = self.option_mid[prev] / ratio + call_value(p2[:, :self.n], strike, vol, year2) - old
         predicted = np.maximum.reduce([predicted, p2[:, :self.n]-strike, np.zeros_like(predicted)])
-        liability = 100 * (predicted @ self.contracts[prev])
+        liability = 100 * (predicted @ self.contracts[k])
         if k+1 == len(self.dates)-1 and not self.existing_mark:
             liability += 50 * (self.contracts[prev] @ (self.option_ask[prev]-self.option_bid[prev])) + 1.65*self.contracts[k+1].sum()
         return Scenarios(p1, p2, liability, half, interest_rate(self.calendar_days[prev]),

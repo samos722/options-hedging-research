@@ -4,6 +4,8 @@
 
 ## 先看哪些结果
 
+- [2021 年美股 25 个预定日期](us_band_recovery_2021_results.md)核清两种规模各 25 窗的尾部，列出 0.02 窄带的减单、节费、净收益和可能增加的损失。
+
 - [每日基准、隔日和逐股 delta 带](us_band_results.md)分列节费、持仓收益、整本账绝对 ES 和分散效应。[ETF 借券条件检验](us_band_borrow_results.md)锁定逐股订单，单独衡量 ETF 交易的增量。[深市连续二十日留出](china_band_forward_results.md)保留中间库存和现金。
 
 - [美股首次延期与次日回补](us_reentry_results.md)比较按预期财富和按费用选单，给出逐情景门槛、实际损益及联合区间。[深市对应检验](china_reentry_results.md)列出受交易限制后真实回补所需的天数。

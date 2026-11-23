@@ -676,6 +676,57 @@ def band_borrow_rows():
     return rows
 
 
+def band_recovered_rows():
+    prefix = "delta_bands/us_band_recovery_2021_"
+    summary = pd.read_csv(HERE / (prefix + "summary.csv"))
+    bound = pd.read_csv(HERE / (prefix + "bounds.csv")).query("family=='mechanical' and block==6")
+    results = []
+    fixed = dict(
+        market="美国股票与上市期权", size_rule="oi_10pct", adv_band="high", cap_band="large",
+        policy="保留逐股每日对冲", eligible_calendar_windows=25,
+        cost_scope="模拟收盘成交，佣金、双边价差、滑点及负现金融资；冲击另计",
+        impact_sensitivity_source=prefix + "impact_summary.csv",
+    )
+    for r in summary.query("scope in ['close_repaired','verified'] and method!='daily'").merge(
+        bound[["scope", "names", "method", "net_joint_lo", "es_joint_hi"]],
+        on=["scope", "names", "method"], validate="one_to_one",
+    ).itertuples():
+        results.append(fixed | dict(
+            family=f"美国2021年覆盖复验、{r.scope}", method=r.method, names=r.names,
+            allowance_bp=0, windows=r.windows, coverage_fraction=r.windows/25, tail_mass=r.tail_mass,
+            daily_tickets=r.daily_fills, alt_tickets=r.alt_fills, net_gain_bp=r.net_gain_bp,
+            cost_saved_bp=r.cost_saved_bp, gross_holding_gain_bp=r.holding_gain_bp,
+            daily_es95_bp=r.daily_es95_bp, alt_es95_bp=r.alt_es95_bp,
+            es_change_bp=r.es_change_bp, net_joint_lo=r.net_joint_lo, es_joint_hi=r.es_joint_hi,
+            assessment="完整可估值子样本，六窗联合界限", source=prefix+"summary.csv",
+        ))
+    for name in ("full_calendar", "full_selection"):
+        source = prefix + name + ".csv"
+        report = pd.read_csv(HERE / source).query("block==6")
+        if name == "full_calendar":
+            report = report[report.family.isin(["targeted", "mechanical"])].assign(allowance_bp=0)
+        else:
+            report = report.rename(columns={"selected": "method"})
+            report["family"] = "frozen_" + report.selector
+        for r in report.itertuples():
+            results.append(fixed | dict(
+                family=f"美国2021年全日历、{r.family}", names=r.names, method=r.method,
+                allowance_bp=r.allowance_bp, windows=r.windows, coverage_fraction=1,
+                tail_mass=r.windows*.05, fully_valued_windows=r.fully_valued,
+                net_gain_bp=r.net_gain_floor_bp, net_gain_ceiling_bp=r.net_gain_ceiling_bp,
+                cost_saved_bp=r.cost_saved_floor_bp, cost_saved_ceiling_bp=r.cost_saved_ceiling_bp,
+                gross_holding_gain_bp=r.holding_gain_bp, daily_es95_bp=r.daily_es95_bp,
+                alt_es95_bp=r.alt_es95_bp, es_change_bp=r.es_change_bp,
+                daily_tickets=r.daily_fills, alt_tickets=r.alt_fills,
+                net_joint_lo=r.net_joint_lower_floor_bp, es_joint_hi=r.es_joint_upper_ceiling_bp,
+                joint_reference=source + ", six-window blocks; see three-window bounds in source",
+                impact_sensitivity_source=prefix + "full_impact.csv",
+                assessment="全25窗；净差与节费取已识别下界，整账ES按中价，研究主额度为零",
+                source=source,
+            ))
+    return results
+
+
 def china_two_session_rows():
     source="china_two_session_2025_windows.csv"
     w=pd.read_csv(HERE/source)
@@ -828,7 +879,7 @@ def main():
     assert len(legacy) == 172
     table = pd.DataFrame(legacy + us_portfolio_rows() + china_transfer_rows() + additional_us_rows()
                          + china_full_universe_rows() + china_verified_action_rows() + china_intraday_rows()
-                         + china_two_session_rows() + china_style_clock_rows() + china_split_rows() + locked_china_rows() + recovery_rows() + band_rows() + band_trait_rows() + band_borrow_rows())
+                         + china_two_session_rows() + china_style_clock_rows() + china_split_rows() + locked_china_rows() + recovery_rows() + band_rows() + band_trait_rows() + band_borrow_rows() + band_recovered_rows())
     first = ["market", "family", "names", "size_rule", "adv_band", "cap_band", "sector", "industry_book",
              "method", "windows", "allowance_bp", "policy", "assessment", "net_gain_bp", "cost_saved_bp",
              "gross_holding_gain_bp", "daily_es95_bp", "alt_es95_bp", "es_change_bp"]

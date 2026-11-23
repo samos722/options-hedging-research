@@ -8,13 +8,14 @@ import pandas as pd
 from us_style_actions import spy_close
 from us_style_data import TAPE, GROUPS, dates_for, load_reconciled, opening, raw, starts
 from us_joint_data_taq import read_snapshot
+from us_option_pilot import IDENTIFIER_TYPES
 
 
 def source_csv(root,name):
     data=root/(name+".csv")
     meta=json.loads((root/(name+".json")).read_text())
     assert hashlib.sha256(data.read_bytes()).hexdigest()==meta["sha256"]
-    return pd.read_csv(data)
+    return pd.read_csv(data,dtype=IDENTIFIER_TYPES)
 
 
 def verify_sources(start,tape,base=TAPE,market_data=None):

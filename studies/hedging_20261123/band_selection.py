@@ -133,10 +133,11 @@ def training(market, y0, y1):
     return pd.DataFrame(rows)
 
 
-def evaluate(picks):
+def evaluate(picks, raw=None):
     market = picks.market.iat[0]
     y = picks.test_year.iat[0]
-    raw = ledger(market, y)
+    if raw is None:
+        raw = ledger(market, y)
     c = planned(market, y)
     paired = []
     for choice in picks.itertuples():

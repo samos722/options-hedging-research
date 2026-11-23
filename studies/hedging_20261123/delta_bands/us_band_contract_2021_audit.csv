@@ -1,0 +1,6 @@
+start,names,ticker,optionid,exdate,expiry,options_seen,issuer_days,issue_days_since_ex,same_id_days,greek_complete_since_ex,price_match_max_cent,corrected_minus_raw_delta,issue,other_source_flags,history_complete
+2021-03-03,100,APH,135564031,2021-03-05,2021-04-16,1100,11,9,11,9,0.0,0.4656178000000001,verified_standard_adjustment,stock_quote_activity,True
+2021-06-25,100,CSGP,140824566,2021-06-28,2021-08-20,1100,11,10,11,9,0.0,0.3918338499999997,verified_standard_adjustment,complete,False
+2021-07-26,100,GE,141197694,2021-08-02,2021-08-27,1100,11,6,11,0,0.0,,ge_fractional_common_stock_cash_unverified,contract_or_row|stock_factor_change,False
+2021-09-07,50,ORI,138700420,2021-09-14,2021-10-15,550,11,6,11,6,0.0,0.28396455499999973,verified_standard_adjustment,complete,True
+2021-09-07,100,ORI,138700420,2021-09-14,2021-10-15,1100,11,6,11,6,0.0,0.28396455499999973,verified_standard_adjustment,complete,True
