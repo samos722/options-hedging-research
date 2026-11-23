@@ -19,6 +19,8 @@ python us_fixed_book_checks.py
 
 若已核实的整倍正向拆股将行权价四舍五入至美分，或特别现金分派导致标准合约行权价等额下调，在生效日该股票的 tape.csv 行填 `strike_adjustment_source`（如具体 OCC 通告编号），并记录原条款可用时点。特别现金分派还须在 dividends.csv 的同日同资产给出一笔 `distype=SD` 且金额等于行权价降幅。名册中的合约身份、交付、到期与逐日条款须一致；该检查核对提供的凭据与字段，来源真实性由输入提供者另核。普通等价拆股维持原输入格式。`python us_center_bundle_checks.py` 校验示例；有三年授权缓存时附 `--licensed` 可将 69 本逐一导出为纯股票输入、移除 gamma，再通过同一程序重建全部费用、净值及订单数。
 
+用 `python us_fixed_book.py "$workdir/book" "$workdir/etf" --persistent-etf SPY --valuation-check`，可在本地重放每日、两种买卖带（0.02/0.02 与 0.04/0.02）各自纯股票与加 ETF 的五条路径。将 SPY 换成持仓表中指定的 ETF 标识即可试验其他基金。ETF 每日最多按容量增减，正常决策时以初始名义 10% 为长仓上限，次日现金利息进入实账。模型根据逐股偏离与指定基金的 120 日同步收益下单；如有其他 ETF 期初库存，各账均按容量向零收回。输出中的 `band02_etf` 等为研究候选。若缺完整历史或该基金尾盘价则向零收回。两种股票规则的纯股票和 ETF 版本都从同一个已持账户开始。[美国实证及数学说明](us_persistent_etf_results.md)
+
 ## 输入
 
 研究用命令 `python us_fixed_book.py "$workdir/book" "$workdir/renewal" --renewal-bands --valuation-check` 会并排回放每日、固定 0.02 和在 2013 年冻结的逐股成本带。输入 `close_gamma` 为供应商在各个收盘给出的每股期权 gamma，决策按前一收盘和已生效拆股更新。缺 gamma 的名字在该次调仓向每日目标靠拢。额外的 `renewal_widths.csv` 逐日列出有资格的股票数、公共风险价格及相对带宽的第 10、50、90 百分位。所有费用按导入的费表重算。[数学模型和跨期检验](us_renewal_results.md)

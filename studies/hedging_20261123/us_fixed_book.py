@@ -485,13 +485,25 @@ def simulate(
     center_band=False,
     renewal_bands=False,
     daily_clock_bands=False,
+    persistent_etf=None,
     valuation_check=False,
 ):
     require(
-        sum((reset_depths, center_band, renewal_bands, daily_clock_bands)) <= 1,
+        sum(
+            (
+                reset_depths,
+                center_band,
+                renewal_bands,
+                daily_clock_bands,
+                persistent_etf is not None,
+            )
+        )
+        <= 1,
         "choose one replay mode",
     )
-    stock_mode = center_band or renewal_bands or daily_clock_bands
+    stock_mode = (
+        center_band or renewal_bands or daily_clock_bands or persistent_etf is not None
+    )
     m, z, sessions, config, allowance = read_bundle(folder, center_band=stock_mode)
     if stock_mode:
         from us_tail_fee import StockExecutionMarket
@@ -521,6 +533,11 @@ def simulate(
                 for tag in TAGS:
                     methods["grid_" + tag] = 0
                     rules["grid_" + tag] = partial(daily_policy.order, tag=tag)
+        if persistent_etf is not None:
+            from us_persistent_etf import make_rules
+
+            rules = make_rules(m, persistent_etf)
+            methods = dict.fromkeys(["daily", *rules], 0)
         rejoin = ()
     elif reset_depths:
         from us_reset import BUDGETS, OPTIMIZED, choose, rules as depth_rules
@@ -637,6 +654,10 @@ def simulate(
         equity_costs=asdict(m.costs),
         sources=config["sources"],
     )
+    if persistent_etf is not None:
+        recap.update(
+            persistent_etf=persistent_etf, risk_weight=0.25, impact_coefficient=m.eta
+        )
     if center_band:
         recap.update(center_band=True, delta_width=0.02, impact_coefficient=m.eta)
     if renewal_bands or daily_clock_bands:
@@ -665,6 +686,7 @@ def export(
     center_band=False,
     renewal_bands=False,
     daily_clock_bands=False,
+    persistent_etf=None,
     valuation_check=False,
 ):
     tables, recap = simulate(
@@ -673,6 +695,7 @@ def export(
         center_band=center_band,
         renewal_bands=renewal_bands,
         daily_clock_bands=daily_clock_bands,
+        persistent_etf=persistent_etf,
         valuation_check=valuation_check,
     )
     dest = Path(destination)
@@ -700,6 +723,11 @@ if __name__ == "__main__":
         help="report whole-book losses at five opening and terminal bid/ask conventions",
     )
     group = ap.add_mutually_exclusive_group()
+    group.add_argument(
+        "--persistent-etf",
+        metavar="ASSET",
+        help="compare paired symmetric and asymmetric stock bands with and without a named ETF",
+    )
     group.add_argument(
         "--center-band",
         action="store_true",
@@ -729,6 +757,7 @@ if __name__ == "__main__":
             center_band=args.center_band,
             renewal_bands=args.renewal_bands,
             daily_clock_bands=args.daily_clock_bands,
+            persistent_etf=args.persistent_etf,
             valuation_check=args.valuation_check,
         )[
             ["method", "daily_pnl_bp", "alt_pnl_bp", "net_gain_bp", "cost_saved_bp"]

@@ -11,7 +11,7 @@ from delta_bands import DATA
 from persistent_etf import choose_inventory
 from us_fixed_book import endpoint_valuations
 from us_guard_study import risks
-from us_joint_hedge import BP, full_order, interest_rate
+from us_joint_hedge import BP, DEFAULT_COSTS, full_order, interest_rate
 from us_joint_run import replay
 from us_renewal import YEARS, source
 from us_tail_fee import StockExecutionMarket, fees
@@ -27,7 +27,9 @@ def save(tag, frame):
     return frame
 
 
-def rule(m, k, book, info, scene, budget, ref, daily, *, width, fund, history):
+def rule(
+    m, k, book, info, scene, budget, ref, daily, *, width, fund, history, fund_index
+):
     spot, target, limit, half, live = info
     n = m.n
     q = full_order(book, info)
@@ -39,10 +41,10 @@ def rule(m, k, book, info, scene, budget, ref, daily, *, width, fund, history):
     )
     if not fund:
         return q, log
-    if not live or history is None or not np.isfinite(m.preclose[k, n]):
+    if not live or history is None or not np.isfinite(m.preclose[k, fund_index]):
         return q, log | {"overlay": "unavailable"}
-    price = spot[n]
-    held, capacity = int(book.held[n]), int(limit[n])
+    price = spot[fund_index]
+    held, capacity = int(book.held[fund_index]), int(limit[fund_index])
     if capacity == 0:
         return q, log | {"overlay": "capacity"}
     low = max(0, held - capacity)
@@ -58,11 +60,14 @@ def rule(m, k, book, info, scene, budget, ref, daily, *, width, fund, history):
         high,
         minimum=m.costs.minimum,
         per_lot=m.costs.per_share,
-        linear=price * (half[n] + m.costs.slippage_rate),
-        impact=m.eta * m.sigma[k, n] * price * np.sqrt(price / m.adv[k - 1, n]),
+        linear=price * (half[fund_index] + m.costs.slippage_rate),
+        impact=m.eta
+        * m.sigma[k, fund_index]
+        * price
+        * np.sqrt(price / m.adv[k - 1, fund_index]),
         carry=price * interest_rate(m.calendar_days[k], m.costs.annual_funding),
     )
-    q[n] = new - held
+    q[fund_index] = new - held
     gross = np.abs(d).sum()
     return q, log | {
         "overlay": "sized",
@@ -122,29 +127,36 @@ def audit_fund(m, orders, base, overlay):
     )
 
 
-def book(z, qty):
+def make_rules(m, fund_name, *, stock_rules=STOCKS, suffix="_etf"):
+    if fund_name not in m.assets[m.n :]:
+        raise ValueError("chosen hedge fund must appear as an ETF in positions.csv")
+    fund_index = m.assets.index(fund_name)
+    raw = m.history[:, [*range(m.n), fund_index]]
+    assert len(raw) == 120
+    history = raw - raw.mean(axis=0) if np.isfinite(raw).all() else None
+    return {
+        s + (suffix if fund else ""): partial(
+            rule, width=width, fund=fund, history=history, fund_index=fund_index
+        )
+        for s, width in stock_rules.items()
+        for fund in (False, True)
+    }
+
+
+def book(z, qty, *, costs=DEFAULT_COSTS, stock_rules=STOCKS):
     assert (
         z.funds[0] == "SPY" and z.history_returns.columns.tolist() == z.names + z.funds
     )
     assert z.history_returns.index.max() <= z.dates[0] < z.dates[1]
     z.block_unknown_capacity = True
-    m = StockExecutionMarket(z, qty)
-    raw = m.history[:, : m.n + 1]
-    assert len(raw) == 120
-    history = raw - raw.mean(axis=0) if np.isfinite(raw).all() else None
-    rules = {
-        s + ("_spy" if fund else ""): partial(
-            rule, width=width, fund=fund, history=history
-        )
-        for s, width in STOCKS.items()
-        for fund in (False, True)
-    }
+    m = StockExecutionMarket(z, qty, costs=costs)
+    rules = make_rules(m, "SPY", stock_rules=stock_rules, suffix="_spy")
     w, j, trace = replay(
         m,
         "preclose",
         debug=True,
         fallback=True,
-        method_budgets=dict.fromkeys(METHODS, 0),
+        method_budgets={m: 0 for m in METHODS if m == "daily" or m in rules},
         session_rules=rules,
     )
     w = w.merge(risks(m, j, trace), on="method", validate="one_to_one").set_index(
@@ -158,7 +170,7 @@ def book(z, qty):
     assert shift.nunique() == 1
     w["both_ask_shift_bp"] = shift.iloc[0]
     orders = {(k, method): q for k, method, q in trace}
-    for s in STOCKS:
+    for s in stock_rules:
         method = s + "_spy"
         metrics = audit_fund(m, orders, w.loc[s], w.loc[method])
         entries = j[j.method.eq(method)]

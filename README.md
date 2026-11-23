@@ -1,5 +1,7 @@
 # 卖出个股看涨期权的组合对冲研究
 
+同一批股票交易上加一只可跨日的宽基 ETF，美股 50／100 股在同一批 61 个十日窗中，ETF 本身平均贡献 +0.021／+0.027 bp；深市对称带的 ETF 边际收益在两个时期符号相反。[SPY 实验与交易费用](studies/hedging_20261123/us_persistent_etf_results.md) · [中证 500 ETF 的 53 本账](studies/hedging_20261123/china_persistent_etf_results.md)
+
 按每股 gamma 与票据成本分配带宽，原样迁至美股后四年，50／100 股分别每十日净增 0.130／0.173 bp，两组的零额外尾险均未获确认；同窗固定 0.02 带的净增更高。深市 2026 年原 12 窗净增 0.194 bp，整账 ES 增加 0.362 bp。每日最多交易一次的模型在零额外尾险训练约束下选回固定 0.02；后四年 50 股的中价尾险差联合上界为 −0.137 bp，100 股相应为 +0.005 bp。[每日时钟的优化与比较](studies/hedging_20261123/us_discrete_results.md) · [2018 年独立盘口检查](studies/hedging_20261123/us_renewal_2018_results.md) · [数学推导、交易时钟与分组结果](studies/hedging_20261123/us_renewal_results.md) · [深市费用与尾险](studies/hedging_20261123/china_renewal_results.md)
 
 卖出 50–100 个不同股票标的的 call 后，哪些组合值得少调个股、哪些交易可以用宽基或行业 ETF 替代？每个候选都和同一组合、同一报单时点的每日尾盘逐股 delta 对冲比较。主要指标是扣费后净收益和卖方整账十日预期损失（ES95，即最差 5% 情形的平均损失）。[研究目标](GOAL.md)

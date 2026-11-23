@@ -49,24 +49,28 @@ def choose_inventory(
         )
     lower, upper, held = map(int, (lower, upper, held))
 
-    def cost(order):
+    def nonlinear_cost(order):
         size = abs(order)
-        return (
-            max(minimum, per_lot * size) + (linear + impact * math.sqrt(size)) * size
-            if size
-            else 0.0
-        )
+        return max(0.0, minimum - per_lot * size) + impact * size**1.5 if size else 0.0
 
     @lru_cache(maxsize=None)
     def score(u):
-        # Omit constant -C(held). Include exact tie-breaking in discrete descent.
+        # |u-held|+u = held + 2 max(u-held,0). Drop inventory-independent
+        # constants so a flat sell interval does not wobble from pairwise rounding.
         value = (
             risk_weight * tail_mean(np.abs(residual - u * fund_move))
-            + cost(u - held)
-            + cost(u)
+            + nonlinear_cost(u - held)
+            + nonlinear_cost(u)
+            + 2 * (linear + per_lot) * max(u - held, 0)
             + u * carry
         )
-        return value, abs(u - held), u
+        return value
+
+    def preferred(u, v):
+        left, right = score(u), score(v)
+        if math.isclose(left, right, rel_tol=2e-14, abs_tol=2e-13):
+            return (abs(u - held), u) <= (abs(v - held), v)
+        return left < right
 
     candidates = {lower, upper}
     if lower <= held <= upper:
@@ -80,9 +84,13 @@ def choose_inventory(
             continue
         while a < b:
             mid = (a + b) // 2
-            if score(mid) <= score(mid + 1):
+            if preferred(mid, mid + 1):
                 b = mid
             else:
                 a = mid + 1
         candidates.add(a)
-    return min(candidates, key=score)
+    best = lower
+    for candidate in sorted(candidates):
+        if preferred(candidate, best):
+            best = candidate
+    return best

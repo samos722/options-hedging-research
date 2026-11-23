@@ -1,7 +1,6 @@
 """Freeze the US development choice and summarize paired ETF and reference books."""
 
 from argparse import ArgumentParser
-import numpy as np
 import pandas as pd
 
 from delta_bands import DATA
