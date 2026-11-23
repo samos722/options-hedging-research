@@ -1042,6 +1042,27 @@ def china_stock_cost_rows():
             bound = bounds.loc[(r.names,r.adv_band,r.cap_band)]
             row.update(net_joint_lo=bound.lo, es_joint_hi=bound.hi, joint_reference=bounds_file)
         rows.append(row)
+    original = pd.read_csv(HERE/file).query("period.str.startswith('2026_')", engine="python").set_index(
+        ["method","period"], verify_integrity=True)
+    file = "delta_bands/china_index_iv_summary.csv"
+    for r in pd.read_csv(HERE/file).itertuples():
+        period = "2026_nov" if r.period=="november" else "2026_feb_jul"
+        old = original.loc[(r.method,period)]
+        assert r.covered == r.windows
+        assert np.isclose(r.mean_net_gain_bp,old.net_gain_bp)
+        row = dict(market="深市股票与模型个股期权", family=f"中金所指数隐波期末重估/{r.quote}/{r.period}",
+                   method=r.method, names=50, adv_band="high", cap_band="large", size_rule="fixed_total",
+                   windows=r.windows, allowance_bp=0, policy="保留逐股每日对冲", source=file,
+                   assessment="相同股票路径；指数隐波共同传导情景；个股期权为模型估值",
+                   valuation="index_iv_proxy", net_gain_bp=r.mean_net_gain_bp,
+                   cost_saved_bp=old.cost_saved_bp, gross_holding_gain_bp=old.holding_gain_bp)
+        if r.windows > 1:
+            row.update(tail_mass=.05*r.windows, daily_es95_bp=r.new_daily_es_bp,
+                       alt_es95_bp=r.new_alt_es_bp, es_change_bp=r.new_es_change_bp)
+        else:
+            row.update(daily_realized_loss_bp=r.new_daily_realized_loss_bp,
+                       alt_realized_loss_bp=r.new_alt_realized_loss_bp)
+        rows.append(row)
     return rows
 
 

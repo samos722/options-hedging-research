@@ -729,6 +729,49 @@ def check_hedge_assignment():
             agree(sum(float(r[field]) for r in cohort)/3,summary[field])
         assert float(summary["es_change_lo"]) <= float(summary["feasible_es_lo"]) < 0
         assert float(summary["es_change_hi"]) >= float(summary["feasible_es_hi"]) > 0
+    index_iv = records("china_index_iv_source.csv")
+    assert len(index_iv)==30 and len({r["date"] for r in index_iv})==15
+    assert sum(r["monthly_match"]=="True" for r in index_iv)==26
+    for row in index_iv:
+        lo,hi = float(row["short_days"]),float(row["long_days"])
+        assert lo<=30<=hi and row["status"]=="covered"
+        weight = (30-lo)/(hi-lo) if lo != hi else 0
+        agree(math.sqrt(((1-weight)*lo*float(row["short_iv"])**2 + weight*hi*float(row["long_iv"])**2)/30),row["iv30"])
+    marks = records("china_index_iv_windows.csv")
+    assert len(marks)==78
+    for r in marks:
+        assert r["status"]=="covered"
+        for book in ("daily","alt"):
+            agree(float(r["old_"+book+"_loss_bp"])+float(r["liability_shift_bp"]),r["new_"+book+"_loss_bp"])
+        agree(float(r["new_daily_loss_bp"])-float(r["new_alt_loss_bp"]),r["net_gain_bp"])
+    for s in records("china_index_iv_summary.csv"):
+        group = [r for r in marks if r["method"]==s["method"] and r["quote"]==s["quote"] and
+                 r["signal"].startswith("2026-11")==(s["period"]=="november")]
+        agree(len(group), s["covered"])
+        for book in ("daily","alt"):
+            field = f"new_{book}_loss_bp"
+            if len(group)==1:
+                agree(group[0][field],s[f"new_{book}_realized_loss_bp"])
+            else:
+                agree(es95([-float(r[field]) for r in group]),s[f"new_{book}_es_bp"])
+                assert max(group,key=lambda r:float(r[field]))["signal"]==s[f"new_{book}_tail"]
+    signs = defaultdict(list)
+    for r in records("china_index_iv_loading.csv"):
+        signs[r["method"],r["quote"]].append(r)
+        low,high = float(r["es_lower_bp"]),float(r["es_upper_bp"])
+        assert low <= high+1e-9
+        if r["sign"]=="more_loss":
+            assert low>0
+        elif r["sign"]=="less_loss":
+            assert high<0
+        elif r["sign"]=="equal":
+            assert max(abs(low),abs(high))<=1e-9
+        else:
+            assert r["sign"]=="boundary" and float(r["right"])-float(r["left"])<=0.0001
+    assert len(signs)==6
+    for g in signs.values():
+        assert float(g[0]["left"])==0 and float(g[-1]["right"])==1
+        assert all(float(a["right"])==float(b["left"]) for a,b in zip(g,g[1:]))
     print("Verified US and Shenzhen hedge accounts, 332 portfolio assignments, 650 single-stock outcomes and the early paired bounds.")
 
 
