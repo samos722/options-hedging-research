@@ -41,6 +41,8 @@ PAGES = ["GOAL.md", "README.md", "WORKSPACE.md", "docs/README.md",
          "studies/hedging_20261123/us_band_results.md", "studies/hedging_20261123/china_band_results.md",
          "studies/hedging_20261123/us_band_borrow_results.md", "studies/hedging_20261123/china_band_forward_results.md", "studies/hedging_20261123/delta_bands/README.md",
          "studies/hedging_20261123/us_intraday_option_source.md", "archive/README.md",
+         "studies/hedging_20261123/us_structural_results.md", "studies/hedging_20261123/china_structural_results.md",
+         "studies/hedging_20261123/structural_tail_attribution.md", "studies/hedging_20261123/us_later_source_2023.md",
          "maintenance/README.md", "src/README.md", "report/README.md"]
 MARKDOWN_LINK = re.compile(r"\]\(([^)]+)\)")
 EXCLUDE = {".git", "__pycache__", ".venv", "node_modules", ".DS_Store"}
@@ -369,6 +371,55 @@ def check_ticket_ledgers():
     print(f"Verified {groups} US whole-ticket comparisons and {china} Shenzhen fee accounts.")
 
 
+def check_structural_ledgers():
+    """Verify primary absolute tails using paired windows and historical-order receipts."""
+    root = REPORT.parent
+    def rows(path):
+        opener = gzip.open if path.suffix == ".gz" else open
+        with opener(path, "rt", encoding="utf-8") as f:
+            return list(csv.DictReader(f))
+
+    def agree(number, expected):
+        if not math.isclose(float(number), expected, rel_tol=0, abs_tol=2e-7):
+            raise ValueError(f"Structural ledger mismatch: {number} vs {expected}")
+
+    count = 0
+    attribution = rows(root / "structural_tail_attribution.csv")
+    for result in attribution:
+        year = result["period"]
+        if result["market"] == "US":
+            source = root / "delta_bands" / f"us_structural_{year}_windows.csv.gz"
+            group = ("names", "portfolio", "size_rule", "funds")
+            sample = [r for r in rows(source) if result["scope"] != "strict" or r["original_status"] == "complete"]
+            first, second, sign = "daily_pnl_bp", "alt_pnl_bp", 1
+        else:
+            years = (2024, 2025) if year == "pooled" else (year,)
+            sample = [r for y in years for r in rows(root / f"china_structural_windows_{y}.csv.gz")]
+            group = ("names", "adv_band", "cap_band")
+            first, second, sign = "daily_loss_bp", "alt_loss_bp", -1
+        sample = [r for r in sample if r["method"] == "structural" and all(r[k]==result[k] for k in group)]
+        assert len(sample) == int(result["windows"])
+        diff = es95(sign * float(r[second]) for r in sample) - es95(sign * float(r[first]) for r in sample)
+        agree(result["realized_es_change_bp"], diff)
+        agree(result["realized_es_change_bp"], sum(float(result[k]) for k in (
+            "daily_tail_fee_term_bp","daily_tail_holding_term_bp","tail_reselection_bp")))
+        assert float(result["tail_reselection_bp"]) >= -2e-7
+        count += 1
+    receipts = rows(root/"china_industry_sources.csv")
+    assert len(receipts)==10 and len({r["sha256"] for r in receipts})==10
+    assert len({r["vintage"] for r in receipts})==5
+    starts = rows(root / "us_later_source_2023_snapshots.csv")
+    coverage = rows(root / "us_later_source_2023_coverage.csv")
+    assert len(starts)==12 and len(coverage)==24
+    assert len({r["start"] for r in starts})==12 and all(r["kind"]=="signed_taq" for r in starts)
+    assert sum(int(r["regular_days"]) for r in starts)==120
+    china = rows(root/"china_structural_summary.csv")
+    for row in china:
+        agree(row["net_gain_bp"], float(row["cost_saved_bp"]) + float(row["holding_gain_bp"]))
+        agree(row["es_change_bp"], float(row["alt_es95_bp"]) - float(row["daily_es95_bp"]))
+    print(f"Verified {count} realized structural tail decompositions, {len(china)} Shenzhen summaries and 12 US source snapshots.")
+
+
 def check(local=False):
     with REPORT.open("rb") as report:
         if report.read(5) != b"%PDF-":
@@ -404,6 +455,7 @@ def check(local=False):
     check_us_delta_ledgers()
     check_band_ledgers()
     check_ticket_ledgers()
+    check_structural_ledgers()
     print(f"Verified report, archived text and {count} document links.")
 
 

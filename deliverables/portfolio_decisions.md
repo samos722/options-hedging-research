@@ -10,6 +10,8 @@
 
 隔日调仓、逐股 delta 偏离超过 0.05 才调回中心是简单对照，0.02、0.10 为固定敏感性。若复杂规则只优于每日、尚未显示比简单规则多创造收益，单列其增量价值。ETF 是否省费要计买卖价差、佣金、融资、跟踪偏差；允许做空时还要计券源、借券费和空头股息。[中美不交易带](../studies/hedging_20261123/us_band_results.md) [ETF 条件券源试验](../studies/hedging_20261123/us_band_borrow_results.md)
 
+在同一时间和持仓下，先核验次日回补能力，再衡量持仓偏离在卖方整账最坏日期的损益。美股历史与深市尚未支持按行业或股数自动放宽零额外风险预算。[美股与行业 ETF](../studies/hedging_20261123/us_structural_results.md) · [深市实体整手](../studies/hedging_20261123/china_structural_results.md) · [尾部费用与持仓解释](../studies/hedging_20261123/structural_tail_attribution.md)
+
 ### 本轮可用于选规则的分组结果
 
 | 组合 | 相对逐股每日账的证据 | 当前决策 |

@@ -6,6 +6,7 @@
 
 | 想了解什么 | 从哪里看 |
 |---|---|
+| 哪些小单能安全留到明天，有没有单独的行业效应 | [美国市场、行业和单股压力](studies/hedging_20261123/us_structural_results.md) · [深市实际回补与净收益](studies/hedging_20261123/china_structural_results.md) · [整账尾部的费用与持仓分解](studies/hedging_20261123/structural_tail_attribution.md)。 |
 | 按每笔交易成本与整账 ES 决定延后哪些股票订单，ETF 能否帮忙 | [美国同账比较](studies/hedging_20261123/us_tail_fee_results.md)及[中美最低佣金的收益上限](studies/hedging_20261123/ticket_floor_results.md)。 |
 | 导入实际期初持仓、比较订单和全账 P&L | [美股固定账本输入与运行示例](studies/hedging_20261123/us_fixed_book.md)支持 50–100 个标的、实际现金和两只对冲 ETF。 |
 | 股票数本身能否解释窄带收益 | [50／75／100 只、两种配仓](studies/hedging_20261123/us_nested_results.md)及[25 期完整日历](studies/hedging_20261123/us_nested_ge_results.md)。 |
