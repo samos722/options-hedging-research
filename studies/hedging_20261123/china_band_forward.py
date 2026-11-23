@@ -100,7 +100,7 @@ def journal(p,ex,taxes,states,orders,acct,ledger,rule,log):
     return result
 
 
-def evaluate(e,cov,p,scenes,next_signal,ex,taxes,*,source):
+def evaluate(e,cov,p,scenes,next_signal,ex,taxes,*,source,methods=METHODS,policy_class=Policy):
     events=source["events"]
     plan_cash=event_schedule(p,events)
     conditioned=forward_scenes(scenes,p,events)
@@ -108,13 +108,13 @@ def evaluate(e,cov,p,scenes,next_signal,ex,taxes,*,source):
     n=len(p.members)
     assert p.expiry_days==30 and p.weights is None and p.strike==1.
     daily_account = None
-    for rule in ("daily",*METHODS):
+    for rule in ("daily",*methods):
         dist=DistributionAccount(p.dates,plan_cash)
         states,orders=[],[]
         choose=None
         if rule!="daily":
             assert daily_account is not None
-            choose=Policy(rule,daily_account.states,conditioned,ex,np.full(n,1./n))
+            choose=policy_class(rule,daily_account.states,conditioned,ex,np.full(n,1./n))
         acct=account(p,CAPITAL,1,np.zeros((2,n)),"lag_limits_long",joint_policy=choose,
                      execution=ex,sell_tax=taxes,distribution_account=dist,state_history=states,audit=orders)
         if rule=="daily":
