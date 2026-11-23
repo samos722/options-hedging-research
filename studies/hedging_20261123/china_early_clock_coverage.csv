@@ -1,0 +1,4 @@
+start,expected,certified_halts,verified_with_halts,complete_live_names,missing_names,strict_complete,missing_with_legal_low_high,adjacent_unadjusted,adjacent_adjusted,adjacent_two_labels,adjacent_two_positive_volume,adjacent_close_reconciled,historical_returns,adv_eval,max_print_minutes_before_1429,direct_trade,direct_missing,full_halt_carry
+2010-03-01,550,2,484,44,000594|000916|000780|000540|000562|000024,False,66,66,0,66,66,66,6000,550,1,482,66,2
+2010-09-01,550,7,528,48,000046|000540,False,22,22,0,22,22,22,6000,550,1,521,22,7
+2011-03-01,550,5,506,46,000418|000979|000022|000527,False,44,33,11,44,42,44,6000,550,2,501,44,5
