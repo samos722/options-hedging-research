@@ -28,4 +28,6 @@
 
 五期中上协行业名册的发布日期从 2024-02-08 到 2025-09-30，逐期 5,178、5,332、5,334、5,384、5,413 个股票代码。对同一发布方两种排版的完整代码与行业大类逐一核对，全部一致。按建账前最近一期连接，295 个有已发名册的组别窗口中，21,794 / 21,850 个股票出现次数能匹配。其余 24 个窗口早于本研究最早名册的可用日，仍保留在账内，行业未知。相同固定期权簿在相对隔夜持仓估值中抵消，最终 ES 仍包含卖出期权、现金和对冲仓。深圳压力按相对库存加估值误差；历史双日情景与实际账保留当地整手、方向、税费及融资规则。[规则与推导](china_structural_protocol.md) · [逐文件来源和校验值](china_industry_sources.csv) · [中上协分类档案](https://www.capco.org.cn/#/services/articleList?parentId=147&categoryId=127&expanded=116)
 
+另用三个发行人当期披露的变更复核历史归类。中绿电 000537 为电力、热力生产和供应业，天圣制药 002872 为医药制造业，与 2023 年上半年名册一致。玉龙股份 601028 的 2023 年下半年名册仍为批发业，2024 年上半年名册改为有色金属矿采选业，与其 2024-10-16 公告中的新旧大类一致。三份原件的散列和近邻文字核对可用 `python china_structural_checks.py --issuer-filings` 重现。其余成分的验证范围仍为两份同源历史档案。[中绿电季度报告](https://static.cninfo.com.cn/finalpage/2024-04-30/1219916583.PDF) · [天圣制药年报摘要](https://static.cninfo.com.cn/finalpage/2024-04-26/1219835984.PDF) · [玉龙股份变更公告](https://static.cninfo.com.cn/finalpage/2024-10-16/1221395732.PDF)
+
 在研究目录运行 `python china_industry_source.py --fetch` 校验公开名册，`python china_structural.py 2024` 和 `python china_structural.py 2025` 从授权输入重放，`python china_structural_results.py` 可直接从仓库内账本重建本表的底稿。逐笔库存、两账财富恒等式、基准和旧策略复现均已核对。[策略](china_structural.py) · [逐案例测试](china_structural_checks.py)

@@ -1,10 +1,14 @@
 """Independently enumerate signed ticket fills, mark shocks and publication timing."""
 
+from argparse import ArgumentParser
+from hashlib import sha256
+import re
+import subprocess
 from types import SimpleNamespace
 
 import numpy as np
 
-from china_industry_source import extract, known_codes
+from china_industry_source import ROOT, extract, known_codes, retrieve
 from china_structural import mark_floor
 
 
@@ -41,5 +45,36 @@ def verify():
     print("Verified scalar signed-fill marks, zero deviations and CAPCO date/parse boundaries.")
 
 
+FILINGS = [
+    ('000537', '2024-04-30/1219916583', '2023H1', 44, 'D44', '02fe5b109d4d0a3c94192cfdb409a2ec66572c29a99bb2e2f523d0fe4dc11e18'),
+    ('002872', '2024-04-26/1219835984', '2023H1', 27, 'CE27', '8047803d07aa1b06fa6f5f2750fcbdeb47353a973be46bf4417e94dbf8441992'),
+    ('601028', '2024-10-16/1221395732', '2024H1', 9, 'B09', '01113ab23b16f8e2acdf0a0e40689c06d07b52249ce731ac6cb39574d962a7d0'),
+]
+
+
+def issuer_filings():
+    # Public notices issued near the classification date provide a second publisher.
+    from china_industry_source import classifications
+    base = ROOT / "issuer_filings"
+    base.mkdir(parents=True, exist_ok=True)
+    for ticker, path, vintage, division, tag, digest in FILINGS:
+        pdf = base / (ticker + ".pdf")
+        data = retrieve(pdf, "https://static.cninfo.com.cn/finalpage/" + path + ".PDF", b"%PDF")
+        assert sha256(data).hexdigest() == digest
+        text = re.sub(r"\s+", "", subprocess.check_output(["pdftotext", "-layout", str(pdf), "-"]).decode())
+        period = vintage[:4] + ("年上半年" if vintage.endswith("1") else "年下半年")
+        phrase = period + "上市公司行业分类结果"
+        assert ticker in text and phrase in text
+        around = text.index(phrase)
+        assert tag in text[max(0, around-100):around+125]
+        assert classifications(vintage)[ticker] == division
+    assert classifications("2023H2")["601028"] == 51
+    print("Verified three issuer disclosures, including the prior wholesale classification of 601028.")
+
+
 if __name__ == "__main__":
+    args = ArgumentParser(description=__doc__)
+    args.add_argument("--issuer-filings", action="store_true")
     verify()
+    if args.parse_args().issuer_filings:
+        issuer_filings()
