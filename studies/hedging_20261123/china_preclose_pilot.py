@@ -1,6 +1,7 @@
 """Replay frozen Shenzhen 100-name books with prices known before the auction."""
 from argparse import ArgumentParser
 from concurrent.futures import ThreadPoolExecutor
+from copy import copy
 
 import numpy as np
 import pandas as pd
@@ -10,7 +11,7 @@ from china_cash_distributions import CashDistributions
 from china_historical import inputs
 from china_preclose_data import START,fetch_symbol
 from china_transfer_lots import LotExecution
-from conditional_tail_policy import RATE,Scenarios,replay
+from conditional_tail_policy import RATE,Scenarios,replay,top_mean
 from size_execution import CAPITALS,FUNDS,matched_groups,prepared_books
 from split_policy import HERE
 
@@ -69,6 +70,18 @@ def intraday_window(entry,cov,path,source):
     rows=replay(cov,path,capital,["paired_orders"],scenes=scenes,audits=audits,sell_tax=rate,execution=execution)
     for k,(_,filled) in enumerate(audits["paired_orders"],start=1):
         assert not filled[~path.preclose_tradable[k]].any()
+    if entry["signal"]==START:
+        # Change the auction and every later close. The order already submitted
+        # that afternoon, and every earlier order, must remain identical.
+        for k in (1,5,9):
+            shocked=copy(path)
+            shocked.prices=path.prices.copy()
+            shocked.prices[k:]*=np.linspace(.88,1.12,len(assets))
+            check={}
+            replay(cov,shocked,capital,["paired_orders"],scenes=scenes,audits=check,
+                   sell_tax=rate,execution=execution)
+            for original,changed in zip(audits["paired_orders"][:k],check["paired_orders"][:k]):
+                np.testing.assert_array_equal(original[0],changed[0])
     return entry|dict(clock="14:30",eligible_scenarios=len(first),terminal=str(path.dates[-1].date()),
         zero_volume_stock_decisions=int((~path.preclose_tradable[1:,:stock_count]).sum()))|rows[0]
 
@@ -112,6 +125,30 @@ def run(all_dates=False):
     comparison=pd.concat([old[old.signal.eq(START)].assign(clock="prior close"),result[result.signal.eq(START)]])
     comparison[cols].to_csv(HERE/"china_preclose_pilot.csv",index=False)
     print(comparison[cols].to_string(index=False))
+    if all_dates:
+        assert set(calendar.index)==set(pd.DataFrame(coverage).signal)
+        summarize_clocks(old,result)
+
+
+def summarize_clocks(old,result):
+    paired=old[old.signal.isin(result.signal)]
+    assert len(paired)==len(result) and set(paired.signal)==set(result.signal)
+    out=[]
+    for label,dates in [("all",result.signal),("after_pilot",result.loc[result.signal.ne(START),"signal"])]:
+        for clock,frames in [("prior close",paired),("14:30",result)]:
+            g=frames[frames.signal.isin(dates)].sort_values("signal")
+            if g.empty:
+                continue
+            assert (g.terminal.iloc[:-1].to_numpy()<=g.signal.iloc[1:].to_numpy()).all()
+            base,alt=top_mean(np.stack([g.daily_loss_bp,g.alt_loss_bp]))
+            np.testing.assert_allclose(g.net_gain_bp,g.cost_saved_bp-g.D_bp,atol=1e-7)
+            out.append(dict(sample=label,clock=clock,windows=len(g),positive=int((g.net_gain_bp>1e-8).sum()),
+                net_gain_bp=g.net_gain_bp.mean(),cost_saved_bp=g.cost_saved_bp.mean(),gross_bp=-g.D_bp.mean(),
+                daily_es95_bp=base,alt_es95_bp=alt,es_change_bp=alt-base,tail_mass=len(g)*.05,
+                daily_fills=g.daily_fills.mean(),alt_fills=g.alt_fills.mean()))
+    results=pd.DataFrame(out)
+    results.to_csv(HERE/"china_preclose_2025_summary.csv",index=False)
+    print(results.to_string(index=False))
 
 
 if __name__=="__main__":

@@ -231,6 +231,28 @@ def china_verified_action_rows():
     return out
 
 
+def china_intraday_rows():
+    file="china_preclose_2025_windows.csv"
+    actual=pd.read_csv(HERE/file)
+    prior=pd.read_csv(HERE/"china_universe_2025_windows.csv.gz").query(
+        "adv_band=='low' and cap_band=='small' and names==100 and method=='paired_orders'")
+    old=prior[prior.signal.isin(actual.signal)]
+    planned=pd.read_csv(HERE/"china_preclose_2025_coverage.csv")
+    assert set(old.signal)==set(actual.signal)==set(planned.loc[planned.status.eq("complete"),"signal"])
+    out=[]
+    for label,g,source in [("14:30",actual,file),("前一收盘",old,"china_universe_2025_windows.csv.gz")]:
+        for subset,exclude in [("完整",False),("先导窗外",True)]:
+            data=g[g.signal.ne("2025-01-20")] if exclude else g
+            formed=len(planned)-int(exclude)
+            out.append(paired_row(data,0.)|dict(market="中国股票与模型期权",size_rule="fixed_total",
+                source=source,family=f"2025年深市同日期报单时钟、{label}、{subset}",
+                adv_band="low",cap_band="small",names=100,method="paired_orders",
+                eligible_calendar_windows=formed,coverage_fraction=len(data)/formed,tail_mass=.05*len(data),
+                stamp_tax_saved_bp=data.stamp_tax_saved_bp.mean(),infeasible_decision_share=data.infeasible.sum()/data.decisions.sum(),
+                cost_scope="相同日期收市撮合代理，整手、最低佣金、价差、印花税、冲击与负现金融资"))
+    return out
+
+
 def us_portfolio_rows():
     """Only compare complete, identical books underlying each registered method."""
     rows = []
@@ -350,7 +372,7 @@ def main():
     legacy = china_rows() + us_rows()
     assert len(legacy) == 172
     table = pd.DataFrame(legacy + us_portfolio_rows() + china_transfer_rows() + additional_us_rows()
-                         + china_full_universe_rows() + china_verified_action_rows())
+                         + china_full_universe_rows() + china_verified_action_rows() + china_intraday_rows())
     first = ["market", "family", "names", "size_rule", "adv_band", "cap_band", "sector", "industry_book",
              "method", "windows", "allowance_bp", "policy", "assessment", "net_gain_bp", "cost_saved_bp",
              "gross_holding_gain_bp", "daily_es95_bp", "alt_es95_bp", "es_change_bp"]
