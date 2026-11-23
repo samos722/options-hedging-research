@@ -160,8 +160,8 @@ def load_book(start, n, supplemental=False):
     return z, b, lots, (status if size == "formed" else status + "|" + size)
 
 
-def verify_initial_oi(start, b, expected):
-    prev = source_csv(BASE / start, "prior_oi").set_index("optionid").loc[b.optionid]
+def verify_initial_oi(start, b, expected, base=BASE):
+    prev = source_csv(base / start, "prior_oi").set_index("optionid").loc[b.optionid]
     assert prev.date.eq(expected).all() and prev.index.is_unique
     for key in ("secid", "exdate", "strike_price"):
         np.testing.assert_array_equal(prev[key].to_numpy(), b[key].to_numpy())
@@ -171,7 +171,7 @@ def verify_initial_oi(start, b, expected):
         and prev.contract_size.eq(100).all()
     )
     np.testing.assert_array_equal(prev.open_interest.to_numpy(), b.prior_oi.to_numpy())
-    meta = json.loads((BASE / start / "prior_oi.json").read_text())
+    meta = json.loads((base / start / "prior_oi.json").read_text())
     assert "optionm_all.opprcd" + expected[:4] in meta["sql"]
 
 

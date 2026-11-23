@@ -13,7 +13,7 @@ from us_option_pilot import cached
 ROOT = CACHE / "2021" / "band_close_recovery"
 
 
-def verified_close(z, when, asset, cr):
+def verified_close(z, when, asset, cr, root=ROOT):
     if asset in z.names:
         mark = z.om_stock_close.at[when, asset]
         unique = True
@@ -21,13 +21,13 @@ def verified_close(z, when, asset, cr):
         date = str(when.date())
         rows = cached(
             f"fund_{cr.ticker}_{date}",
-            """WITH names AS (
+            f"""WITH names AS (
             SELECT DISTINCT ON (secid) secid,cusip FROM optionm_all.secnmd
             WHERE effect_date<=%s ORDER BY secid,effect_date DESC)
-            SELECT n.secid,p.close FROM names n JOIN optionm_all.secprd2021 p USING(secid)
+            SELECT n.secid,p.close FROM names n JOIN optionm_all.secprd{int(z.start[:4])} p USING(secid)
             WHERE n.cusip=%s AND p.date=%s ORDER BY n.secid""",
             (date, str(cr.cusip), date),
-            ROOT,
+            root,
         )
         unique = len(rows) == 1
         mark = rows.close.iloc[0] if unique else np.nan
@@ -38,7 +38,7 @@ def verified_close(z, when, asset, cr):
     )
 
 
-def repair_quotes(z, listing):
+def repair_quotes(z, listing, root=ROOT):
     """Mutate the panel's execution quotes/masks only; return audit records, including unresolved cells."""
     bids = pd.concat([z.stock_bid, z.etf_bid], axis=1).copy()
     asks = pd.concat([z.stock_ask, z.etf_ask], axis=1).copy()
@@ -77,10 +77,10 @@ def repair_quotes(z, listing):
             cr.ticker,
             int(ids[asset]),
             cr,
-            ROOT,
+            root,
             "ETF" if asset in z.funds else "A",
         )
-        closed = verified_close(z, day, asset, cr)
+        closed = verified_close(z, day, asset, cr, root)
         use = "unresolved"
         if proof["usable"]:
             bids.iat[k, j], asks.iat[k, j] = proof["bid"], proof["ask"]
