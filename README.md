@@ -6,6 +6,7 @@
 
 | 想了解什么 | 从哪里看 |
 |---|---|
+| 按每笔交易成本与整账 ES 决定延后哪些股票订单，ETF 能否帮忙 | [美国同账比较](studies/hedging_20261123/us_tail_fee_results.md)及[中美最低佣金的收益上限](studies/hedging_20261123/ticket_floor_results.md)。 |
 | 导入实际期初持仓、比较订单和全账 P&L | [美股固定账本输入与运行示例](studies/hedging_20261123/us_fixed_book.md)支持 50–100 个标的、实际现金和两只对冲 ETF。 |
 | 股票数本身能否解释窄带收益 | [50／75／100 只、两种配仓](studies/hedging_20261123/us_nested_results.md)及[25 期完整日历](studies/hedging_20261123/us_nested_ge_results.md)。 |
 | 2021 年美股 25 个预定窗口都算进去，窄带是否达标 | [50／100 只的净收益、绝对尾部及费用](studies/hedging_20261123/us_band_recovery_2021_results.md)。 |

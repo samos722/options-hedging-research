@@ -35,7 +35,8 @@ PAGES = ["GOAL.md", "README.md", "WORKSPACE.md", "docs/README.md",
          "studies/hedging_20261123/us_delta_signal_protocol.md",
          "studies/hedging_20261123/us_reentry_results.md", "studies/hedging_20261123/china_reentry_results.md",
          "studies/hedging_20261123/us_fixed_book.md", "studies/hedging_20261123/us_nested_results.md",
-         "studies/hedging_20261123/us_nested_ge_results.md",
+         "studies/hedging_20261123/us_nested_ge_results.md", "studies/hedging_20261123/us_tail_fee_results.md",
+         "studies/hedging_20261123/ticket_floor_results.md", "studies/hedging_20261123/us_tail_fee_source_2019_results.md",
          "studies/hedging_20261123/us_band_recovery_2021_results.md", "studies/hedging_20261123/us_band_contract_2021_results.md",
          "studies/hedging_20261123/us_band_results.md", "studies/hedging_20261123/china_band_results.md",
          "studies/hedging_20261123/us_band_borrow_results.md", "studies/hedging_20261123/china_band_forward_results.md", "studies/hedging_20261123/delta_bands/README.md",
@@ -323,6 +324,51 @@ def check_band_ledgers():
     )
 
 
+def check_ticket_ledgers():
+    """Recompute paired P&L, the absolute ES difference and the financed floor from published ledgers."""
+    folder = REPORT.parent / "delta_bands"
+    def read(name):
+        path = folder / name
+        opener = gzip.open if path.suffix == ".gz" else open
+        with opener(path, "rt", encoding="utf-8") as stream:
+            return list(csv.DictReader(stream))
+
+    def agree(actual, expected, origin):
+        if not math.isclose(float(actual), expected, rel_tol=0., abs_tol=2e-7):
+            raise ValueError(f"Independent cash or loss check failed, {origin}")
+
+    groups = 0
+    for year in (2019, 2021, 2025):
+        for family, candidate, net_col in (("us_tail_fee", None, "mean_net_bp"), ("us_ticket_etf", "ticket_etf", "net_gain_bp")):
+            prefix = f"{family}_{year}_"
+            windows = read(prefix + "windows.csv.gz")
+            for row in windows:
+                agree(row["net_gain_bp"], float(row["gross_holding_gain_bp"])+float(row["cost_saved_bp"]), prefix)
+            for row in read(prefix + "summary.csv"):
+                subset = [w for w in windows if w["names"] == row["names"] and
+                          (row["scope"] != "strict" or w["original_status"] == "complete")]
+                reference = {w["start"]:float(w["alt_pnl_bp"]) for w in subset if w["method"]==row["reference"]}
+                selected = {w["start"]:float(w["alt_pnl_bp"]) for w in subset if w["method"]==(candidate or row["method"])}
+                if selected.keys() != reference.keys() or len(selected) != int(row["windows"]):
+                    raise ValueError(f"Unpaired reference, {prefix}")
+                diff = [v-reference[d] for d,v in selected.items()]
+                agree(row[net_col], sum(diff)/len(diff), prefix)
+                agree(row["es_diff_bp"], es95(selected.values())-es95(reference.values()), prefix)
+                groups += 1
+    china = 0
+    for year in (2024, 2025):
+        for row in read(f"china_ticket_floor_{year}.csv.gz"):
+            funded = float(row["min_funded_bp"])
+            agree(funded, float(row["no_minimum_pnl_bp"])-float(row["pnl_bp"]), year)
+            agree(funded, float(row["direct_floor_bp"])+float(row["financing_floor_bp"]), year)
+            if funded < -1e-8 or int(row["floor_tickets"]) > int(row["fills"]):
+                raise ValueError(f"Invalid minimum commission bound, {year}")
+            china += 1
+    if china != 638:
+        raise ValueError("The paired Shenzhen sample changed")
+    print(f"Verified {groups} US whole-ticket comparisons and {china} Shenzhen fee accounts.")
+
+
 def check(local=False):
     with REPORT.open("rb") as report:
         if report.read(5) != b"%PDF-":
@@ -357,6 +403,7 @@ def check(local=False):
     check_style_results()
     check_us_delta_ledgers()
     check_band_ledgers()
+    check_ticket_ledgers()
     print(f"Verified report, archived text and {count} document links.")
 
 

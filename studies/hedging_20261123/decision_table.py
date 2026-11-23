@@ -756,6 +756,56 @@ def nested_rows():
     return rows
 
 
+def ticket_cost_rows():
+    rows = []
+    for year in (2019, 2021, 2025):
+        source = f"delta_bands/us_tail_fee_{year}_summary.csv"
+        bounds = pd.read_csv(HERE / f"delta_bands/us_tail_fee_{year}_bounds.csv")
+        gains = pd.read_csv(HERE / source).query("reference=='daily'")
+        for r in gains.itertuples():
+            confidence = bounds[(bounds.reference=="daily") & (bounds.scope==r.scope) & (bounds.names==r.names)]
+            values = dict(
+                market="美国股票与上市期权", family=f"美国{year}年逐笔最低费与整账ES/{r.scope}",
+                names=r.names, size_rule="oi_10pct", adv_band="high", cap_band="large",
+                method=r.method, windows=r.windows, allowance_bp=r.allowance_bp,
+                eligible_calendar_windows=r.planned, coverage_fraction=r.windows/r.planned, tail_mass=.05*r.windows,
+                policy="保留逐股每日对冲", assessment="已登记整账ES判定；非零预算为敏感性",
+                net_gain_bp=r.mean_net_bp, cost_saved_bp=r.cost_saved_bp, gross_holding_gain_bp=r.holding_gain_bp,
+                daily_es95_bp=r.reference_es_bp, alt_es95_bp=r.absolute_es_bp, es_change_bp=r.es_diff_bp,
+                daily_tickets=r.ref_tickets, alt_tickets=r.avg_tickets, commission_saved_bp=r.commission_saved_bp,
+                spread_saved_bp=r.equity_spread_saved_bp, extra_slippage_saved_bp=r.slippage_saved_bp,
+                impact_saved_bp=r.impact_saved_bp, funding_saved_bp=r.funding_saved_bp, source=source,
+                cost_scope="研究逐笔最低费和0.2平方根冲击；逐日重算负现金融资",
+            )
+            if r.allowance_bp == 0:
+                assert set(confidence.block)=={3,6}
+                values.update(net_joint_lo=confidence.net_joint_lo.min(), es_joint_hi=confidence.es_joint_hi.max(),
+                              joint_reference=f"delta_bands/us_tail_fee_{year}_bounds.csv (3/6窗取保守端点)")
+            rows.append(values)
+        fund_source = f"delta_bands/us_ticket_etf_{year}_summary.csv"
+        funds = pd.read_csv(HERE / fund_source).query("reference=='daily'")
+        fb = pd.read_csv(HERE / f"delta_bands/us_ticket_etf_{year}_bounds.csv").query("reference=='daily'")
+        fund_windows = pd.read_csv(HERE / f"delta_bands/us_ticket_etf_{year}_windows.csv.gz").query("method=='ticket_etf'")
+        for r in funds.itertuples():
+            g = fund_windows[fund_windows.names.eq(r.names)]
+            if r.scope == "strict":
+                g = g[g.original_status.eq("complete")]
+            assert len(g) == r.windows
+            ci = fb[fb.scope.eq(r.scope) & fb.names.eq(r.names)]
+            assert set(ci.block)=={3, 6}
+            rows.append(dict(market="美国股票与上市期权", family=f"美国{year}年逐笔延期与ETF联合选单/{r.scope}",
+                names=r.names, size_rule="oi_10pct", adv_band="high", cap_band="large",
+                method="ticket_etf", windows=r.windows, allowance_bp=0, eligible_calendar_windows=r.planned,
+                coverage_fraction=r.windows/r.planned, tail_mass=.05*r.windows, policy="保留逐股每日对冲",
+                assessment="探索性联合优化，允许两只多头ETF与次日回补",
+                net_gain_bp=r.net_gain_bp, cost_saved_bp=r.cost_saved_bp, gross_holding_gain_bp=r.gross_gap_bp,
+                daily_es95_bp=top_mean(-g.daily_pnl_bp)[0], alt_es95_bp=top_mean(-g.alt_pnl_bp)[0], es_change_bp=r.es_diff_bp,
+                daily_tickets=r.ref_tickets, alt_tickets=r.tickets, etf_tickets=r.fund_tickets/r.windows,
+                net_joint_lo=ci.net_joint_lo.min(), es_joint_hi=ci.es_joint_hi.max(), source=fund_source,
+                joint_reference=f"delta_bands/us_ticket_etf_{year}_bounds.csv (3/6窗取保守端点)"))
+    return rows
+
+
 def china_two_session_rows():
     source="china_two_session_2025_windows.csv"
     w=pd.read_csv(HERE/source)
@@ -908,7 +958,7 @@ def main():
     assert len(legacy) == 172
     table = pd.DataFrame(legacy + us_portfolio_rows() + china_transfer_rows() + additional_us_rows()
                          + china_full_universe_rows() + china_verified_action_rows() + china_intraday_rows()
-                         + china_two_session_rows() + china_style_clock_rows() + china_split_rows() + locked_china_rows() + recovery_rows() + band_rows() + band_trait_rows() + band_borrow_rows() + band_recovered_rows() + nested_rows())
+                         + china_two_session_rows() + china_style_clock_rows() + china_split_rows() + locked_china_rows() + recovery_rows() + band_rows() + band_trait_rows() + band_borrow_rows() + band_recovered_rows() + nested_rows() + ticket_cost_rows())
     first = ["market", "family", "names", "size_rule", "adv_band", "cap_band", "sector", "industry_book",
              "method", "windows", "allowance_bp", "policy", "assessment", "net_gain_bp", "cost_saved_bp",
              "gross_holding_gain_bp", "daily_es95_bp", "alt_es95_bp", "es_change_bp"]

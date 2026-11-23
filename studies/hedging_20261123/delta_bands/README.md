@@ -33,3 +33,5 @@ python decision_table.py
 2021 年从获授权行情复算补充账时，依次运行 `us_band_close_2021.py`、`us_band_recovery_2021.py`、`us_band_contract_2021_checks.py`、`us_band_recovery_2021_checks.py`，再运行上方两个汇总。`full_calendar` 给出全日历上各规则的净收益范围、绝对 ES、三窗与六窗区块的联合界限及逐一删期检验；`full_impact` 为相同订单加入冲击后的结果。`full_selection` 使用 2020 年冻结的两套选择器和四档预算。`windows` 保留 49 本完整绝对账各自的实际覆盖状态，另一本 GE 由零股权益界限单列。[完整日历与数据源](../us_band_recovery_2021_results.md) [合约逐项核验](../us_band_contract_2021_results.md)
 
 嵌套规模实验的 50／75／100 只由同一母账的固定名单产生。已发布输入可离线运行 `us_nested_summary.py` 重建 24 期归因、差值及区块界限，运行 `us_nested_figure.py` 重画规模图。原始逐股回放、独立现金核对与零股界限分别用 `us_nested_study.py`、`us_nested_checks.py`、`us_nested_ge.py`，需核验过的本地行情缓存。[嵌套规模结果](../us_nested_results.md) [25 期全年账](../us_nested_ge_results.md)
+
+美国逐笔实验的 windows 给同账独立终值与成本，decisions 给每日预报与松弛界，bounds 给同步区块的单侧同时界，mark_bounds 给相同期权估价修订下的可达 ES 差。跨市场 ticket_floor 表将最低收费补差与融资影响分开。[选单与复现](../us_tail_fee_results.md) · [最低费归因](../ticket_floor_results.md)

@@ -4,6 +4,8 @@
 
 ## 先看哪些结果
 
+- [整笔延期与 ETF 联合选单](us_tail_fee_results.md)对比美国三个年份、逐股每日和 0.02 带。[逐笔最低佣金的收益上限](ticket_floor_results.md)分别核对美国与深市。
+
 - [导入固定美股持仓及实际现金](us_fixed_book.md)可直接回放逐股每日、隔日、带宽和个股／ETF 选单。
 - [同一批母账的 50／75／100 只嵌套比较](us_nested_results.md)将调整每股名义与增加股票数量分开。年度均值与整账 ES 可追溯到[全部 25 个预定日期](us_nested_ge_results.md)。
 
