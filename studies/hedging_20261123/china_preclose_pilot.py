@@ -20,7 +20,7 @@ class MissingObservations(Exception):
     pass
 
 
-def intraday_window(entry,cov,path,source):
+def intraday_window(entry,cov,path,source,last_trade=False):
     assets=path.members+FUNDS
     raw=source["panels"][6].loc[:,assets]
     prior=raw.index[raw.index<=path.dates[0]][-120:]
@@ -48,11 +48,28 @@ def intraday_window(entry,cov,path,source):
         raise MissingObservations(f"Only {len(first)} synchronized historical scenarios")
     stock_count=len(path.members)
     path.prices=path.raw_prices/path.raw_prices[0]
-    signal=pre.loc[path.dates].to_numpy()
+    signal=pre.loc[path.dates].to_numpy(copy=True)
     if not (np.isfinite(signal)&(signal>0)).all():
         raise MissingObservations("Missing fixed-book evaluation signal")
-    path.preclose_prices=signal/path.raw_prices[0]
     path.preclose_tradable=vol.loc[path.dates].gt(0).to_numpy()
+    ages=[]
+    if last_trade:
+        missing=np.flatnonzero((~path.preclose_tradable[1:,:stock_count]).any(axis=0))
+        with ThreadPoolExecutor(4) as executor:
+            for code,recent in executor.map(fetch_symbol,[assets[j] for j in missing],[True]*len(missing)):
+                j=assets.index(code)
+                recent=recent.set_index(recent.timestamp.dt.normalize())
+                for k in np.flatnonzero(~path.preclose_tradable[1:,j])+1:
+                    day=path.dates[k]
+                    if day not in recent.index:
+                        continue
+                    mark=recent.loc[day]
+                    age=int((day+pd.Timedelta(hours=14,minutes=30)-mark.timestamp).total_seconds()/60)
+                    assert 0<age<=30 and mark.volume>0 and mark.close>0
+                    signal[k,j]=mark.close
+                    path.preclose_tradable[k,j]=True
+                    ages.append(age)
+    path.preclose_prices=signal/path.raw_prices[0]
     capital=CAPITALS["fixed_total"]
     rate=np.full(len(path.dates),.0005)
     execution=LotExecution(path,capital)
@@ -82,11 +99,13 @@ def intraday_window(entry,cov,path,source):
                    sell_tax=rate,execution=execution)
             for original,changed in zip(audits["paired_orders"][:k],check["paired_orders"][:k]):
                 np.testing.assert_array_equal(original[0],changed[0])
-    return entry|dict(clock="14:30",eligible_scenarios=len(first),terminal=str(path.dates[-1].date()),
+    return entry|dict(clock="14:30 last trade" if last_trade else "14:30",eligible_scenarios=len(first),
+        restored_stock_decisions=len(ages),max_staleness_minutes=max(ages,default=0),
+        total_staleness_minutes=sum(ages),terminal=str(path.dates[-1].date()),
         zero_volume_stock_decisions=int((~path.preclose_tradable[1:,:stock_count]).sum()))|rows[0]
 
 
-def run(all_dates=False):
+def run(all_dates=False,last_trade=False):
     def target(adv,cap,date):
         return (g for g in matched_groups(adv,cap,date) if g[:3]==("low","small",100))
     old=pd.read_csv(HERE/"china_universe_2025_windows.csv.gz").query(
@@ -97,6 +116,7 @@ def run(all_dates=False):
     source=inputs(2025)
     distributions=CashDistributions.load()
     rows,coverage=[],[]
+    prefix="china_preclose_2025_recent" if last_trade else "china_preclose_2025"
     for entry,cov,path in prepared_books(cash_inputs=True,group_builder=target,fixed_signals=starts,**source):
         date=entry["signal"]
         original=calendar.loc[date]
@@ -104,7 +124,7 @@ def run(all_dates=False):
         if path is not None and state=="complete":
             assert distributions.reconcile(path)[0]==state
             try:
-                rows.append(intraday_window(entry,cov,path,source)|dict(phase=original.phase))
+                rows.append(intraday_window(entry,cov,path,source,last_trade)|dict(phase=original.phase))
             except MissingObservations as exc:
                 state=str(exc)
             except requests.HTTPError as exc:
@@ -114,28 +134,29 @@ def run(all_dates=False):
         coverage.append(dict(signal=date,phase=original.phase,status=state))
         print(date,state,flush=True)
         if all_dates:
-            pd.DataFrame(coverage).to_csv(HERE/"china_preclose_2025_coverage.csv",index=False)
+            pd.DataFrame(coverage).to_csv(HERE/f"{prefix}_coverage.csv",index=False)
             if rows:
-                pd.DataFrame(rows).to_csv(HERE/"china_preclose_2025_windows.csv",index=False)
+                pd.DataFrame(rows).to_csv(HERE/f"{prefix}_windows.csv",index=False)
     result=pd.DataFrame(rows)
     if START not in set(result.signal):
         raise RuntimeError("Could not reproduce the originally verified pilot")
     cols=["clock","daily_loss_bp","alt_loss_bp","net_gain_bp","cost_saved_bp","D_bp",
           "daily_fills","alt_fills","deferred_pairs","eligible_scenarios","zero_volume_stock_decisions"]
     comparison=pd.concat([old[old.signal.eq(START)].assign(clock="prior close"),result[result.signal.eq(START)]])
-    comparison[cols].to_csv(HERE/"china_preclose_pilot.csv",index=False)
+    if not last_trade:
+        comparison[cols].to_csv(HERE/"china_preclose_pilot.csv",index=False)
     print(comparison[cols].to_string(index=False))
     if all_dates:
         assert set(calendar.index)==set(pd.DataFrame(coverage).signal)
-        summarize_clocks(old,result)
+        summarize_clocks(old,result,prefix)
 
 
-def summarize_clocks(old,result):
+def summarize_clocks(old,result,prefix="china_preclose_2025"):
     paired=old[old.signal.isin(result.signal)]
     assert len(paired)==len(result) and set(paired.signal)==set(result.signal)
     out=[]
     for label,dates in [("all",result.signal),("after_pilot",result.loc[result.signal.ne(START),"signal"])]:
-        for clock,frames in [("prior close",paired),("14:30",result)]:
+        for clock,frames in [("prior close",paired),(result.clock.iloc[0],result)]:
             g=frames[frames.signal.isin(dates)].sort_values("signal")
             if g.empty:
                 continue
@@ -147,11 +168,13 @@ def summarize_clocks(old,result):
                 daily_es95_bp=base,alt_es95_bp=alt,es_change_bp=alt-base,tail_mass=len(g)*.05,
                 daily_fills=g.daily_fills.mean(),alt_fills=g.alt_fills.mean()))
     results=pd.DataFrame(out)
-    results.to_csv(HERE/"china_preclose_2025_summary.csv",index=False)
+    results.to_csv(HERE/f"{prefix}_summary.csv",index=False)
     print(results.to_string(index=False))
 
 
 if __name__=="__main__":
     parser=ArgumentParser()
     parser.add_argument("--all-2025",action="store_true")
-    run(parser.parse_args().all_2025)
+    parser.add_argument("--last-trade",action="store_true")
+    args=parser.parse_args()
+    run(args.all_2025,args.last_trade)

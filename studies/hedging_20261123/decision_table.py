@@ -234,13 +234,16 @@ def china_verified_action_rows():
 def china_intraday_rows():
     file="china_preclose_2025_windows.csv"
     actual=pd.read_csv(HERE/file)
+    recent_file="china_preclose_2025_recent_windows.csv"
+    recent=pd.read_csv(HERE/recent_file)
     prior=pd.read_csv(HERE/"china_universe_2025_windows.csv.gz").query(
         "adv_band=='low' and cap_band=='small' and names==100 and method=='paired_orders'")
     old=prior[prior.signal.isin(actual.signal)]
     planned=pd.read_csv(HERE/"china_preclose_2025_coverage.csv")
-    assert set(old.signal)==set(actual.signal)==set(planned.loc[planned.status.eq("complete"),"signal"])
+    assert set(old.signal)==set(actual.signal)==set(recent.signal)==set(planned.loc[planned.status.eq("complete"),"signal"])
     out=[]
-    for label,g,source in [("14:30",actual,file),("前一收盘",old,"china_universe_2025_windows.csv.gz")]:
+    for label,g,source in [("14:30",actual,file),("14:30前最近实际成交",recent,recent_file),
+                           ("前一收盘",old,"china_universe_2025_windows.csv.gz")]:
         for subset,exclude in [("完整",False),("先导窗外",True)]:
             data=g[g.signal.ne("2025-01-20")] if exclude else g
             formed=len(planned)-int(exclude)

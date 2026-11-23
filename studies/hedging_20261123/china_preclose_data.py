@@ -28,14 +28,15 @@ def frozen_book(start=START):
                                **inputs(int(start[:4]))))
 
 
-def minute_marks(symbol):
+def minute_marks(symbol,last_trade=False):
     fund = symbol in FUNDS
     kind = "etf" if fund else "stock"
     repo = "china-etf-1min-ohlcv" if fund else "china-a-share-1min-ohlcv"
     exchange = "SH" if symbol.startswith("5") else "SZ"
     url = (f"https://huggingface.co/datasets/neigezhu/{repo}/resolve/{VERSIONS[kind]}/"
            f"data/{kind}_1m/{exchange}/{symbol}.parquet?download=true")
-    dest = CACHE / VERSIONS[kind] / f"{symbol}.parquet"
+    folder = CACHE / VERSIONS[kind]
+    dest = folder / ("recent" if last_trade else "") / f"{symbol}.parquet"
     dest.parent.mkdir(parents=True,exist_ok=True)
     manifest=dest.with_suffix(".json")
     if dest.exists() and manifest.exists():
@@ -56,10 +57,16 @@ def minute_marks(symbol):
             frame=batch.to_pandas()
             assert frame.symbol.eq(symbol).all() and frame.exchange.eq(exchange).all()
             stamp=frame.timestamp
-            keep=(stamp.dt.hour*60+stamp.dt.minute).isin([870,900])
+            minutes=stamp.dt.hour*60+stamp.dt.minute
+            keep=(minutes.between(840,870)&frame.volume.gt(0)&frame.close.gt(0)
+                  if last_trade else minutes.isin([870,900]))
             selected.append(frame.loc[keep,["timestamp","close","volume"]])
         marks=pd.concat(selected,ignore_index=True).sort_values("timestamp")
         assert len(marks) and marks.timestamp.is_unique and marks.timestamp.dt.second.eq(0).all()
+        if last_trade:
+            canonical=json.loads((folder/f"{symbol}.json").read_text())
+            assert digest.hexdigest()==canonical["full_sha256"]
+            marks=marks.groupby(marks.timestamp.dt.normalize(),sort=False).tail(1).copy()
         staging=dest.with_suffix(".tmp")
         marks.to_parquet(staging,index=False)
         staging.replace(dest)
@@ -68,10 +75,10 @@ def minute_marks(symbol):
     return marks
 
 
-def fetch_symbol(symbol):
+def fetch_symbol(symbol,last_trade=False):
     for attempt in range(3):
         try:
-            return symbol,minute_marks(symbol)
+            return symbol,minute_marks(symbol,last_trade)
         except requests.RequestException:
             if attempt==2:
                 raise
