@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-23T02:34:23.645676-06:00",
+  "moves": [
+    {
+      "old_path": "../call_分类账_推荐规则报告.pdf",
+      "new_path": "archive/imports/20261123/call_分类账_推荐规则报告.pdf",
+      "bytes": 12145930,
+      "sha256": "be42c112cc5e2ae360a933808cb03bf33d313c6b40e9cb7662ad69cdc0b20c46"
+    },
+    {
+      "old_path": "../交接说明_给下一个AI.md",
+      "new_path": "archive/imports/20261123/交接说明_给下一个AI.md",
+      "bytes": 24592,
+      "sha256": "e27d79a63aac35f84406ff15cdfa1bf5e1e63dfd65fd6cc57ff1a388515595e9"
+    }
+  ]
+}
