@@ -60,6 +60,10 @@ def ready(start):
     """Verify a local signed tape, or signed opening inputs if neither stock book can form."""
     if start not in REGISTERED:
         raise ValueError(f"Unregistered 2023 opening date {start}")
+    return signed_receipt(start)
+
+
+def signed_receipt(start):
     root = BASE / start
     signed = root / "preclose_checked.json"
     if signed.exists():
@@ -248,9 +252,12 @@ def absent_contract_rows(start, z, b, fetch=False):
 
 def load_book(start, n, supplemental=True):
     """Return (panel, fixed listing, lots, status dict). status='complete' marks a usable book."""
+    return book_from_receipt(start, n, supplemental, ready(start), SPECIAL)
+
+
+def book_from_receipt(start, n, supplemental, proof, special_terms):
     if n not in (50, 100):
         raise ValueError("Registered books contain 50 or 100 issuers")
-    proof = ready(start)
     days, hist = dates_for(start)
     meta = dict(
         start=start,
@@ -310,7 +317,7 @@ def load_book(start, n, supplemental=True):
             "pending" if v is None else str(v) for v in missing.values()
         )
     if supplemental and z.issue_counts["contract_or_row"]:
-        memos = [adjust_special(z, b, terms) for terms in SPECIAL.get(z.start, ())]
+        memos = [adjust_special(z, b, terms) for terms in special_terms.get(z.start, ())]
         used = [str(memo) for memo in memos if memo is not None]
         if used:
             meta.update(occ_memo="|".join(used), source_stage="supplemental")
@@ -429,10 +436,22 @@ def verify_adjusted_panel(z):
 
 
 def audit(*, only_ready=False, write=True):
+    a, b = audit_sources(planned_starts(), ready, load_book, only_ready=only_ready)
+    if write and not only_ready:
+        assert len(a) == 24 and len(b) == 12
+        if a.source_stage.eq("pending_close_audit").any():
+            raise FileNotFoundError("Closing evidence pending; run --fetch-closes before publishing coverage")
+        a.to_csv(HERE / "us_later_source_2023_coverage.csv", index=False)
+        b.to_csv(HERE / "us_later_source_2023_snapshots.csv", index=False)
+    return a, b
+
+
+def audit_sources(dates_to_check, receipt, load_one, *, only_ready=False):
+    """Rebuild the regular-session grid, signals, OI and opening composition for these fixed dates."""
     snapshots, books = [], []
     first, last = source_limits(YEAR)
-    for start in planned_starts():
-        proof = ready(start)
+    for start in dates_to_check:
+        proof = receipt(start)
         if proof is None:
             if only_ready:
                 continue
@@ -474,7 +493,7 @@ def audit(*, only_ready=False, write=True):
             )
         snapshots.append(snapshot)
         for n in (50, 100):
-            z, b, lots, meta = load_book(start, n)
+            z, b, lots, meta = load_one(start, n)
             if z is not None:
                 verify_history_and_draw(start, z, b, market, pool)
                 if hasattr(z, "special_cash_proofs"):
@@ -486,14 +505,7 @@ def audit(*, only_ready=False, write=True):
                     tape.loc[tape.permno.isin(z.names + funds.permno.tolist()), "mid"].count()
                 )
             books.append(meta)
-    a, b = pd.DataFrame(books), pd.DataFrame(snapshots)
-    if write and not only_ready:
-        assert len(a) == 24 and len(b) == 12
-        if a.source_stage.eq("pending_close_audit").any():
-            raise FileNotFoundError("Closing evidence pending; run --fetch-closes before publishing coverage")
-        a.to_csv(HERE / "us_later_source_2023_coverage.csv", index=False)
-        b.to_csv(HERE / "us_later_source_2023_snapshots.csv", index=False)
-    return a, b
+    return pd.DataFrame(books), pd.DataFrame(snapshots)
 
 
 if __name__ == "__main__":
