@@ -186,6 +186,18 @@ def run_book(m, signal, fallback):
         ["sunk_impossible", "relaxed_impossible", "unproven_integer_failures", "worst_combined_breach_bp"],
     ] = [sunk, relaxed, total - relaxed, active.exact_combined_breach_bp.max() if observed else 0.0]
 
+    es_breach = active.forecast_excess_usd.mul(10000 / m.net_notional).gt(TOL)
+    stress_breach = active.get("forecast_common_adverse_bp", pd.Series(index=active.index, dtype=float)).gt(
+        TOL
+    )
+    counts = [
+        int((es_breach & ~stress_breach).sum()),
+        int((stress_breach & ~es_breach).sum()),
+        int((stress_breach & es_breach).sum()),
+    ]
+    assert sum(counts) == total
+    windows.loc[guard_row, ["selected_es_only", "selected_stress_only", "selected_both"]] = counts
+
     book_orders = {}
     for k, name, order in trace:
         book_orders[k, name] = order
@@ -316,6 +328,9 @@ def summarize_pnl(w):
         )
         if key[-1] == "quantity_guard":
             rows[-1].update(
+                selected_es_only=int(g.selected_es_only.sum()),
+                selected_stress_only=int(g.selected_stress_only.sum()),
+                selected_both=int(g.selected_both.sum()),
                 sunk_impossible=int(g.sunk_impossible.sum()),
                 relaxed_impossible=int(g.relaxed_impossible.sum()),
                 unproven_integer_failures=int(g.unproven_integer_failures.sum()),
