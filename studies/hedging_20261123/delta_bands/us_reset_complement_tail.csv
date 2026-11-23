@@ -1,0 +1,9 @@
+names,portfolio,size_rule,funds,scope,cohort,method,reference,windows,realized_es_change_bp,daily_tail_fee_term_bp,daily_tail_holding_term_bp,tail_reselection_bp,tail_weight_turnover
+50,high_large,oi_10pct,SPY_QQQ,verified,complement,reset,daily,12,-1.762231758,-0.357779804782,-1.40445195325,0,0
+50,high_large,oi_10pct,SPY_QQQ,verified,complement,reset,band02,12,-0.7278070579,-0.227216058842,-0.500590999068,0,0
+100,high_large,oi_10pct,SPY_QQQ,verified,complement,reset,daily,10,0.4278757735,-0.255185211427,0.683060984941,0,0
+100,high_large,oi_10pct,SPY_QQQ,verified,complement,reset,band02,10,0.5516361273,-0.034557231312,0.586193358679,0,0
+50,high_large,oi_10pct,SPY_QQQ,strict,complement,reset,daily,12,-1.762231758,-0.357779804782,-1.40445195325,0,0
+50,high_large,oi_10pct,SPY_QQQ,strict,complement,reset,band02,12,-0.7278070579,-0.227216058842,-0.500590999068,0,0
+100,high_large,oi_10pct,SPY_QQQ,strict,complement,reset,daily,10,0.4278757735,-0.255185211427,0.683060984941,0,0
+100,high_large,oi_10pct,SPY_QQQ,strict,complement,reset,band02,10,0.5516361273,-0.034557231312,0.586193358679,0,0

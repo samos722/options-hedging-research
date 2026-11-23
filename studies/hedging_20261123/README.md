@@ -1,5 +1,7 @@
 # 动态对冲研究 · 2026 年 11 月 23 日
 
+[越过 0.02 delta 带后调多少股](reset_depth_results.md)比较整股／整手的中心、半程、边界及动态规则，区分美国上市期权和深市模型 call。
+
 [美国市场、行业与单股隔夜压力](us_structural_results.md) · [深市回补可行性与尾部损失](china_structural_results.md) · [整账 ES 的精确分解](structural_tail_attribution.md)
 
 研究如何为已卖出的 50–100 个不同标的 call，对同一固定账本选择个股和 ETF 交易，在卖方十日绝对 ES 预算内提高扣费后预期净 P&L。按期初名义计 bp，配对比较每日逐股回到 delta 中性的基准。[研究目标](../../GOAL.md)

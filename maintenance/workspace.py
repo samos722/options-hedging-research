@@ -43,6 +43,7 @@ PAGES = ["GOAL.md", "README.md", "WORKSPACE.md", "docs/README.md",
          "studies/hedging_20261123/us_intraday_option_source.md", "archive/README.md",
          "studies/hedging_20261123/us_structural_results.md", "studies/hedging_20261123/china_structural_results.md",
          "studies/hedging_20261123/structural_tail_attribution.md", "studies/hedging_20261123/us_later_source_2023.md",
+         "studies/hedging_20261123/reset_depth_results.md", "studies/hedging_20261123/us_grid_complement_2023.md",
          "maintenance/README.md", "src/README.md", "report/README.md"]
 MARKDOWN_LINK = re.compile(r"\]\(([^)]+)\)")
 EXCLUDE = {".git", "__pycache__", ".venv", "node_modules", ".DS_Store"}
@@ -420,6 +421,104 @@ def check_structural_ledgers():
     print(f"Verified {count} realized structural tail decompositions, {len(china)} Shenzhen summaries and 12 US source snapshots.")
 
 
+def check_reset_ledgers():
+    """Check all registered reset tail comparisons independently of the research runtime."""
+    root = REPORT.parent
+    band = root / "delta_bands"
+
+    def read(path):
+        opener = gzip.open if path.suffix == ".gz" else open
+        with opener(path, "rt", newline="", encoding="utf-8") as src:
+            return list(csv.DictReader(src))
+
+    def agree(a, b):
+        if not math.isclose(float(a), float(b), rel_tol=0, abs_tol=2e-7):
+            raise ValueError(f"Reset ledger mismatch: {a} vs {b}")
+
+    def check_group(table, rows, fields, date, value, sign):
+        checked = 0
+        for r in table:
+            party = [
+                w
+                for w in rows
+                if all(w[k] == r[k] for k in fields)
+                and (
+                    r.get("scope") != "strict" or w.get("original_status") == "complete"
+                )
+                and (r.get("period", "pooled") == "pooled" or r["period"] == w["year"])
+            ]
+
+            def pnl(name):
+                return {
+                    w[date]: sign * float(w[value])
+                    for w in party
+                    if w["method"] == name
+                }
+
+            a, b = pnl(r["method"]), pnl(r["reference"])
+            if a.keys() != b.keys() or len(a) != int(r["windows"]):
+                raise ValueError("Reset books are not paired by source date")
+            agree(r["realized_es_change_bp"], es95(a.values()) - es95(b.values()))
+            agree(
+                r["realized_es_change_bp"],
+                sum(
+                    float(r[k])
+                    for k in (
+                        "daily_tail_fee_term_bp",
+                        "daily_tail_holding_term_bp",
+                        "tail_reselection_bp",
+                    )
+                ),
+            )
+            checked += 1
+        return checked
+
+    total = 0
+    for cohort in ("2019", "2021", "2022", "2023", "2025", "complement", "annual2023"):
+        values = ("2023", "complement") if cohort == "annual2023" else (cohort,)
+        windows = [
+            r for v in values for r in read(band / f"us_reset_{v}_windows.csv.gz")
+        ]
+        total += check_group(
+            read(band / f"us_reset_{cohort}_tail.csv"),
+            windows,
+            ("names", "funds", "size_rule", "portfolio"),
+            "start",
+            "alt_pnl_bp",
+            1,
+        )
+    windows = [
+        r
+        for year in (2024, 2025)
+        for r in read(root / f"china_reset_windows_{year}.csv.gz")
+    ]
+    total += check_group(
+        read(root / "china_reset_tail.csv"),
+        windows,
+        ("names", "adv_band", "cap_band"),
+        "signal",
+        "alt_loss_bp",
+        -1,
+    )
+    value = [
+        r
+        for year in (2024, 2025)
+        for r in read(root / f"china_repair_value_windows_{year}.csv.gz")
+    ]
+    values_and_reference = value + [r for r in windows if r["method"] == "reset"]
+    total += check_group(
+        read(root / "china_repair_value_tail.csv"),
+        values_and_reference,
+        ("names", "adv_band", "cap_band"),
+        "signal",
+        "alt_loss_bp",
+        -1,
+    )
+    print(
+        f"Verified {total} paired reset-depth ES decompositions from fixed-book endpoints."
+    )
+
+
 def check(local=False):
     with REPORT.open("rb") as report:
         if report.read(5) != b"%PDF-":
@@ -456,6 +555,7 @@ def check(local=False):
     check_band_ledgers()
     check_ticket_ledgers()
     check_structural_ledgers()
+    check_reset_ledgers()
     print(f"Verified report, archived text and {count} document links.")
 
 

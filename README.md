@@ -6,6 +6,7 @@
 
 | 想了解什么 | 从哪里看 |
 |---|---|
+| 越过 0.02 delta 带后要买卖多少股，能否同时节费并守住尾部 | [中美整股调仓量与组合 ES](studies/hedging_20261123/reset_depth_results.md)。 |
 | 哪些小单能安全留到明天，有没有单独的行业效应 | [美国市场、行业和单股压力](studies/hedging_20261123/us_structural_results.md) · [深市实际回补与净收益](studies/hedging_20261123/china_structural_results.md) · [整账尾部的费用与持仓分解](studies/hedging_20261123/structural_tail_attribution.md)。 |
 | 按每笔交易成本与整账 ES 决定延后哪些股票订单，ETF 能否帮忙 | [美国同账比较](studies/hedging_20261123/us_tail_fee_results.md)及[中美最低佣金的收益上限](studies/hedging_20261123/ticket_floor_results.md)。 |
 | 导入实际期初持仓、比较订单和全账 P&L | [美股固定账本输入与运行示例](studies/hedging_20261123/us_fixed_book.md)支持 50–100 个标的、实际现金和两只对冲 ETF。 |

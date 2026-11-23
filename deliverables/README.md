@@ -1,5 +1,7 @@
 # 报告入口
 
+[越界后调多少股](../studies/hedging_20261123/reset_depth_results.md)给出四种处理方式的十日费后收益及整账 ES，并追踪深市次日未补回库存的金额。
+
 [导入自己的美国期权组合](../studies/hedging_20261123/us_fixed_book.md)后，可查看逐股和 ETF 的委托、成交、费用和独立现金账。[同一母账的股票数与权重比较](../studies/hedging_20261123/us_nested_results.md)及[完整日历](../studies/hedging_20261123/us_nested_ge_results.md)给出 50、75 和 100 只的配对结果。
 
 [基准和验收规则](portfolio_decisions.md#基准与候选的验收)给出主基准、简单对照和尾部预算。[带宽分组结果](../studies/hedging_20261123/us_band_results.md)可追溯到每个日期的两本账。美股同档 100 只在 2021 年 25 期的 0.02 窄带节费约 0.219 bp；三窗块的 ES 差上界仍略高于零。[补全公司行动与盘口后的结果](../studies/hedging_20261123/us_band_recovery_2021_results.md)

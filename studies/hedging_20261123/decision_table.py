@@ -854,6 +854,174 @@ def structural_rows():
     return rows
 
 
+def reset_rows():
+    rows = []
+
+    def attach(row, result, index, source, keys, choose):
+        selected = index.loc[[tuple(getattr(result, key) for key in keys)]]
+        assert set(selected.block) == {3, 6}
+        row.update(
+            net_joint_lo=selected.net_joint_lo.min(),
+            es_joint_hi=selected.es_joint_hi.max(),
+            joint_reference=source,
+        )
+        if choose and selected.joint_pass.all():
+            row["policy"] = "后期历史检验达到双界，待跨时期复核"
+        rows.append(row)
+
+    for cohort in ("2019", "2021", "2022", "2023", "complement", "annual2023", "2025"):
+        summary = f"delta_bands/us_reset_{cohort}_summary.csv"
+        source = f"delta_bands/us_reset_{cohort}_bounds.csv"
+        keys = ["scope", "names", "portfolio", "size_rule", "funds"]
+        bounds = pd.read_csv(HERE / source).query("reference=='daily'").set_index(keys)
+        extra_src = f"delta_bands/reset_controls_{cohort}_bounds.csv"
+        controls = (
+            pd.read_csv(HERE / extra_src).set_index(keys + ["method"])
+            if cohort in ("2023", "complement", "annual2023")
+            else None
+        )
+        for r in pd.read_csv(HERE / summary).query("reference=='daily'").itertuples():
+            industry = r.portfolio in ("matched", "concentrated")
+            row = dict(
+                market="美国股票与上市期权",
+                family=f"越过0.02带的整股调仓量/{cohort}/{r.portfolio}/{r.funds}/{r.scope}",
+                names=r.names,
+                size_rule=r.size_rule,
+                adv_band="matched" if industry else "high",
+                cap_band="matched" if industry else "large",
+                industry_book=r.portfolio if industry else None,
+                method=r.method,
+                windows=r.windows,
+                eligible_calendar_windows=r.planned,
+                coverage_fraction=r.windows / r.planned,
+                allowance_bp=r.allowance_bp,
+                tail_mass=r.tail_mass,
+                policy="保留逐股每日对冲",
+                assessment="事先登记补集"
+                if cohort == "complement"
+                else "回顾性对照或合并描述",
+                net_gain_bp=r.mean_net_bp,
+                cost_saved_bp=r.cost_saved_bp,
+                gross_holding_gain_bp=r.holding_gain_bp,
+                daily_es95_bp=r.reference_es_bp,
+                alt_es95_bp=r.absolute_es_bp,
+                es_change_bp=r.es_diff_bp,
+                daily_tickets=r.reference_tickets,
+                alt_tickets=r.tickets,
+                etf_tickets=r.etf_fills / r.windows,
+                commission_saved_bp=r.commission_saved_bp,
+                spread_saved_bp=r.equity_spread_saved_bp,
+                extra_slippage_saved_bp=r.slippage_saved_bp,
+                impact_saved_bp=r.impact_saved_bp,
+                funding_saved_bp=r.funding_saved_bp,
+                alt_peak_debt_pct=r.peak_debt_pct,
+                tracking_rms_bp=r.tracking_rms_bp,
+                source=summary,
+            )
+            if r.method == "reset":
+                attach(row, r, bounds, source, keys, cohort == "complement")
+            elif controls is not None and r.method in ("band02", "half02", "edge02"):
+                attach(
+                    row,
+                    r,
+                    controls,
+                    extra_src,
+                    keys + ["method"],
+                    cohort == "complement",
+                )
+            else:
+                rows.append(row)
+    pooled_source = "delta_bands/us_reset_pooled_summary.csv"
+    bounds_source = "delta_bands/us_reset_pooled_bounds.csv"
+    pooled_bounds = pd.read_csv(HERE / bounds_source).set_index(["names", "method"])
+    for r in pd.read_csv(HERE / pooled_source).query("exclude_year==0").itertuples():
+        row = dict(
+            market="美国股票与上市期权",
+            family="相同高成交额名册／四年分层汇总",
+            names=r.names,
+            size_rule="oi_10pct",
+            adv_band="high",
+            cap_band="large",
+            method=r.method,
+            windows=r.windows,
+            eligible_calendar_windows=r.scheduled,
+            coverage_fraction=r.windows / r.scheduled,
+            allowance_bp=0,
+            tail_mass=r.tail_mass,
+            policy="保留逐股每日对冲",
+            assessment="已见年份合并描述",
+            net_gain_bp=r.net_gain_bp,
+            cost_saved_bp=r.cost_saved_bp,
+            gross_holding_gain_bp=r.holding_gain_bp,
+            daily_es95_bp=r.daily_es_bp,
+            alt_es95_bp=r.alt_es_bp,
+            es_change_bp=r.es_change_bp,
+            daily_tickets=r.daily_fills,
+            alt_tickets=r.alt_fills,
+            commission_saved_bp=r.commission_saved_bp,
+            spread_saved_bp=r.equity_spread_saved_bp,
+            extra_slippage_saved_bp=r.slippage_saved_bp,
+            impact_saved_bp=r.impact_saved_bp,
+            funding_saved_bp=r.funding_saved_bp,
+            source=pooled_source,
+        )
+        attach(row, r, pooled_bounds, bounds_source, ["names", "method"], False)
+        if row["net_joint_lo"] > 0 and row["es_joint_hi"] <= 0:
+            row.update(policy="保留每日，优先独立复验", assessment="四年分层双界通过，补集风险待证")
+    for prefix, family, primary, assessment in (
+        ("china_reset", "深市越过0.02带的整手调仓量", "reset", "历史分钟行情回放"),
+        (
+            "china_repair_value",
+            "深市按残余库存市值与成本核算",
+            "repair_reserve",
+            "同源回顾性机制检验",
+        ),
+    ):
+        summary = prefix + "_summary.csv"
+        source = prefix + "_bounds.csv"
+        keys = ["period", "names", "adv_band", "cap_band"]
+        bounds = pd.read_csv(HERE / source).query("reference=='daily'").set_index(keys)
+        controls_src = "delta_bands/reset_controls_shenzhen_bounds.csv"
+        controls = pd.read_csv(HERE / controls_src).set_index(keys[1:] + ["method"])
+        for r in pd.read_csv(HERE / summary).query("reference=='daily'").itertuples():
+            row = dict(
+                market="中国股票与模型期权",
+                family=f"{family}/{r.period}",
+                names=r.names,
+                size_rule="fixed_total",
+                adv_band=r.adv_band,
+                cap_band=r.cap_band,
+                method=r.method,
+                windows=r.windows,
+                eligible_calendar_windows=r.scheduled,
+                coverage_fraction=r.windows / r.scheduled,
+                allowance_bp=r.allowance_bp,
+                tail_mass=r.tail_mass,
+                policy="保留逐股每日对冲",
+                assessment=assessment,
+                net_gain_bp=r.net_gain_bp,
+                cost_saved_bp=r.cost_saved_bp,
+                gross_holding_gain_bp=r.holding_gain_bp,
+                daily_es95_bp=r.reference_es95_bp,
+                alt_es95_bp=r.alt_es95_bp,
+                es_change_bp=r.es_change_bp,
+                daily_tickets=r.reference_fills,
+                alt_tickets=r.alt_fills,
+                etf_tickets=r.etf_fills / r.windows,
+                alt_peak_debt_pct=r.peak_debt_pct,
+                tracking_rms_bp=r.tracking_rms_bp,
+                source=summary,
+                **{c: getattr(r, c) for c in COST + ["stamp_tax_saved_bp"]},
+            )
+            if r.method == primary:
+                attach(row, r, bounds, source, keys, False)
+            elif r.period == "pooled" and r.method in ("band02", "half02", "edge02"):
+                attach(row, r, controls, controls_src, keys[1:] + ["method"], False)
+            else:
+                rows.append(row)
+    return rows
+
+
 def china_two_session_rows():
     source="china_two_session_2025_windows.csv"
     w=pd.read_csv(HERE/source)
@@ -1006,7 +1174,7 @@ def main():
     assert len(legacy) == 172
     table = pd.DataFrame(legacy + us_portfolio_rows() + china_transfer_rows() + additional_us_rows()
                          + china_full_universe_rows() + china_verified_action_rows() + china_intraday_rows()
-                         + china_two_session_rows() + china_style_clock_rows() + china_split_rows() + locked_china_rows() + recovery_rows() + band_rows() + band_trait_rows() + band_borrow_rows() + band_recovered_rows() + nested_rows() + ticket_cost_rows() + structural_rows())
+                         + china_two_session_rows() + china_style_clock_rows() + china_split_rows() + locked_china_rows() + recovery_rows() + band_rows() + band_trait_rows() + band_borrow_rows() + band_recovered_rows() + nested_rows() + ticket_cost_rows() + structural_rows() + reset_rows())
     first = ["market", "family", "names", "size_rule", "adv_band", "cap_band", "sector", "industry_book",
              "method", "windows", "allowance_bp", "policy", "assessment", "net_gain_bp", "cost_saved_bp",
              "gross_holding_gain_bp", "daily_es95_bp", "alt_es95_bp", "es_change_bp"]
