@@ -85,7 +85,8 @@ def china_rows():
 
 def china_transfer_rows():
     sources = ["china_transfer_phase0_windows.csv.gz","china_transfer_phase10_windows.csv.gz",
-               "china_transfer_lot_windows.csv.gz","china_transfer_lot_cash_windows.csv.gz"]
+               "china_transfer_lot_windows.csv.gz","china_transfer_lot_cash_windows.csv.gz",
+               "china_transfer_lot_cash_paired_windows.csv.gz"]
     rows = []
     for source in sources:
         lot = "_lot_" in source
@@ -176,6 +177,60 @@ def us_rows():
     return rows
 
 
+def china_full_universe_rows():
+    rows=[]
+    studies=[("2014–2015 严格",["china_2014_2015"]),
+             ("2014–2015 核准ETF停牌",["china_2014_2015_synchronized"]),
+             ("2018–2025 原日期和错开日期",[f"china_universe_{y}" for y in range(2018,2026)])]
+    keys=["phase","adv_band","cap_band","names"]
+    for label,prefixes in studies:
+        coverage=pd.concat([pd.read_csv(HERE/f"{p}_coverage.csv") for p in prefixes])
+        sources=[f"{p}_windows.csv.gz" for p in prefixes if (HERE/f"{p}_windows.csv.gz").is_file()]
+        data=pd.concat([pd.read_csv(HERE/s) for s in sources])
+        formed=coverage.groupby(keys).size()
+        for key,g in data.groupby(keys+["method"]):
+            phase,adv,cap,n,method=key
+            row=paired_row(g,0.)
+            indices=resamples(len(g))
+            gain=g.sort_values("signal")
+            lower,upper=np.quantile(gain.net_gain_bp.to_numpy()[indices].mean(axis=1),[.025,.975])
+            vals=top_mean(gain.alt_loss_bp.to_numpy()[indices])-top_mean(gain.daily_loss_bp.to_numpy()[indices])
+            elo,ehi=np.quantile(vals,[.025,.975])
+            total=int(formed.loc[key[:4]])
+            rows.append(row|dict(market="中国股票与模型期权",size_rule="fixed_total",source=",".join(sources),
+                family=f"深市当时全股票池、{label}、相位{phase}",adv_band=adv,cap_band=cap,names=n,method=method,
+                eligible_calendar_windows=total,coverage_fraction=len(g)/total,tail_mass=.05*len(g),
+                net_lo=lower,net_hi=upper,es_lo=elo,es_hi=ehi,stamp_tax_saved_bp=g.stamp_tax_saved_bp.mean(),
+                infeasible_decision_share=g.infeasible.sum()/g.decisions.sum(),
+                cost_scope="现金股息整手账，模拟佣金、价差、非线性冲击、实定卖出印花税和负现金融资"))
+    return rows
+
+
+def china_verified_action_rows():
+    keys=["phase","signal","method"]
+    group="adv_band=='low' and cap_band=='small' and names==100"
+    old=pd.concat([pd.read_csv(HERE/f"china_universe_{year}_windows.csv.gz")
+                   for year in range(2018,2026)]).query(group)
+    extra=pd.read_csv(HERE/"china_action_audit_windows.csv").query(group+" and cohort>=2018")
+    ledgers=pd.concat([old,extra],ignore_index=True)
+    assert not ledgers.duplicated(keys).any()
+    out=[]
+    for summary in pd.read_csv(HERE/"china_action_audit_summary.csv").query("sample=='augmented'").itertuples():
+        g=ledgers[ledgers.method.eq(summary.method)]
+        g=g if summary.phase==-1 else g[g.phase.eq(summary.phase)]
+        row=paired_row(g,0)
+        np.testing.assert_allclose([row["net_gain_bp"],row["es_change_bp"]],
+                                   [summary.mean_net_gain_bp,summary.es_change_bp],atol=1e-7)
+        formed={-1:171,0:86,10:85}[summary.phase]
+        out.append(row|dict(market="中国股票与模型期权",size_rule="fixed_total",
+            source="china_action_audit_summary.csv",family=f"深市公司行动复核、相位{summary.phase}",
+            adv_band="low",cap_band="small",names=100,method=summary.method,
+            eligible_calendar_windows=formed,coverage_fraction=len(g)/formed,tail_mass=summary.tail_mass,
+            net_lo=summary.gain_lo,net_hi=summary.gain_hi,es_lo=summary.es_lo,es_hi=summary.es_hi,
+            stamp_tax_saved_bp=g.stamp_tax_saved_bp.mean(),cost_scope="前收盘决定，股票及ETF权益对账、整手成本和负现金融资"))
+    return out
+
+
 def us_portfolio_rows():
     """Only compare complete, identical books underlying each registered method."""
     rows = []
@@ -229,10 +284,73 @@ def us_portfolio_rows():
     return rows
 
 
+def us_replay_result(group):
+    """Compute terminal absolute ES and reconcile the complete paired cost ledger."""
+    data = group.rename(columns={"start":"signal","tickets":"alt_fills","daily_tickets":"daily_fills",
+                                 "daily_avg_debt_pct":"daily_mean_debt_pct","alt_avg_debt_pct":"alt_mean_debt_pct"}).copy()
+    data["daily_loss_bp"] = -data.daily_pnl_bp
+    data["alt_loss_bp"] = -data.alt_pnl_bp
+    data["D_bp"] = -data.gross_holding_gain_bp
+    data["spread_saved_bp"] = data.equity_spread_saved_bp + data.option_spread_saved_bp
+    assert data.allowance_bp.nunique()==1 and data.signal.is_unique
+    np.testing.assert_allclose(data.cost_saved_bp,data.commission_saved_bp+data.spread_saved_bp+
+                               data.slippage_saved_bp+data.funding_saved_bp,atol=1e-7)
+    row=paired_row(data,data.allowance_bp.iloc[0])
+    decisions=data.decisions.sum()
+    return row | dict(extra_slippage_saved_bp=data.slippage_saved_bp.mean(),
+        fallback_windows=int(data.fallback.sum()),etf_tickets=data.etf_tickets.mean(),
+        actual_initial_nominal_usd=data.nominal_usd.mean(),tail_mass=.05*len(data),
+        infeasible_decision_share=data.infeasible.sum()/decisions if decisions else np.nan,
+        stress_down_iv_up_worst_bp=data.market_down_iv_up.max(),
+        stressed_relative_worst_bp=data.common_relative.max(),
+        worst_daily_loss_bp=data.daily_loss_bp.max(),
+        cost_scope="观测报价，模拟佣金、线性滑点、日历日融资；只做多，主账无额外非线性冲击")
+
+
+def additional_us_rows():
+    rows=[]
+    family_cols=["names","size_rule","method"]
+    def add(data,family,source,dimensions,**common):
+        for key,g in data.loc[data.method.ne("daily")].groupby(dimensions+family_cols):
+            groups=dict(zip(dimensions+family_cols,key))
+            rows.append(us_replay_result(g) | groups | common | dict(
+                market="美国股票与上市期权",family=family,source=source))
+    for suffix,label in [("","原记录"),("_adjusted","核准公司行动")]:
+        prefix=f"us_guard_2022{suffix}"
+        source=f"{prefix}_windows.csv.gz"
+        family=f"2022分组、15:45、{label}"
+        add(pd.read_csv(HERE/source),family,source,["adv_band","cap_band"],valuation="buyback")
+        source=f"{prefix}_incremental_windows.csv.gz"
+        add(pd.read_csv(HERE/source).query("method=='quantity_local_guard'"),family,source,
+            ["adv_band","cap_band"],valuation="buyback")
+    source="us_industry_preclose_windows.csv.gz"
+    industry=pd.read_csv(HERE/source).rename(columns={"book":"industry_book"})
+    dates=industry.groupby("industry_book").start.apply(set)
+    common_dates=dates["concentrated"] & dates["matched"]
+    add(industry[industry.start.isin(common_dates)],"2022行业ETF、15:45、共同月份",source,["sector","industry_book"],
+        valuation="buyback",impact_sensitivity_source="us_industry_preclose_impact.csv.gz")
+    for source,label in [("us_paired_style_windows.csv.gz","连续风险历史"),
+                         ("us_paired_style_synchronized_windows.csv.gz","共同单日风险历史")]:
+        add(pd.read_csv(HERE/source),"2022分组、15:45、反向订单配对、"+label,source,
+            ["adv_band","cap_band"],valuation="existing_mark")
+    periods=[("2016–2021","昨收",[f"us_long_{y}_prior_windows.csv.gz" for y in range(2016,2022)]),
+             ("2025","昨收",["us_long_2025_prior_windows.csv.gz"])]
+    if (HERE/"us_long_2025_preclose_windows.csv.gz").is_file():
+        periods.append(("2025","15:45",["us_long_2025_preclose_windows.csv.gz"]))
+    for period,clock,sources in periods:
+        data=pd.concat([pd.read_csv(HERE/path) for path in sources])
+        for boundary,g in data.groupby("boundary"):
+            label={"existing_mark":"持有并按市值","buyback":"买回期权"}[boundary]
+            add(g,f"高成交额较大市值、{period}、{clock}、{label}",",".join(sources),[],
+                adv_band="high",cap_band="large",valuation=boundary)
+    return rows
+
+
 def main():
     legacy = china_rows() + us_rows()
     assert len(legacy) == 172
-    table = pd.DataFrame(legacy + us_portfolio_rows() + china_transfer_rows())
+    table = pd.DataFrame(legacy + us_portfolio_rows() + china_transfer_rows() + additional_us_rows()
+                         + china_full_universe_rows() + china_verified_action_rows())
     first = ["market", "family", "names", "size_rule", "adv_band", "cap_band", "sector", "industry_book",
              "method", "windows", "allowance_bp", "policy", "assessment", "net_gain_bp", "cost_saved_bp",
              "gross_holding_gain_bp", "daily_es95_bp", "alt_es95_bp", "es_change_bp"]

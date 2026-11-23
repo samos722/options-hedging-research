@@ -20,19 +20,23 @@ CAPITALS = {"fixed_total": 150e6, "per_name": 3e6}
 BP = 10000
 
 
-def market_panels(carry_halt=True,cash_inputs=False):
+def market_panels(carry_halt=True,cash_inputs=False,stock_rows=None):
     """Load verified source bytes and separate economic marks from execution fields."""
     columns = ["stkcd", "trddt", "filling", "dnshrtrd", "dnvaltrd", "adjprcwd",
                "clsprc", "limitdown", "limitup"]
     if cash_inputs:
         columns += ["dretwd","dretnd"]
-    parts = []
-    for manifest in sorted(OUT.glob("csmar_universe_*_manifest.json")):
-        f = Path(str(manifest).replace("_manifest.json", ".csv"))
-        assert hashlib.sha256(f.read_bytes()).hexdigest() == json.loads(manifest.read_text())["sha256"]
-        parts.append(pd.read_csv(f, usecols=columns, dtype={"stkcd": str}, parse_dates=["trddt"]))
-    rows = pd.concat(parts, ignore_index=True)
-    assert rows.stkcd.nunique() == 711 and not rows.duplicated(["stkcd", "trddt"]).any()
+    if stock_rows is None:
+        parts = []
+        for manifest in sorted(OUT.glob("csmar_universe_*_manifest.json")):
+            f = Path(str(manifest).replace("_manifest.json", ".csv"))
+            assert hashlib.sha256(f.read_bytes()).hexdigest() == json.loads(manifest.read_text())["sha256"]
+            parts.append(pd.read_csv(f, usecols=columns, dtype={"stkcd": str}, parse_dates=["trddt"]))
+        rows = pd.concat(parts, ignore_index=True)
+        assert rows.stkcd.nunique() == 711
+    else:
+        rows = stock_rows[columns].copy()
+    assert not rows.duplicated(["stkcd", "trddt"]).any()
     rows["active"] = rows.filling.eq(0) & rows.dnshrtrd.gt(0)
     dates = rows.groupby("trddt").active.any()
     dates = dates.index[dates]
@@ -110,6 +114,8 @@ class MarketPath:
     strike: float | np.ndarray = 1.
     weights: np.ndarray | None = None
     cash_dividends: np.ndarray | None = None  # per prior unit, payable at this close
+    preclose_prices: np.ndarray | None = None  # normalized 14:30 marks for today's closing trade
+    preclose_tradable: np.ndarray | None = None  # information observable before submission
 
     def option_value(self, spot, age):
         n = spot.shape[-1]
@@ -146,6 +152,8 @@ def account(path, capital, h, projection, mode, audit=None, stock_policy=None,
     cash = initial_call - held@prices[0]
     if joint_policy is not None and (mode != "lag_limits_long" or stock_policy is not None):
         raise ValueError("joint orders require the long-only, previous-close execution model")
+    if path.preclose_prices is not None and (mode!="lag_limits_long" or path.preclose_tradable is None):
+        raise ValueError("intraday decisions require a tradability mask and constrained closing execution")
     if state_history is not None:
         state_history.append((held.copy(),cash))
     gross = commission = spread = impact = funding = 0.
@@ -164,8 +172,15 @@ def account(path, capital, h, projection, mode, audit=None, stock_policy=None,
             cash += payment
             gross += payment
         stock = sig_p[:n]
-        delta = path.delta(stock,s)
+        age=s
+        if path.preclose_prices is not None:
+            sig_p=path.preclose_prices[k]
+            stock=sig_p[:n]
+            age=k-30/240
+        delta = path.delta(stock,age)
         capacity = .01*adv[s]/(capital*sig_p)
+        if path.preclose_prices is not None:
+            capacity=np.where(path.preclose_tradable[k],capacity,0.)
         if joint_policy is not None:
             desired = joint_policy(k, T, sig_p, held, delta, capacity, adv[s], decision_cash)
         else:
@@ -277,18 +292,41 @@ def summarize(data):
     return pd.DataFrame(results)
 
 
-def prepared_books(strict_marks=False, group_builder=matched_groups, include_group_vol=False, phase=0, cash_inputs=False):
-    panels=market_panels(carry_halt=not strict_marks,cash_inputs=cash_inputs)
+def prepared_books(strict_marks=False, group_builder=matched_groups, include_group_vol=False, phase=0, cash_inputs=False,
+                   panels=None,cap_history=None,start_date="2016-01-01",synchronize_2015_halt=False,
+                   fixed_signals=None):
+    if panels is None:
+        panels=market_panels(carry_halt=not strict_marks,cash_inputs=cash_inputs)
     prices, active, adv, buy, sell, equities = panels[:6]
     dates = prices.index
     if phase not in (0,10):
         raise ValueError("Use the original or interleaved ten-session phase")
-    starts = list(range(dates.searchsorted("2016-01-01")+phase, len(dates)-9, 20))
-    caps = load_caps(dates[np.array(starts)-1], equities)
+    if fixed_signals is None:
+        starts = list(range(dates.searchsorted(start_date)+phase, len(dates)-9, 20))
+    else:
+        pos=dates.get_indexer(pd.to_datetime(fixed_signals))
+        if (pos<0).any() or (pos+10>=len(dates)).any():
+            raise ValueError("Frozen signal or ten-session horizon missing from source calendar")
+        starts=list(pos+1)
+    if not starts or starts[0]<121:
+        raise ValueError("Insufficient market sessions for the specified start and trailing risk history")
+    signal_dates=dates[np.array(starts)-1]
+    caps = load_caps(signal_dates, equities) if cap_history is None else cap_history.reindex(index=signal_dates,columns=equities)
     for j in starts:
         signal = dates[j-1]
         history = prices.iloc[j-121:j]
         returns = history.pct_change(fill_method=None).iloc[1:]
+        risk_returns=returns
+        valid_fund_history=(history[FUNDS]>0).all().all()
+        if not valid_fund_history and synchronize_2015_halt and signal>pd.Timestamp("2015-04-15"):
+            missing=history[FUNDS].where(history[FUNDS]>0).isna().stack()
+            approved={(pd.Timestamp(day),"510500") for day in ("2015-04-13","2015-04-14")}
+            if set(missing[missing].index)<=approved:
+                source=prices.iloc[max(0,j-125):j]
+                obs=source.pct_change(fill_method=None)
+                valid=source[FUNDS].gt(0) & source[FUNDS].shift().gt(0)
+                risk_returns=obs.loc[valid.all(axis=1)].tail(120)
+                valid_fund_history=len(risk_returns)==120
         avail = ((history[equities]>0).all() & active[equities].iloc[j-120:j].sum().ge(108)
                  & active[equities].iloc[j-1] & returns[equities].std().gt(1e-7)
                  & adv[equities].iloc[j-1].gt(0) & caps.loc[signal].gt(0))
@@ -304,12 +342,17 @@ def prepared_books(strict_marks=False, group_builder=matched_groups, include_gro
                 entry["status"] = "insufficient_matched_names"
                 yield entry, None, None
                 continue
-            if not (history[FUNDS]>0).all().all():
+            if not valid_fund_history:
                 entry["status"] = "missing_etf_history"
                 yield entry, None, None
                 continue
             cols = list(names)+FUNDS
-            cov = returns[cols].cov().to_numpy()
+            chosen_returns=risk_returns[cols]
+            if not np.isfinite(chosen_returns).all().all():
+                entry["status"]="missing_fixed_book_risk_observations"
+                yield entry,None,None
+                continue
+            cov = chosen_returns.cov().to_numpy()
             entry.update(adv_median_cny=adv.loc[signal,names].median(),
                          cap_median_source_units=caps.loc[signal,names].median())
             p = prices[cols].iloc[chosen_dates].to_numpy()
@@ -322,7 +365,7 @@ def prepared_books(strict_marks=False, group_builder=matched_groups, include_gro
             entry["status"] = "evaluated"
             path = MarketPath(p/p[0], a, buy[cols].iloc[chosen_dates].to_numpy(),
                         sell[cols].iloc[chosen_dates].to_numpy(), np.diff(dates[chosen_dates]).astype("timedelta64[D]").astype(int),
-                        np.sqrt(cov.diagonal()), returns[cols].to_numpy())
+                        np.sqrt(cov.diagonal()), chosen_returns.to_numpy())
             if cash_inputs:
                 path.raw_prices=panels[6][cols].iloc[chosen_dates].to_numpy()
                 path.no_equity_div=panels[7][list(names)].iloc[chosen_dates].to_numpy()

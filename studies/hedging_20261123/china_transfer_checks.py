@@ -7,6 +7,7 @@ from split_policy import HERE
 from china_transfer_lots import LotExecution
 from types import SimpleNamespace
 from china_cash_distributions import CashDistributions
+from paired_orders import candidates,select
 
 
 def checks():
@@ -119,9 +120,34 @@ def dividend_checks():
     print("Verified cash entitlement before execution, rejected misdated or incorrect amounts, and reproduced every no-event book.")
 
 
+def paired_checks():
+    cov=np.diag([.02,.02,.03,.03,.02])**2
+    cov[0,1]=cov[1,0]=.00036
+    value=np.array([100.,-101.,200.,-202.,-20.])
+    fee=np.array([.3,.3,.5,.5,.2])
+    full=np.r_[value,0.,0.]
+    choices=candidates(full,value,fee,cov)
+    np.testing.assert_array_equal(choices,np.stack([full,[0.,0.,200.,-202.,-20.,0.,0.],[0.,0.,0.,0.,-20.,0.,0.]]))
+    for order in choices:
+        omitted=(order!=full)[:5]
+        for shock in [-.10,.10]:
+            assert (fee[omitted]-shock*value[omitted]).sum()>=-1e-12
+    assert select(np.array([1.2,.9,1.1]),1.,0.)==(1,False)
+    assert select(np.array([1.1,1.4]),1.,0.)==(0,True)
+    unpaired=candidates(np.array([2.,3.,0.,0.]),np.array([2.,3.]),np.ones(2),np.eye(2))
+    assert len(unpaired)==1
+    ex=LotExecution(SimpleNamespace(raw_prices=np.array([[12.,20.,3.,2.]]),members=["300001","000001"],
+                                    dates=pd.to_datetime(["2022-01-05"])),150e6)
+    q=np.array([3001,-10001,1,0])*ex.units
+    spot=np.array([1.,.8,1.1,1.])
+    np.testing.assert_allclose(ex.per_asset_supplement(q,spot,0).sum(),ex.extra(q[None,:],spot[None,:],0)[0,0])
+    print("Verified signed, disjoint pairs, common shocks, cost selection and ticket supplements.")
+
+
 if __name__=="__main__":
     checks()
     physical()
+    paired_checks()
     if (HERE/"china_transfer_phase0_windows.csv.gz").exists():
         overlap()
     if (HERE/"china_transfer_lot_cash_windows.csv.gz").exists():

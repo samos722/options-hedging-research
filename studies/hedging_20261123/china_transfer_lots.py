@@ -45,24 +45,48 @@ class LotExecution:
             add[j]+=np.maximum(self.floor-perlot[:,use]*rem[use],0.).sum(axis=1)
         return add
 
+    def per_asset_supplement(self,order,price,k):
+        lots=np.rint(abs(order)/self.units).astype(int)
+        full,last=np.divmod(lots,self.ticket_lots[k])
+        fee_per_lot=price*self.units*self.rate
+        return (full*np.maximum(self.floor-fee_per_lot*self.ticket_lots[k],0.)+
+                (last>0)*np.maximum(self.floor-fee_per_lot*last,0.))
 
-def main(with_dividends=False):
+
+def main(with_dividends=False,pair=False,historical=False,synchronized=False,universe_year=None):
     capital=CAPITALS["fixed_total"]
     rows,coverage=[],[]
     if with_dividends:
         from china_cash_distributions import CashDistributions
-        distributions=CashDistributions.load()
+        distributions=CashDistributions.load(("2013-06-01","2015-12-31")) if historical else CashDistributions.load()
+    inputs={}
+    if historical or universe_year:
+        from china_historical import inputs as historical_inputs
+        inputs=historical_inputs(universe_year)
+        inputs["synchronize_2015_halt"]=synchronized
+    groups={("high","large"),("low","small")} if historical else {("high","large")}
     def target(adv,cap,day):
-        return (g for g in matched_groups(adv,cap,day) if g[:2]==("high","large"))
+        return (g for g in matched_groups(adv,cap,day) if universe_year or g[:2] in groups)
     for phase in (0,10):
-        for e,cov,path in prepared_books(phase=phase,cash_inputs=True,group_builder=target):
-            if e["signal"]<CUTOFF:
+        if universe_year:
+            calibration=pd.read_csv(HERE/f"china_transfer_phase{phase}_windows.csv.gz",usecols=["signal","terminal"])
+            spans=calibration[calibration.signal.str.startswith(str(universe_year))].drop_duplicates().set_index("signal")
+            if spans.empty:
+                continue
+            assert spans.index.is_unique
+            inputs["fixed_signals"]=sorted(spans.index)
+        for e,cov,path in prepared_books(phase=phase,cash_inputs=True,group_builder=target,**inputs):
+            if not historical and e["signal"]<CUTOFF:
                 continue
             meta=dict(signal=e["signal"],phase=phase,names=e["names"])
+            if historical or universe_year:
+                meta.update(adv_band=e["adv_band"],cap_band=e["cap_band"],eligible=e["eligible"])
             if path is None:
                 coverage.append(meta|dict(status=e["status"]))
                 continue
             raw=path.raw_prices
+            if universe_year:
+                assert path.dates[-1].strftime("%Y-%m-%d")==spans.loc[e["signal"],"terminal"]
             raw_ok=np.isfinite(raw).all() and (raw>0).all()
             gap=np.inf
             if raw_ok:
@@ -84,18 +108,35 @@ def main(with_dividends=False):
             scene=[replace(s,sell_tax=np.r_[np.full(n,rate[k]),0.,0.],execution=execution,decision=k+1,
                     first_rate=RATE*path.calendar_days[k],second_rate=RATE*path.calendar_days[k+1])
                    for k,s in enumerate(scenarios(path))]
-            for r in replay(cov,path,capital,METHODS,scenes=scene,sell_tax=rate,execution=execution):
+            methods=["paired_orders"] if pair else METHODS
+            if historical or universe_year:
+                methods=METHODS+["paired_orders"]
+            for r in replay(cov,path,capital,methods,scenes=scene,sell_tax=rate,execution=execution):
                 r.setdefault("stamp_tax_saved_bp",0.)
                 rows.append(e|r|dict(phase=phase,terminal=path.dates[-1].date().isoformat()))
     cov=pd.DataFrame(coverage)
     prefix="china_transfer_lot_cash" if with_dividends else "china_transfer_lot"
+    if pair:
+        prefix+="_paired"
+    if historical:
+        prefix="china_2014_2015"
+        if synchronized:
+            prefix+="_synchronized"
+    if universe_year:
+        prefix=f"china_universe_{universe_year}"
     cov.to_csv(HERE/f"{prefix}_coverage.csv",index=False)
     w=pd.DataFrame(rows)
+    if w.empty:
+        if not universe_year or cov.status.eq("complete").any():
+            raise ValueError("Unexpected absence of paired results")
+        print("No complete books",universe_year,flush=True)
+        return
     w.to_csv(HERE/f"{prefix}_windows.csv.gz",index=False,compression={"method":"gzip","mtime":0})
     s=summary(w)
     s.to_csv(HERE/f"{prefix}_summary.csv",index=False)
-    matched_continuous(cov).to_csv(HERE/f"{prefix}_matched_continuous.csv",index=False)
-    print(s.query("method=='local_guard_etf'")[["phase","names","windows","gain_bp","saved_bp","es_change_bp","gain_lo","gain_hi","es_lo","es_hi"]].round(3).to_string(index=False))
+    if not pair and not historical and not universe_year:
+        matched_continuous(cov).to_csv(HERE/f"{prefix}_matched_continuous.csv",index=False)
+    print(s[s.method.isin(["local_guard_etf","paired_orders"])][["phase","names","windows","gain_bp","saved_bp","es_change_bp","gain_lo","gain_hi","es_lo","es_hi"]].round(3).to_string(index=False))
 
 
 def matched_continuous(coverage):
@@ -113,4 +154,19 @@ if __name__=="__main__":
     from argparse import ArgumentParser
     parser=ArgumentParser()
     parser.add_argument("--with-dividends",action="store_true")
-    main(parser.parse_args().with_dividends)
+    parser.add_argument("--paired",action="store_true")
+    parser.add_argument("--historical",action="store_true")
+    parser.add_argument("--synchronized",action="store_true")
+    parser.add_argument("--universe-years",type=int,nargs="+",choices=range(2018,2026))
+    args=parser.parse_args()
+    if (args.paired or args.historical or args.universe_years) and not args.with_dividends:
+        parser.error("This experiment requires the registered cash-dividend sample")
+    if args.synchronized and not args.historical:
+        parser.error("This additional risk history applies only to the April 2015 ETF halt")
+    if args.universe_years and (args.paired or args.historical):
+        parser.error("Full-universe dates and earlier historical dates are separate samples")
+    if args.universe_years:
+        for year in args.universe_years:
+            main(with_dividends=True,universe_year=year)
+    else:
+        main(args.with_dividends,args.paired,args.historical,args.synchronized)

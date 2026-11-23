@@ -1,6 +1,7 @@
 """Forward US fixed-call books with prior-OI sizing and interval-consistent wealth accounting."""
 from argparse import ArgumentParser
-from functools import lru_cache
+from functools import lru_cache, partial
+import json
 from time import sleep
 
 import numpy as np
@@ -12,6 +13,7 @@ from order_walkforward import resamples
 from split_policy import HERE
 from us_capacity_sizing import lots_for
 from us_guard_study import risks
+from us_guard_incremental import diagnose
 from us_joint_data import asset_records,panel
 from us_joint_hedge import Market
 from us_joint_run import replay
@@ -45,7 +47,7 @@ def raw(start):
     return p,d,option,stocks,funds,assets,events
 
 
-def load(start,n):
+def load(start,n,clock="prior"):
     for attempt in range(4):
         try:
             original=raw(start)
@@ -63,8 +65,14 @@ def load(start,n):
     dates,hist=dates_for(start)
     y=int(start[:4])
     book=p.loc[ids]
+    reader=lambda _:None
+    if clock=="preclose":
+        if y!=2025:
+            raise ValueError("Historical early-close calendars must be verified first")
+        from us_joint_data_taq import read_snapshot
+        reader=partial(read_snapshot,base=CACHE/str(y))
     z=panel(start,n,dates,hist,p,book,options,om,funds,assets,events,calendar(y),
-            EARLY_2025 if y==2025 else set(),lambda _:None)
+            EARLY_2025 if y==2025 else set(),reader)
     return z,book
 
 
@@ -75,17 +83,38 @@ def sized(z,b):
         yield name,lots,status
 
 
-def main(year):
+def main(year,clock="prior",wait_for_tape=False):
     first,last=source_limits(year)
+    policies={}
+    if clock=="preclose":
+        policies={name:partial(diagnose,reference=ref) for name,ref in (
+            ("quantity_es","es_only"),("quantity_guard","global"),("quantity_local_guard","local"))}
+        from paired_orders import us_policy
+        policies["paired_orders"]=us_policy
+    budgets=METHODS | dict.fromkeys(policies,0)
     coverage,rows=[],[]
     for s in starts(year):
         end=dates_for(s)[0][-1]
+        if clock=="preclose" and first<=s and end<=last and raw(s) is not None:
+            root=CACHE/str(year)/s
+            snapshot=root/"preclose.json"
+            if wait_for_tape and not snapshot.exists():
+                print("Awaiting 15:45 source records for",s,flush=True)
+            while wait_for_tape and not snapshot.exists():
+                sleep(10)
+            source=json.loads(snapshot.read_text())
+            proof=root/"preclose_checked.json"
+            if not proof.exists() or json.loads(proof.read_text())["source_sha256"]!=source["sha256"]:
+                from us_long_preclose import obtain
+                obtain(s)
+            record=json.loads(proof.read_text())
+            assert record["source_sha256"]==source["sha256"] and record["validated_rows"]==source["rows"]
         for n in (50,100):
             info=dict(start=s,terminal=end,names=n,year=year)
             if s<first or end>last:
                 coverage.append(dict(**info,status="source_ends_inside_window" if s<=last else "outside_source_dates"))
                 continue
-            z,b=load(s,n)
+            z,b=load(s,n,clock)
             if z is None:
                 coverage.append(dict(**info,status="insufficient_issuers"))
                 continue
@@ -97,6 +126,15 @@ def main(year):
                 status=(status+"|" if status!="complete" else "")+"underlying_close_not_verified"
             cov=dict(**info,status=status,paired_stock_days=source_count,stock_close_over_cent=above_cent,
                      full_history=z.history_complete)
+            if clock=="preclose":
+                if not (z.preclose_ready and z.etf_preclose_ready):
+                    raise ValueError(f"Missing the 15:45 source for {s}")
+                reg=z.regular_session.iloc[1:]
+                days=reg.index[reg]
+                cov.update(regular_sessions=len(days),short_sessions=len(reg)-len(days),
+                           stock_quotes=int(z.stock_preclose_mid.loc[days].count().sum()),
+                           stock_updates=int(z.preclose_used.loc[days].sum().sum()),
+                           fund_quotes=int(z.etf_preclose_mid.loc[days].count().sum()))
             coverage.append(cov)
             if status!="complete":
                 continue
@@ -109,11 +147,15 @@ def main(year):
                 allocations=dict(size_rule=size,fallback=fallback,actual_contracts=int(counts.sum()))
                 for keep in (True,False):
                     m=Market(z,initial_lots=counts,existing_mark=keep)
-                    w,j,trace=replay(m,"prior",debug=True,fallback=fallback,method_budgets=METHODS)
+                    w,j,trace=replay(m,clock,debug=True,fallback=fallback,additional=policies,method_budgets=budgets)
                     w=w.merge(risks(m,j,trace),on="method",validate="one_to_one")
-                    rows.append(w.assign(**info,**allocations,boundary="existing_mark" if keep else "buyback",clock="prior"))
+                    if clock=="preclose":
+                        for col in ("pairs","available_pairs"):
+                            count=j.groupby("method")[col].sum() if col in j else pd.Series(dtype=float)
+                            w[col]=w.method.map(count).fillna(0.)
+                    rows.append(w.assign(**info,**allocations,boundary="existing_mark" if keep else "buyback",clock=clock))
         print("Processed",s,flush=True)
-    prefix=f"us_long_{year}_prior"
+    prefix=f"us_long_{year}_{clock}"
     pd.DataFrame(coverage).to_csv(HERE/f"{prefix}_coverage.csv",index=False)
     if not rows:
         print("No complete ledgers")
@@ -157,7 +199,11 @@ if __name__=="__main__":
     parser=ArgumentParser()
     parser.add_argument("years",nargs="+",type=int,choices=YEARS)
     parser.add_argument("--pool-history",action="store_true")
+    parser.add_argument("--clock",choices=["prior","preclose"],default="prior")
+    parser.add_argument("--wait-for-tape",action="store_true")
     args=parser.parse_args()
+    if args.clock=="preclose" and (args.pool_history or args.years!=[2025]):
+        parser.error("Verified early-close calendar currently covers 2025")
     if args.pool_history:
         if args.years!=list(range(2016,2022)):
             parser.error("Pooling is registered for 2016–2021 only")
@@ -166,4 +212,4 @@ if __name__=="__main__":
         summarize(source,intervals=True).to_csv(HERE/"us_long_history_prior_summary.csv",index=False)
     else:
         for y in args.years:
-            main(y)
+            main(y,args.clock,args.wait_for_tape)

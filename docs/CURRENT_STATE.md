@@ -4,6 +4,8 @@
 
 ## 已经具备什么
 
+[按当日深市全体合格 A 股重建组合](../studies/hedging_20261123/china_universe_results.md)后，原 711 只名册中的高成交额、大市值 50 只规则在同日期上出现反转。低成交额、同档小市值 100 只的反向订单延期规则在补入公司行动的 140 个十日窗口净提高 0.81 bp，卖方整账 ES 差的区间仍包含恶化。国内使用真实股票行情和模型 call。首个深市 14:30 盘中决定的窗口中，这一规则比每日少赚 0.27 bp。美国同类 100 只组在 2022 年真实上市合约回放中只有三个主动窗口，另六窗按每日对冲。
+
 最新的[中美对冲模型与推导](../studies/hedging_20261123/cross_market_theory.md)区分费用收益、持仓偏差和尾部重排。[A 股交易单位复验](../studies/hedging_20261123/china_transfer_results.md)中，高成交额、相对大市值的 100 只组合在错开日期按连续份额平均改善 0.32 bp，整手及最低佣金在无公司行动 28 窗为 −0.17 bp，补入核实的现金分红后 66 窗为 −0.06 bp。国内真实单股期权与可成交尾盘基准仍待验证。[美国 2016–2021 与 2025 年的真实期权](../studies/hedging_20261123/us_long_prior_results.md)亦显示，省费与满足整账 ES 是两项独立判断。
 
 [最新联合调仓研究](../studies/hedging_20261123/conditional_tail_results.md)覆盖市值、成交额、权重、期限、delta 与波动率，交付[可重建的决策表](../deliverables/decision_table.csv)。已完成美国真实上市期权 2023 年 12 个登记窗口的频率与成本检验，并在 2024 年一个窗口以 15:45 股票 NBBO 更新 delta。此后已将有限动作菜单转移至美国股票与 SPY／QQQ，在真实上市期权上按月配对验证。结果和不可成交案例见[美国联合对冲检验](../studies/hedging_20261123/us_joint_results.md)。随后已比较每名一张、固定总名义及固定单名名义的[逐股选量与压力约束](../studies/hedging_20261123/us_guard_results.md)。美国计算机服务业 50 只书和市值／成交额匹配的跨行业对照已完成[前收盘决策的上市期权与行业 ETF 实验](../studies/hedging_20261123/us_industry_results.md)。新的 2022 年按市值与成交额分组的[审计及覆盖](../studies/hedging_20261123/us_style_data_results.md)分别记录能组建与能估值的窗口。

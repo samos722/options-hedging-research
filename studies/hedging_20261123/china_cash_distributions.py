@@ -17,16 +17,17 @@ class CashDistributions:
         self.fund_dates=set(pd.to_datetime(fund.exdate.astype("Int64").astype(str),format="%Y%m%d"))
 
     @classmethod
-    def load(cls):
+    def load(cls,period=("2018-12-01","2025-12-31")):
         root=OUT/"china_hedge_cash_distributions"
-        period=("2018-12-01","2025-12-31")
+        if period!=("2018-12-01","2025-12-31"):
+            root=root/("_".join(period))
         stocks=cached("cash_and_share_events","""SELECT stkcd,disttyp,annodt,exdistdt,paydt,amount
             FROM csmar_trade.trdnew_cptl WHERE exdistdt BETWEEN %s AND %s
             AND markettype IN (4,16) ORDER BY exdistdt,stkcd,disttyp,paydt,amount""",period,root)
         funds=cached("fund_events","""SELECT symbol,secondaryexdividenddate AS exdate,
             secondarypaydate_dividend AS paydate,dividendpershare FROM csmar_funds.fund_funddividend
             WHERE symbol=ANY(%s) AND secondaryexdividenddate BETWEEN %s AND %s ORDER BY exdate,symbol""",
-            (FUNDS,20181201,20251231),root)
+            (FUNDS,*(int(v.replace("-","")) for v in period)),root)
         return cls(stocks,funds)
 
     def reconcile(self,path):

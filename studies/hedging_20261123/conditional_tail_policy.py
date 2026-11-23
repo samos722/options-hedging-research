@@ -57,6 +57,7 @@ class Scenarios:
     second_rate: float = RATE
     execution: object | None = None
     decision: int = 0
+    known_cash_per_unit: np.ndarray | None = None
 
     def score(self,orders,held,cash,capital):
         """All candidate orders have fixed units submitted before observing the first shock."""
@@ -66,10 +67,13 @@ class Scenarios:
             cost+=self.execution.extra(orders,self.first_prices,self.decision)
         if self.sell_tax is not None:
             cost += np.maximum(-orders,0.)@(self.first_prices*self.sell_tax).T
-        first_cash = cash-self.first_rate*max(-cash,0.)-orders@self.first_prices.T-cost
+        cash_at_first=cash-self.first_rate*max(-cash,0.)
+        if self.known_cash_per_unit is not None:
+            cash_at_first+=held@self.known_cash_per_unit
+        first_cash = cash_at_first-orders@self.first_prices.T-cost
         interest = self.second_rate*np.maximum(-first_cash,0.)
         cash_gain = orders@(self.second_prices-self.first_prices).T
-        before = cash-self.first_rate*max(-cash,0.)+self.second_prices@held-self.option_value
+        before = cash_at_first+self.second_prices@held-self.option_value
         wealth = before[None,:]+cash_gain-cost-interest
         return top_mean(-wealth),wealth.mean(1),-(cost+interest).mean(1)
 
@@ -111,6 +115,21 @@ class Selector:
         if scene.execution is not None:
             ref_order=scene.execution.round_order(ref_order,ref_position,capacity)
         budget = scene.score(ref_order[None,:],ref_position,ref_cash,self.capital)[0][0]
+        if self.method=="paired_orders":
+            from paired_orders import candidates,select
+            order=scene.execution.round_order(np.r_[full,close_etf],held,capacity)
+            value=order*spot
+            stock_value=value[:n]
+            charges=(abs(stock_value)*(.0005+.2*self.sigma*np.sqrt(abs(stock_value)*self.capital/adv[:n]))+
+                     np.maximum(-stock_value,0.)*scene.sell_tax[:n]+
+                     scene.execution.per_asset_supplement(order,spot,k)[:n])
+            choices=candidates(order,stock_value,charges,self.stock_cov)
+            risk,_,_=scene.score(choices,held,cash,self.capital)
+            index,failed=select(risk,budget,1e-12)
+            self.log.append(dict(infeasible=failed,excess=(risk[index]-budget)*BP,
+                                 stock="paired",overlay="close",etf_order=False,
+                                 pairs=index,available_pairs=len(choices)-1))
+            return choices[index].copy()
         x,q = need*spot[:n],full*spot[:n]
         cap_var = (.0005**2)/T
         cost = abs(q)*(.0005+.2*self.sigma*np.sqrt(abs(q)*self.capital/adv[:n]))
@@ -194,6 +213,21 @@ def replay(cov,path,capital,methods=METHODS,scenes=None,audits=None,sell_tax=Non
         pair.update(method=method,decisions=len(log),infeasible=sum(r["infeasible"] for r in log),
                     nonzero_etf_days=sum(r["etf_order"] for r in log),sum_excess_bp=sum(r["excess"] for r in log),
                     **counts)
+        if method=="paired_orders":
+            pair.update(deferred_pairs=sum(r["pairs"] for r in log),
+                        eligible_pairs=sum(r["available_pairs"] for r in log))
+            # Use positions held before each realized return, including cash dividends.
+            delta_units=np.stack([a[0]-b[0] for a,b in zip(states[:-1],reference[:-1])])
+            relative_value=delta_units*path.prices[:-1]
+            r=(np.diff(path.prices,axis=0)+path.cash_dividends[1:])/path.prices[:-1]
+            nf=len(FUNDS)
+            beta=np.linalg.solve(cov[-nf:,-nf:],cov[-nf:,:-nf]).T
+            factor_position=relative_value[:,:-nf]@beta+relative_value[:,-nf:]
+            factor_bp=BP*np.sum(factor_position*r[:,-nf:])
+            residual=r[:,:-nf]-r[:,-nf:]@beta.T
+            residual_bp=BP*np.sum(relative_value[:,:-nf]*residual)
+            np.testing.assert_allclose(factor_bp+residual_bp,-pair["D_bp"],atol=1e-8)
+            pair.update(factor_holding_bp=factor_bp,residual_holding_bp=residual_bp)
         rows.append(pair)
     return rows
 
