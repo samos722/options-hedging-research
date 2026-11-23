@@ -1,0 +1,3 @@
+scope,names,active_windows,adopted_sessions,predicted_net_bp,actual_net_bp,predicted_direct_bp,actual_direct_bp,actual_funding_bp,actual_holding_bp,realized_positive_share,actual_rejoins,same_live_orders,direct_forecast_mae_bp,net_forecast_mae_bp,year
+verified,50,11,41,0.0818908181829,-0.185632648694,0.0626416602195,0.0695580679235,0.0192490834394,-0.274439800057,0.585365853659,41,41,0.0210193204701,1.46514418611,2025
+verified,100,7,28,0.139521913034,-0.0698859993144,0.105403397985,0.109358626147,0.0341389706177,-0.213383596079,0.571428571429,28,28,0.0256493407077,1.81755731847,2025

@@ -20,6 +20,7 @@ from us_joint_run import Account, replay
 from us_long_pool import dates_for, starts
 from us_long_validation import load, sized
 from us_tail_fee import BUDGETS, TicketMarket, rules
+from us_ticket_calibration import episodes, summarize as calibration_summary
 
 METHODS = {"daily": 0, "band02": 0} | BUDGETS
 
@@ -123,12 +124,14 @@ def frozen(m, trace, windows):
 
 
 def path(year, key):
-    suffix = ".csv.gz" if key in ("windows", "decisions", "repriced") else ".csv"
+    suffix = (
+        ".csv.gz" if key in ("windows", "decisions", "repriced", "episodes") else ".csv"
+    )
     return DATA / f"us_tail_fee_{year}_{key}{suffix}"
 
 
 def replay_year(year):
-    coverage, windows, events, prices = [], [], [], []
+    coverage, windows, events, prices, forecasts = [], [], [], [], []
     for meta, z, lots in records(year):
         meta["year"] = year
         coverage.append(meta.copy())
@@ -164,11 +167,13 @@ def replay_year(year):
             w.net_gain_bp - w.cost_saved_bp - w.gross_holding_gain_bp
         ).abs().max() < 5e-8
         info = meta | dict(fallback=not m.has_history)
+        forecasts.append(episodes(m, j, trace).assign(**info))
         windows.append(w.assign(**info))
         events.append(j.assign(**info))
         prices.append(frozen(m, trace, w).assign(**info))
     for label, frame in [
         ("coverage", pd.DataFrame(coverage)),
+        ("episodes", pd.concat(forecasts)),
         ("windows", pd.concat(windows)),
         ("decisions", pd.concat(events)),
         ("repriced", pd.concat(prices)),
@@ -337,3 +342,4 @@ if __name__ == "__main__":
     if not args.summary_only:
         replay_year(args.year)
     summarize(args.year)
+    calibration_summary(args.year)
