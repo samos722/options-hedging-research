@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 
 import numpy as np
+import pandas as pd
 
 from split_policy import HERE
 from us_later_source_2023 import (
@@ -16,9 +17,12 @@ from us_later_source_2023 import (
     collect_date,
     planned_starts as first_cohort,
     signed_receipt,
+    source_fingerprint,
 )
-from us_long_pool import calendar, dates_for, starts
-from us_long_validation import EARLY_BY_YEAR
+from us_long_pool import calendar, dates_for, opening, starts
+from us_long_validation import EARLY_BY_YEAR, raw
+from us_style_checks import source_csv
+from us_option_pilot import cached
 
 REGISTERED = tuple(
     "2023-" + day
@@ -87,7 +91,57 @@ def load_book(start, n, supplemental=True):
             np.testing.assert_array_equal(z.signal_preclose.iloc[idx], z.signal_lag.iloc[idx])
             assert not (BASE / start / "taq" / ("nbbo_" + day.replace("-", "") + ".json")).exists()
         meta.update(early_previous_delta_cells=len(half) * n, early_previous_etf_cells=len(half) * 2)
+        if start == "2023-06-27" and 12062 in z.names:
+            meta["reason"] = check_labcorp(z, b)
+            meta["adjusted_series_sha256"] = source_fingerprint(
+                BASE / "contract_evidence", ["LH_FTRE_20230703"]
+            )
+    elif meta["formation_status"] == "insufficient_issuers":
+        candidates, _ = opening(start)
+        ranks = candidates.dropna(subset=["adv", "dlycap"]).sort_values("adv", kind="stable")
+        counts = [len(v) // 2 for v in np.array_split(np.arange(len(ranks)), 10)[5:]]
+        assert min(counts) < n // 5
+        meta.update(
+            large_half_counts="|".join(map(str, counts)),
+            required_each=n // 5,
+            reason="fewer eligible issuers than required in a registered ADV/cap cell",
+        )
     return z, b, lots, meta
+
+
+def labcorp_series():
+    return cached(
+        "LH_FTRE_20230703",
+        "SELECT date,optionid,symbol,ss_flag,contract_size,strike_price FROM optionm_all.opprcd2023 WHERE optionid=%s AND date BETWEEN %s AND %s ORDER BY date",
+        (151435333, "2023-06-27", "2023-07-12"),
+        BASE / "contract_evidence",
+    )
+
+
+def collect_extra(start):
+    collect_closes(start)
+    if start == "2023-06-27":
+        labcorp_series()
+
+
+def check_labcorp(z, b):
+    """OCC 52666 changes the deliverable to both LH and FTRE on July 3."""
+    i = 12062
+    assert b.at[i, "ticker"] == "LH" and b.at[i, "optionid"] == 151435333
+    opts = raw(z.start)[2]
+    r = opts[opts.optionid.eq(151435333)].set_index("date").reindex(z.dates.strftime("%Y-%m-%d"))
+    after = r.index >= "2023-07-03"
+    assert r.contract_size.eq(100).all() and r.strike_price.eq(240000).all()
+    symbol = labcorp_series().set_index("date").sort_index()
+    assert symbol.index.tolist() == r.index.tolist()
+    np.testing.assert_array_equal(symbol.symbol, np.where(after, "LH1 230818C240000", "LH 230818C240000"))
+    np.testing.assert_array_equal(symbol.strike_price, r.strike_price)
+    np.testing.assert_array_equal(r.ss_flag.astype(int), after.astype(int))
+    ev = z.distributions[z.distributions.asset.eq(i) & z.distributions.ex_date.eq("2023-07-03")]
+    assert len(ev) == 1 and ev.iloc[0].dispaymenttype == "OS" and ev.iloc[0].distype == "SP"
+    assert ev.iloc[0].pay_date == pd.Timestamp("2023-06-30")
+    assert "contract_or_row" in z.market_status and "unverified_payment" in z.market_status
+    return "LH/FTRE share distribution; OCC 52666; two-stock option deliverable from 2023-07-03"
 
 
 def stream(supplemental=True, only_ready=False):
@@ -100,9 +154,46 @@ def stream(supplemental=True, only_ready=False):
             yield start, n, z, lots, meta
 
 
+def boundary_checks(receipts):
+    """Cross-check common observations at shared inception/terminal closes against the locked first cohort."""
+    first = {day: start for start in first_cohort() for day in (start, dates_for(start)[0][-1])}
+    sizes = {}
+    for row in receipts.itertuples():
+        asset_rows = option_rows = checked_days = 0
+        for day in (row.start, row.terminal):
+            if day not in first:
+                continue
+            own = BASE / row.start / "market"
+            other = BASE / first[day] / "market"
+            if not (own / "options.json").exists() or not (other / "options.json").exists():
+                continue
+            for name, key in (("asset_quotes_history", "permno"), ("options", "optionid")):
+                left = source_csv(own, name)
+                right = source_csv(other, name)
+                left = left[left.date.eq(day)].set_index(key).sort_index()
+                right = right[right.date.eq(day)].set_index(key).sort_index()
+                assert left.index.is_unique and right.index.is_unique
+                shared = left.index.intersection(right.index)
+                pd.testing.assert_frame_equal(
+                    left.loc[shared], right.loc[shared], check_dtype=False, check_exact=True, check_names=True
+                )
+                if name == "options":
+                    option_rows += len(shared)
+                else:
+                    assert {84398, 86755} <= set(shared)
+                    asset_rows += len(shared)
+            checked_days += 1
+        sizes[row.start] = (checked_days, asset_rows, option_rows)
+    return sizes
+
+
 def audit(*, only_ready=False, write=True):
     calendar_overlap()
     books, receipts = audit_sources(planned_starts(), ready, load_book, only_ready=only_ready)
+    if len(receipts):
+        overlaps = boundary_checks(receipts)
+        for j, key in enumerate(("first_cohort_boundary_dates", "matched_asset_rows", "matched_option_rows")):
+            receipts[key] = receipts.start.map(lambda date: overlaps[date][j])
     if not only_ready:
         assert len(books) == 24 and len(receipts) == 12
         assert books.loc[books.names.eq(50), "early_closes"].sum() == 2
@@ -129,7 +220,7 @@ if __name__ == "__main__":
                 pass
     if args.fetch or args.fetch_closes:
         for d in dates:
-            collect_closes(d)
+            collect_extra(d)
     with patch("us_option_pilot.connect", side_effect=RuntimeError("offline audit: uncached source request")):
         books, tapes = audit(only_ready=args.progress or args.start is not None)
     print(f"{len(tapes)}/12 signatures; {len(books)}/24 book statuses")
