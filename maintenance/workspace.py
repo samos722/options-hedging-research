@@ -519,6 +519,80 @@ def check_reset_ledgers():
     )
 
 
+def check_hedge_assignment():
+    """Recompute the 71-book US and 319/12-book Shenzhen results from published endpoints."""
+    folder = REPORT.parent / "delta_bands"
+
+    def records(name):
+        path = folder / name
+        opener = gzip.open if path.suffix == ".gz" else open
+        with opener(path, "rt", encoding="utf-8", newline="") as stream:
+            return list(csv.DictReader(stream))
+
+    def agree(x, y):
+        if not math.isclose(float(x), float(y), abs_tol=2e-8, rel_tol=1e-11):
+            raise ValueError(f"Aggregate hedge comparison disagrees: {x} vs {y}")
+
+    pnl = [(float(r["daily_pnl_bp"]), float(r["alt_pnl_bp"]))
+           for year in (2013, 2014, 2015) for r in records(f"us_band_confirm_{year}_windows.csv")
+           if r["method"] == "band02"]
+    assert len(pnl) == 69
+    kmr, = [r for r in records("us_kmr_recovery_window.csv")
+            if r["convention"] == "economic_delta" and float(r["haircut"]) == 0]
+    goog, = [r for r in records("us_goog_recovery_window.csv") if r["coordinate"] == "original_stock"]
+    pnl.append((-float(kmr["daily_loss_bp"]), -float(kmr["alt_loss_bp"])))
+    pnl.append((-float(goog["daily_loss_ex_claim_bp"]), -float(goog["alt_loss_ex_claim_bp"])))
+    expected, = [r for r in records("us_goog_recovery_summary.csv") if r["coordinate"]=="original_stock"]
+    base, alt = zip(*pnl)
+    agree(sum(a-b for b,a in pnl)/71, expected["mean_net_bp"])
+    for side in ("lower", "upper"):
+        agree(es95(base), expected["daily_es_"+side])
+        agree(es95(alt), expected["alt_es_"+side])
+    assert all(sorted(x)[4] < x[-1] for x in (base, alt))
+
+    def check_group(rows, report):
+        agree(len(rows), report["windows"])
+        base = [-float(r["daily_loss_bp"]) for r in rows]
+        alt = [-float(r["alt_loss_bp"]) for r in rows]
+        observed = [a-b for a,b in zip(alt,base)]
+        for r, net in zip(rows, observed):
+            agree(net, r["net_gain_bp"])
+            agree(net, float(r["cost_saved_bp"])-float(r["D_bp"]))
+        agree(sum(observed)/len(rows), report["net_gain_bp"])
+        agree(es95(base), report["daily_es_bp"])
+        agree(es95(alt), report["candidate_es_bp"])
+        agree(es95(alt)-es95(base), report["es_change_bp"])
+
+    by_style = defaultdict(list)
+    for year in (2024, 2025):
+        for r in records(f"china_stock_cost_{year}.csv.gz"):
+            if r["method"] in ("fees_es","fees_all_tails"):
+                by_style[tuple(r[k] for k in ("names","adv_band","cap_band","method"))].append(r)
+    assert len(by_style)==16 and sum(map(len, by_style.values()))==638
+    checks=0
+    for r in records("china_stock_cost_summary.csv"):
+        if r["period"]=="pooled" and r["reference"]=="daily":
+            check_group(by_style[tuple(r[k] for k in ("names","adv_band","cap_band","method"))],r)
+            checks+=1
+    assert checks==16
+
+    combined = records("china_stock_cost_forward_windows.csv")+records("china_stock_cost_deliveries_windows.csv")
+    assert len({(r["method"],r["signal"]) for r in combined}) == len(combined) == 60
+    for r in records("china_stock_cost_deliveries_summary.csv"):
+        if r["scope"]=="complete":
+            check_group([row for row in combined if row["method"]==r["method"]],r)
+    single = records("china_stock_cost_november.csv")
+    journal = records("china_stock_cost_november_days.csv.gz")
+    assert len(single)==5 and len(journal)==50 and len({r["method"] for r in single})==5
+    for r in single:
+        days = [d for d in journal if d["method"]==r["method"]]
+        assert len(days)==10 and len({d["date"] for d in days})==10
+        agree(sum(float(d["net_change_bp"]) for d in days), -float(r["alt_loss_bp"]))
+        agree(float(r["daily_loss_bp"])-float(r["alt_loss_bp"]), r["net_gain_bp"])
+        agree(sum(float(d["tickets"]) for d in days),r["alt_fills"])
+    print("Verified 71 US books, 319 Shenzhen fee comparisons for two policies, 12 subsequent windows and the November book.")
+
+
 def check(local=False):
     with REPORT.open("rb") as report:
         if report.read(5) != b"%PDF-":
@@ -556,6 +630,7 @@ def check(local=False):
     check_ticket_ledgers()
     check_structural_ledgers()
     check_reset_ledgers()
+    check_hedge_assignment()
     print(f"Verified report, archived text and {count} document links.")
 
 

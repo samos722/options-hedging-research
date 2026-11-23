@@ -26,7 +26,7 @@ GROUP = ["names", "adv_band", "cap_band"]
 EPS_BP = 1e-9
 
 
-def assign(daily, gains):
+def assign(daily, gains, *, objective=None):
     """Solve the finite-path problem and independently validate the returned mask."""
     paths, names = gains.shape
     if (
@@ -36,7 +36,9 @@ def assign(daily, gains):
     ):
         raise ValueError("Gains and benchmark P&L must be finite on the same scenarios")
     risk = top_mean(-daily)[0]
-    avg = gains.mean(axis=0)
+    avg = gains.mean(axis=0) if objective is None else np.asarray(objective, float)
+    if avg.shape != (names,) or not np.isfinite(avg).all():
+        raise ValueError("One finite objective coefficient is required per stock")
     # The unrestricted auxiliary threshold is expressed relative to daily ES.
     matrix = bmat(
         [
@@ -74,7 +76,7 @@ def assign(daily, gains):
             masks.append(np.rint(raw).astype(bool))
     for mask in masks:
         payoff = gains @ mask
-        gain = payoff.mean()
+        gain = payoff.mean() if objective is None else avg @ mask
         excess = top_mean(-daily - payoff)[0] - risk
         if excess <= EPS_BP and gain > best_gain + EPS_BP:
             best, best_gain, best_risk_change = mask, gain, excess
@@ -86,7 +88,7 @@ def assign(daily, gains):
         solver_status=result.status,
         objective_upper_bp=upper,
         certificate_gap_bp=upper - best_gain,
-        predicted_net_bp=best_gain,
+        predicted_net_bp=best_gain if objective is None else (gains @ best).mean(),
         predicted_es_diff_bp=best_risk_change,
     )
 
@@ -113,18 +115,17 @@ def policy(mask, weights):
     return choose
 
 
-def score_book(p, ex, taxes, mask, random, reference):
-    n = len(mask)
+def score_book(p, ex, taxes, mask, random, reference, *, extra_masks=None):
+    n = len(p.members)
+    masks = {"band02": np.ones(n, bool), "subset": mask, "random": random}
+    if extra_masks:
+        masks.update(extra_masks)
     setup = (p, CAPITAL, 1, np.zeros((2, n)), "lag_limits_long")
     kwargs = dict(execution=ex, sell_tax=taxes)
     daily = account(*setup, **kwargs)
     weights = np.full(n, 1 / n) if p.weights is None else p.weights
     rows = {}
-    for name, selected in (
-        ("band02", np.ones(n, bool)),
-        ("subset", mask),
-        ("random", random),
-    ):
+    for name, selected in masks.items():
         result = account(*setup, **kwargs, joint_policy=policy(selected, weights))
         rows[name] = compare(daily, result)
     for field in (
@@ -142,7 +143,7 @@ def score_book(p, ex, taxes, mask, random, reference):
     return rows
 
 
-def annual(year):
+def annual(year, *, fee_study=False):
     source = inputs(year)
     cash = CashDistributions.load()
     announced = notices(cash)
@@ -165,7 +166,9 @@ def annual(year):
         if key not in old.index:
             continue
         hist = opening_history(p, source["panels"], bars)
-        diag, paths = forecast(p, hist, announced, stock_paths=True)
+        diag, paths = forecast(
+            p, hist, announced, stock_paths=True, with_savings=fee_study
+        )
         prior = prior_forecasts.loc[key]
         for field in ("paths", "predicted_net_bp", "predicted_es_diff_bp"):
             np.testing.assert_allclose(
@@ -181,13 +184,27 @@ def annual(year):
                 predicted_es_diff_bp=0.0,
             )
         else:
-            mask, model = assign(*paths)
+            mask, model = assign(*paths[:2])
         random = random_subset(e, p.members, mask.sum())
         masks = {"subset": mask, "random": random, "band02": np.ones(len(mask), bool)}
+        fee_models = {}
+        if fee_study:
+            from china_stock_cost import assign_tail_order
+
+            for label, solve in (
+                ("fees_es", assign),
+                ("fees_all_tails", assign_tail_order),
+            ):
+                if paths is None:
+                    masks[label], fee_models[label] = mask, dict(model)
+                else:
+                    masks[label], fee_models[label] = solve(
+                        *paths[:2], objective=paths[2].mean(axis=0)
+                    )
         forecasts = {}
         for method, selected in masks.items():
             if paths is not None:
-                w, g = paths
+                w, g = paths[:2]
                 increment = g @ selected
                 direct = (
                     diag
@@ -209,6 +226,13 @@ def annual(year):
                         "predicted_es_diff_bp",
                     )
                 }
+                if fee_study:
+                    np.testing.assert_allclose(
+                        (paths[2] @ selected).mean(),
+                        direct["predicted_saved_bp"],
+                        rtol=0,
+                        atol=2e-8,
+                    )
             elif not selected.any():
                 forecasts[method] = dict(
                     predicted_net_bp=0.0,
@@ -219,10 +243,20 @@ def annual(year):
             else:
                 forecasts[method] = {}
         forecasts["subset"].update(model)
+        for label, result in fee_models.items():
+            forecasts[label].update(result)
         assert cash.reconcile(p)[0] == "complete"
 
         def evaluate(entry, covariance, path, scenes, ratio, ex, taxes):
-            return score_book(path, ex, taxes, mask, random, old.loc[key])
+            return score_book(
+                path,
+                ex,
+                taxes,
+                mask,
+                random,
+                old.loc[key],
+                extra_masks={label: masks[label] for label in fee_models},
+            )
 
         outcomes = intraday_window(
             e, cov, p, with_reader, last_trade=True, evaluator=evaluate
@@ -240,14 +274,32 @@ def annual(year):
                 meta
                 | outcome
                 | dict(selected_names=int(selected.sum()))
+                | (
+                    dict(different_from_net=int(np.count_nonzero(selected != mask)))
+                    if fee_study
+                    else {}
+                )
                 | forecasts[method]
             )
-        if len(rows) % 90 == 0:
-            print(year, len(rows) // 3, "books", flush=True)
-    assert len(rows) == len(old) * 3
+        if len(rows) % (30 * len(masks)) == 0:
+            print(year, len(rows) // len(masks), "books", flush=True)
+    count = 5 if fee_study else 3
+    assert len(rows) == len(old) * count
     frame = pd.DataFrame(rows).sort_values(KEY + ["method"])
+    prefix = "china_stock_cost" if fee_study else "china_stock_subset"
+    if fee_study:
+        published = (
+            pd.read_csv(DATA / f"china_stock_subset_{year}.csv.gz")
+            .set_index(KEY + ["method"])
+            .sort_index()
+        )
+        check = frame.set_index(KEY + ["method"]).loc[published.index]
+        for name in published.select_dtypes("number"):
+            np.testing.assert_allclose(
+                check[name], published[name], rtol=2e-10, atol=2e-8, equal_nan=True
+            )
     frame.to_csv(
-        DATA / f"china_stock_subset_{year}.csv.gz",
+        DATA / f"{prefix}_{year}.csv.gz",
         index=False,
         float_format="%.12g",
         compression={"method": "gzip", "mtime": 0},

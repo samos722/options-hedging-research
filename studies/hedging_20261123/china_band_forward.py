@@ -60,6 +60,8 @@ def journal(p,ex,taxes,states,orders,acct,ledger,rule,log):
     marks_at=[p.option_value(row[:n],k) for k,row in enumerate(p.prices)]
     start_wealth=states[0][1]+states[0][0]@p.prices[0]-marks_at[0]
     assert abs(start_wealth)<1e-12
+    expected_payments={}
+    outstanding=0.
     for k,((desired,fill),cashrow) in enumerate(zip(orders,ledger.journal),1):
         before,old_cash=states[k-1];after,cash=states[k]
         spot=p.preclose_prices[k];adv=p.adv[k-1]
@@ -68,9 +70,13 @@ def journal(p,ex,taxes,states,orders,acct,ledger,rule,log):
         blocked=((submitted>0)&~p.buy[k])|((submitted<0)&~p.sell[k])
         np.testing.assert_allclose(fill,np.where(blocked,0.,submitted),atol=1e-14,rtol=0)
         assert not before[n:].any() and not fill[n:].any()
-        # Only the ETF on this path pays after ex-date. Its holdings are zero in
-        # every registered strategy and reference, including on the record close.
-        assert cashrow["receivable"]==0 and cashrow["earned"]==cashrow["paid"]
+        earned=before@p.cash_dividends[k]
+        for asset,pay,amount in ledger.schedule.get(dates[k],()):
+            expected_payments[pay]=expected_payments.get(pay,0.)+before[asset]*amount
+        paid=sum(expected_payments.pop(d) for d in list(expected_payments) if d<=dates[k])
+        outstanding+=earned-paid
+        np.testing.assert_allclose([earned,paid,outstanding],
+            [cashrow["earned"],cashrow["paid"],cashrow["receivable"]],rtol=0,atol=5e-14)
         v=fill*p.prices[k]
         fees=dict(commission=abs(v)@ex.rate+ex.extra(fill[None,:],p.prices[k:k+1],k)[0,0],
                   spread=abs(v)@spread,impact=(abs(v)*.2*p.sigma*np.sqrt(abs(v)*CAPITAL/adv)).sum(),

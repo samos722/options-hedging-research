@@ -941,6 +941,44 @@ def china_stock_subset_rows():
     return rows
 
 
+def china_stock_cost_rows():
+    source = "delta_bands/china_stock_cost_summary.csv"
+    bounds_source = "delta_bands/china_stock_cost_bounds.csv"
+    keys = ["names", "adv_band", "cap_band", "method"]
+    bounds = pd.read_csv(HERE/bounds_source).groupby(keys).agg(lo=("net_joint_lo","min"),
+        hi=("es_joint_hi","max"), blocks=("block","nunique"))
+    assert bounds.blocks.eq(2).all()
+    rows = []
+    def result(r, family, file, names, adv, cap):
+        return dict(market="深市股票与模型个股期权", family=family, names=names, adv_band=adv,
+            cap_band=cap, method=r.method, size_rule="fixed_total", windows=r.windows, tail_mass=.05*r.windows,
+            allowance_bp=0, policy="保留逐股每日对冲", source=file, net_gain_bp=r.net_gain_bp,
+            cost_saved_bp=r.cost_saved_bp, gross_holding_gain_bp=r.holding_gain_bp,
+            daily_es95_bp=r.daily_es_bp, alt_es95_bp=r.candidate_es_bp, es_change_bp=r.es_change_bp)
+    for r in pd.read_csv(HERE/source).query("reference=='daily'").itertuples():
+        row=result(r,f"期初按节费选择十日对冲/{r.period}",source,r.names,r.adv_band,r.cap_band)
+        row.update(assessment="费用目标；八组两约束共同检验",)
+        if r.period=="pooled":
+            b=bounds.loc[tuple(getattr(r,k) for k in keys)]
+            row.update(net_joint_lo=b.lo,es_joint_hi=b.hi,joint_reference=bounds_source)
+        rows.append(row)
+    file = "delta_bands/china_stock_cost_deliveries_summary.csv"
+    for r in pd.read_csv(HERE/file).query("method!='daily'").itertuples():
+        row=result(r,f"2026年同名册十日回放/{r.scope}",file,50,"high","large")
+        row.update(assessment="先登记的新十日窗口，旧一年期研究使用过同期行情；ES 等于单本最坏损失",
+                   eligible_calendar_windows=12,coverage_fraction=r.windows/12)
+        rows.append(row)
+    file = "delta_bands/china_stock_cost_november.csv"
+    for r in pd.read_csv(HERE/file).query("method!='daily'").itertuples():
+        rows.append(dict(market="深市股票与模型个股期权",family="2026年11月独立市场单窗/14:30",
+            names=50,adv_band="high",cap_band="large",method=r.method,size_rule="fixed_total",windows=1,
+            policy="保留逐股每日对冲", source=file, allowance_bp=0,eligible_calendar_windows=1,coverage_fraction=1,
+            assessment="独立单窗实现损益，总体尾部待验证",net_gain_bp=r.net_gain_bp,cost_saved_bp=r.cost_saved_bp,
+            gross_holding_gain_bp=-r.D_bp,daily_realized_loss_bp=r.daily_loss_bp,alt_realized_loss_bp=r.alt_loss_bp,
+            daily_tickets=r.daily_fills,alt_tickets=r.alt_fills,alt_peak_debt_pct=r.peak_debt_pct))
+    return rows
+
+
 def horizon_rows():
     rows = []
     for market in ("us", "shenzhen"):
@@ -1288,7 +1326,7 @@ def main():
     assert len(legacy) == 172
     table = pd.DataFrame(legacy + us_portfolio_rows() + china_transfer_rows() + additional_us_rows()
                          + china_full_universe_rows() + china_verified_action_rows() + china_intraday_rows()
-                         + china_two_session_rows() + china_style_clock_rows() + china_split_rows() + locked_china_rows() + recovery_rows() + band_rows() + band_trait_rows() + band_borrow_rows() + band_recovered_rows() + nested_rows() + ticket_cost_rows() + structural_rows() + reset_rows() + horizon_rows() + early_confirmation_rows() + center_application_rows() + china_stock_subset_rows())
+                         + china_two_session_rows() + china_style_clock_rows() + china_split_rows() + locked_china_rows() + recovery_rows() + band_rows() + band_trait_rows() + band_borrow_rows() + band_recovered_rows() + nested_rows() + ticket_cost_rows() + structural_rows() + reset_rows() + horizon_rows() + early_confirmation_rows() + center_application_rows() + china_stock_subset_rows() + china_stock_cost_rows())
     first = ["market", "family", "names", "size_rule", "adv_band", "cap_band", "sector", "industry_book",
              "method", "windows", "allowance_bp", "policy", "assessment", "net_gain_bp", "cost_saved_bp",
              "gross_holding_gain_bp", "daily_es95_bp", "alt_es95_bp", "es_change_bp"]

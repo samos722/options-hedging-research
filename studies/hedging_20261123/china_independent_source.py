@@ -176,8 +176,8 @@ def events(dates):
     return df[df.ex.gt(dates[0])&df.ex.le(dates[-1])].copy()
 
 
-def load(start):
-    """Return (entry, covariance, MarketPath or None, source). Split paths require a separate ownership/rounding ledger."""
+def load(start, *, share_delivery_ledger=False):
+    """Return a raw path for share events only when the caller supplies a delivery ledger."""
     start=pd.Timestamp(start)
     if start not in CALENDAR[:-1]:raise ValueError(f"unregistered {start}")
     t=tables();end=CALENDAR[CALENDAR.get_loc(start)+1]
@@ -203,4 +203,4 @@ def load(start):
     p=MarketPath(valuation.to_numpy()/valuation.iloc[0].to_numpy(),adv.to_numpy(),src["buy"].to_numpy(),src["sell"].to_numpy(),
                  np.diff(dates).astype("timedelta64[D]").astype(int),np.sqrt(cov.diagonal()),history.to_numpy())
     p.dates=dates;p.members=NAMES.copy();p.raw_prices=valuation.to_numpy();p.cash_dividends=cash.to_numpy()/p.raw_prices[0]
-    return entry,cov,None if has_split else p,src
+    return entry,cov,None if has_split and not share_delivery_ledger else p,src

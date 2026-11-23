@@ -6,6 +6,7 @@
 
 | 想了解什么 | 从哪里看 |
 |---|---|
+| 只按预计节费选股能否守住深市尾部预算 | [319 本研发回放、随后同名册的全部 12 窗与六笔送转](studies/hedging_20261123/china_stock_cost_results.md)。 |
 | 深市逐股挑选少调仓的股票，能否比每日更好 | [319 本整账对照、选股优化与实现尾损](studies/hedging_20261123/china_stock_subset_results.md)。 |
 | 复杂公司行动和实际执行会不会改变美股结果 | [71本及其余3本的风险界](studies/hedging_20261123/us_complex_recovery_results.md) · [收盘成交与费率边界](studies/hedging_20261123/us_center_execution_results.md)。 |
 | 美股 50 股窄带通过独立样本了吗 | [2013–2015 年预登记确认、费用及缺失账界限](studies/hedging_20261123/us_band_confirm_results.md)。 |
@@ -27,7 +28,7 @@
 
 ## 克隆后快速核对
 
-在仓库根目录运行以下命令。Python 3.9 或以上随附的标准库即可完成，无需行情账户。脚本核对阅读入口和已归档报告，复核深市八组样本外点估计，并从美国逐窗双边账本独立重算年度净收益与卖方整账 ES95。
+在仓库根目录运行以下命令。Python 3.9 或以上随附的标准库即可完成，无需行情账户。脚本核对阅读入口和已归档报告，复核深市八组样本外点估计，从美国逐窗账本重算净收益与整账 ES95，并核对美股 71 本、深市 319 本费用目标比较和随后完整 12 个窗口。
 
 ```bash
 python3 maintenance/workspace.py check

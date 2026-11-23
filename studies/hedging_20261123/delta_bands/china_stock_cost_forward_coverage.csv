@@ -1,0 +1,13 @@
+signal,terminal,roster_asof,status,reason,paths,known_history_days,cash_events
+2026-02-03,2026-02-25,2026-01-05,verified,forecast,111,120,0
+2026-02-25,2026-03-11,2026-01-05,verified,forecast,103,114,0
+2026-03-11,2026-03-25,2026-01-05,verified,forecast,96,114,0
+2026-03-25,2026-04-09,2026-01-05,verified,forecast,96,114,0
+2026-04-09,2026-04-23,2026-01-05,verified,forecast,96,114,0
+2026-04-23,2026-05-12,2026-01-05,verified,forecast,96,114,4
+2026-05-12,2026-05-26,2026-01-05,verified,forecast,89,113,6
+2026-05-26,2026-06-09,2026-01-05,share_delivery_ledger_required,,,,
+2026-06-09,2026-06-24,2026-01-05,share_delivery_ledger_required,,,,
+2026-06-24,2026-07-08,2026-01-05,share_delivery_ledger_required,,,,
+2026-07-08,2026-07-22,2026-01-05,verified,forecast,86,113,4
+2026-07-22,2026-08-05,2026-01-05,share_delivery_ledger_required,,,,

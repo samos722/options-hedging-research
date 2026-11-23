@@ -27,18 +27,28 @@ def opening_history(p, panels, bar_data):
         raise ValueError("invalid history horizon")
     series = adj.loc[span, p.members].pct_change(fill_method=None).iloc[1:].to_numpy()
     np.testing.assert_allclose(series, p.history_returns[:, :n], rtol=0, atol=1e-12)
+    return historical_bars(p.members, hist, series, raw, buy, sell, bar_data)
+
+
+def historical_bars(members, hist, series, raw, buy, sell, bar_data):
+    if len(hist) != 120 or not hist.is_monotonic_increasing or not hist.is_unique:
+        raise ValueError("Expected 120 unique chronological historical sessions")
     bars = np.stack(
-        [bar_data(code).reindex(hist).to_numpy(dtype=float) for code in p.members],
+        [bar_data(code).reindex(hist).to_numpy(dtype=float) for code in members],
         axis=-1,
     )
     pre, close, known = bars[:, 0, :], bars[:, 1, :], bars[:, 2, :]
-    auction = raw.loc[hist, p.members].to_numpy()
+    auction = raw.loc[hist, members].to_numpy()
     match = np.isfinite(close) & (np.abs(close - auction) < 0.005) & (close > 0)
     live = np.isfinite(pre) & (pre > 0)
     fraction = np.divide(pre, close, out=np.ones_like(close), where=live & match)
-    b, s = [panel.loc[hist, p.members].to_numpy(bool) for panel in (buy, sell)]
+    sides = [panel.loc[hist, members] for panel in (buy, sell)]
+    known_sides = np.logical_and.reduce(
+        [side.notna().all(axis=1).to_numpy() for side in sides]
+    )
+    b, s = [side.eq(True).to_numpy(bool) for side in sides]
     # Without a signed last-trade file a zero-volume minute has unknown pre-order availability.
-    eligible = match.all(axis=1) & (known == 1).all(axis=1)
+    eligible = match.all(axis=1) & (known == 1).all(axis=1) & known_sides
     return series, fraction, live, b, s, eligible, int((~(known == 1) & match).sum())
 
 
@@ -81,8 +91,19 @@ def bars_for_year(year):
     return bars
 
 
-def forecast(p, history, announced, u=None, *, stock_paths=False, band_stocks=None):
+def forecast(
+    p,
+    history,
+    announced,
+    u=None,
+    *,
+    stock_paths=False,
+    band_stocks=None,
+    with_savings=False,
+):
     n = len(p.members)
+    if with_savings and not stock_paths:
+        raise ValueError("Per-stock savings require per-stock paths")
     if band_stocks is None:
         band_stocks = np.ones(n, bool)
     elif band_stocks.shape != (n,) or band_stocks.dtype != bool:
@@ -108,6 +129,8 @@ def forecast(p, history, announced, u=None, *, stock_paths=False, band_stocks=No
         # the difference additive even when individual names have positive cash.
         cash_gap = np.zeros_like(price)
         certified = np.ones(len(ix), bool)
+        if with_savings:
+            saved = np.zeros_like(price)
     for k, date in enumerate(p.dates[1:], 1):
         amount = np.zeros(n)
         for j, code in enumerate(p.members):
@@ -120,6 +143,8 @@ def forecast(p, history, announced, u=None, *, stock_paths=False, band_stocks=No
             hi = cash[0] + np.maximum(cash_gap, 0).sum(axis=1)
             lo = cash[0] + np.minimum(cash_gap, 0).sum(axis=1)
             certified &= (hi <= 0) | (lo >= 0)
+            if with_savings:
+                saved += interest * (hi <= 0)[:, None] * cash_gap
             cash_gap *= 1 + interest * (hi <= 0)[:, None]
             cash_gap += (held[1] - held[0]) * unit * amount
         funding = np.maximum(-cash, 0) * interest
@@ -149,6 +174,8 @@ def forecast(p, history, announced, u=None, *, stock_paths=False, band_stocks=No
         fees_paid = asset_fees.sum(axis=-1)
         if stock_paths:
             cash_gap -= (q[1] - q[0]) * unit * price + asset_fees[1] - asset_fees[0]
+        if with_savings:
+            saved += asset_fees[0] - asset_fees[1]
         cash -= (q * unit * price).sum(axis=-1) + fees_paid
         charge += fees_paid
         held += q
@@ -168,7 +195,17 @@ def forecast(p, history, announced, u=None, *, stock_paths=False, band_stocks=No
     np.testing.assert_allclose(
         gain.sum(axis=1), np.diff(wealth[:, good], axis=0)[0] * BP, atol=2e-8
     )
-    return report, (wealth[0, good] * BP, gain)
+    paths = (wealth[0, good] * BP, gain)
+    if with_savings:
+        saved = saved[good] * BP
+        np.testing.assert_allclose(
+            saved.sum(axis=1),
+            (charge[0, good] - charge[1, good]) * BP,
+            rtol=0,
+            atol=2e-8,
+        )
+        paths += (saved,)
+    return report, paths
 
 
 def run(year):
