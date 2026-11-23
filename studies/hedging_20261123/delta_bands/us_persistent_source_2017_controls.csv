@@ -1,0 +1,9 @@
+start,names,compared_accounts,account_fields,count_fields,max_absolute_numeric_difference,exact_count_fields
+2017-01-03,50,3,12,5,0.0,True
+2017-01-03,100,3,12,5,0.0,True
+2017-04-13,50,3,12,5,0.0,True
+2017-04-13,100,3,12,5,0.0,True
+2017-07-11,50,3,12,5,0.0,True
+2017-07-11,100,3,12,5,0.0,True
+2017-10-04,50,3,12,5,0.0,True
+2017-10-04,100,3,12,5,0.0,True

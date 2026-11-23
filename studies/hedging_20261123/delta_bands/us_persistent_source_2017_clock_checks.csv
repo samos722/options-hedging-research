@@ -1,0 +1,8 @@
+start,date,ticker,state,native_minus_raw_ns
+2017-01-03,2017-01-04,SPY,control,0
+2017-04-13,2017-04-17,SPY,control,0
+2017-04-13,2017-04-28,INTC,clock_resolved,49
+2017-04-13,2017-04-28,CSCO,clock_resolved,197
+2017-07-11,2017-07-12,SPY,control,0
+2017-07-11,2017-07-21,GILD,clock_resolved,-444
+2017-10-04,2017-10-05,SPY,control,0
