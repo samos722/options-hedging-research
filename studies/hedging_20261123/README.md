@@ -1,5 +1,7 @@
 # 动态对冲研究 · 2026 年 11 月 23 日
 
+美国 50 股高成交额、档内市值较大的卖方账，0.02 中心带在 2013–2015 年 69 个可估十日窗口通过独立确认。平均费后净增 0.125 bp，整账 ES95 降低 0.553 bp，5 本复杂交付账仍缺估值。[预登记结果及适用范围](us_band_confirm_results.md)
+
 [越过 0.02 delta 带后调多少股](reset_depth_results.md)比较整股／整手的中心、半程、边界及动态规则，区分美国上市期权和深市模型 call。
 
 [美国市场、行业与单股隔夜压力](us_structural_results.md) · [深市回补可行性与尾部损失](china_structural_results.md) · [整账 ES 的精确分解](structural_tail_attribution.md)

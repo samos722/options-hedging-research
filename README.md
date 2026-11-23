@@ -6,6 +6,7 @@
 
 | 想了解什么 | 从哪里看 |
 |---|---|
+| 美股 50 股窄带通过独立样本了吗 | [2013–2015 年预登记确认、费用及缺失账界限](studies/hedging_20261123/us_band_confirm_results.md)。 |
 | 期初按十日尾部预测选对冲，能否超过固定窄带 | [两地实测、共同门槛推导与失效边界](studies/hedging_20261123/horizon_band_results.md)。 |
 | 越过 0.02 delta 带后要买卖多少股，能否同时节费并守住尾部 | [中美整股调仓量与组合 ES](studies/hedging_20261123/reset_depth_results.md)。 |
 | 哪些小单能安全留到明天，有没有单独的行业效应 | [美国市场、行业和单股压力](studies/hedging_20261123/us_structural_results.md) · [深市实际回补与净收益](studies/hedging_20261123/china_structural_results.md) · [整账尾部的费用与持仓分解](studies/hedging_20261123/structural_tail_attribution.md)。 |

@@ -2,6 +2,8 @@
 
 from argparse import ArgumentParser
 from functools import partial
+from hashlib import sha256
+from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
@@ -9,6 +11,7 @@ import pandas as pd
 from conditional_tail_policy import top_mean
 from delta_bands import DATA
 from structural_tail_attribution import components, weights
+from split_policy import HERE
 from style_calendar_bounds import simultaneous
 from us_band import decide
 from us_band_attribution import attribution
@@ -18,6 +21,33 @@ from us_tail_fee import TicketMarket
 from us_tail_fee_study import frozen
 
 YEARS = (2013, 2014, 2015)
+
+
+def match_source_coverage(year, stage):
+    source = pd.read_csv(HERE / f"us_earlier_source_{year}_coverage.csv").rename(
+        columns={"strict_status": "original_status"}
+    )
+    fields = [
+        "start",
+        "terminal",
+        "names",
+        "status",
+        "original_status",
+        "formation_status",
+        "source_sha256",
+    ]
+    pd.testing.assert_frame_equal(
+        stage[fields].sort_values("start").reset_index(drop=True),
+        source[fields].sort_values("start").reset_index(drop=True),
+        check_dtype=False,
+    )
+    if (
+        not source.source_ready.all()
+        or source.source_stage.isin(["pending", "pending_close_audit"]).any()
+    ):
+        raise ValueError("the source coverage is not final")
+
+
 METHODS = ("daily", "band02")
 COSTS = ("commission", "equity_spread", "slippage", "impact", "funding")
 PREFIX = "us_band_confirm"
@@ -58,7 +88,11 @@ def run_stage(year):
     from us_earlier_source import planned_starts, stream
 
     dates = tuple(planned_starts(year))
-    items = list(stream(year))
+    with patch(
+        "us_option_pilot.connect",
+        side_effect=AssertionError("stage requires audited local source inputs"),
+    ):
+        items = list(stream(year))
     if len(items) != len(dates) or [str(a) for a, _, _, _, _ in items] != list(dates):
         raise ValueError("stage does not cover exactly the registered annual calendar")
     windows, prices, coverage = [], [], []
@@ -77,13 +111,27 @@ def run_stage(year):
             terminal=meta["terminal"],
             status=meta["status"],
             original_status=meta["strict_status"],
+            formation_status=meta["formation_status"],
             source_sha256=meta["source_sha256"],
         )
+        if meta["status"] == "complete":
+            # Record the multiplier path and actual strike for every stock and every date.
+            digest = sha256()
+            for array in (
+                z.strike_path
+                if hasattr(z, "strike_path")
+                else np.broadcast_to(z.strike, (len(z.dates), n)),
+                getattr(z, "contract_counts", np.ones((len(z.dates), n))),
+                lots,
+            ):
+                digest.update(np.asarray(array, dtype="<f8").tobytes(order="C"))
+            ids["contract_terms_sha256"] = digest.hexdigest()
         coverage.append(ids)
         if meta["status"] == "complete":
             w, r = score_book(z, lots)
             windows.append(w.assign(**ids))
             prices.append(r.assign(**ids))
+    match_source_coverage(year, pd.DataFrame(coverage))
     if not windows:
         save(f"{year}_coverage", pd.DataFrame(coverage))
         raise ValueError("no source-supported books in this stage")
@@ -105,23 +153,61 @@ def all_stages():
     c, w, r = [table(part) for part in ("coverage", "windows", "repriced")]
     assert not c.duplicated(["start", "names"]).any() and c.names.eq(50).all()
     assert set(c.year) == set(YEARS) and c.groupby("year").start.nunique().ge(24).all()
+    for year in YEARS:
+        match_source_coverage(year, c[c.year.eq(year)])
     supported = c[c.status.eq("complete")]
-    expect = set(zip(supported.start, supported.source_sha256))
+    expect = set(
+        zip(supported.start, supported.source_sha256, supported.contract_terms_sha256)
+    )
     for name in METHODS:
         a = w[w.method.eq(name)]
         assert (
             not a.start.duplicated().any()
-            and set(zip(a.start, a.source_sha256)) == expect
+            and set(zip(a.start, a.source_sha256, a.contract_terms_sha256)) == expect
         )
     assert (
         set(r.method) == set(METHODS)
         and not r.duplicated(["start", "method", "minimum", "eta"]).any()
     )
-    assert set(zip(r.start, r.source_sha256)) == expect
+    assert set(zip(r.start, r.source_sha256, r.contract_terms_sha256)) == expect
     return c, w, r
 
 
+def missing_books(c, w):
+    rows = []
+    observed = w[w.method.eq("band02")].set_index("start")
+    for name in ("all", *sorted(c.year.unique())):
+        scheduled = c if name == "all" else c[c.year.eq(name)]
+        formed = scheduled[scheduled.formation_status.eq("formed")]
+        signed = formed[formed.status.eq("complete")]
+        delta = observed.loc[signed.start, "net_gain_bp"]
+        count = len(formed)
+        if not count:
+            continue
+        missing = count - len(delta)
+        total = delta.sum()
+        row = dict(
+            period=name,
+            scheduled=len(scheduled),
+            formed=count,
+            valued=len(delta),
+            unformed=len(scheduled) - count,
+            missing=missing,
+            sum_observed_gain_bp=total,
+            mean_missing_gain_at_breakeven_bp=-total / missing if missing else np.nan,
+            maximum_missing_es_weight=min(1, missing / (0.05 * count)),
+        )
+        for b in (1, 5, 10):
+            row[f"lower_mean_if_abs_gain_le_{b}bp"] = (total - b * missing) / count
+            row[f"upper_mean_if_abs_gain_le_{b}bp"] = (total + b * missing) / count
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
 def summarize(c, w, r):
+    coverage_sensitivity = (
+        missing_books(c, w) if "formation_status" in c else pd.DataFrame()
+    )
     c = c.rename(columns={"start": "signal"})
     w = w[w.method.eq("band02")].copy().rename(columns={"start": "signal"})
     w["daily_loss_bp"], w["alt_loss_bp"] = -w.daily_pnl_bp, -w.alt_pnl_bp
@@ -226,13 +312,13 @@ def summarize(c, w, r):
         bounds=pd.concat(intervals),
         tail_dates=pd.DataFrame(tails),
         fee_sensitivity=pd.DataFrame(charged),
+        missing_books=coverage_sensitivity,
     )
 
 
 def regression():
     from us_reset_study import read
     from us_reset_data import panels
-    from unittest.mock import patch
 
     c, w, r = [
         read("complement", tag).query("names==50")

@@ -1,5 +1,7 @@
 # 报告入口
 
+美国 50 股高成交额、档内市值较大的卖方账，0.02 中心带在 2013–2015 年 69 个可估十日窗口通过独立确认。平均费后净增 0.125 bp，整账 ES95 降低 0.553 bp，5 本复杂交付账仍缺估值。[预登记结果及适用范围](../studies/hedging_20261123/us_band_confirm_results.md)
+
 [越界后调多少股](../studies/hedging_20261123/reset_depth_results.md)给出四种处理方式的十日费后收益及整账 ES，并追踪深市次日未补回库存的金额。
 
 [导入自己的美国期权组合](../studies/hedging_20261123/us_fixed_book.md)后，可查看逐股和 ETF 的委托、成交、费用和独立现金账。[同一母账的股票数与权重比较](../studies/hedging_20261123/us_nested_results.md)及[完整日历](../studies/hedging_20261123/us_nested_ge_results.md)给出 50、75 和 100 只的配对结果。

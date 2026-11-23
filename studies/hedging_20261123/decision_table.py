@@ -854,6 +854,34 @@ def structural_rows():
     return rows
 
 
+def early_confirmation_rows():
+    prefix = "delta_bands/us_band_confirm_"
+    summary = pd.read_csv(HERE / (prefix + "summary.csv"))
+    bound_file = prefix + "bounds.csv"
+    bounds = pd.read_csv(HERE / bound_file)
+    keys = ["period","scope"]
+    limits = bounds.groupby(keys,as_index=False).agg(lo=("net_joint_lo","min"), hi=("es_joint_hi","max"),
+                                                   blocks=("block","nunique"))
+    rows = []
+    for r in summary.merge(limits,on=keys,how="left",validate="one_to_one").itertuples():
+        primary = r.period == "all" and r.scope == "verified"
+        passed = primary and r.blocks == 2 and r.lo > 0 and r.hi <= 0
+        rows.append(dict(market="美国股票与上市期权", family=f"2013–2015早期确认/{r.period}/{r.scope}",
+             names=50, size_rule="oi_10pct", adv_band="high",cap_band="large",method="band02",windows=r.windows,
+             eligible_calendar_windows=r.planned,coverage_fraction=r.windows/r.planned,allowance_bp=0,tail_mass=r.tail_mass,
+             policy="独立历史样本达到研究双界，待真实成本验证" if passed else "保留逐股每日对冲",
+             assessment="跨年预登记主比较" if primary else "严格来源、分年或留年敏感性",
+             net_gain_bp=r.net_gain_bp,cost_saved_bp=r.cost_saved_bp,gross_holding_gain_bp=r.holding_gain_bp,
+             daily_es95_bp=r.daily_es_bp,alt_es95_bp=r.alt_es_bp,es_change_bp=r.es_change_bp,
+             daily_tickets=r.daily_fills,alt_tickets=r.alt_fills,commission_saved_bp=r.commission_saved_bp,
+             spread_saved_bp=r.equity_spread_saved_bp,impact_saved_bp=r.impact_saved_bp,
+             extra_slippage_saved_bp=r.slippage_saved_bp,funding_saved_bp=r.funding_saved_bp,
+             alt_peak_debt_pct=r.peak_debt_pct,tracking_rms_bp=r.tracking_rms_bp,
+             net_joint_lo=r.lo,es_joint_hi=r.hi,joint_reference=bound_file if r.blocks==2 else None,
+             source=prefix+"summary.csv"))
+    return rows
+
+
 def horizon_rows():
     rows = []
     for market in ("us", "shenzhen"):
@@ -1201,7 +1229,7 @@ def main():
     assert len(legacy) == 172
     table = pd.DataFrame(legacy + us_portfolio_rows() + china_transfer_rows() + additional_us_rows()
                          + china_full_universe_rows() + china_verified_action_rows() + china_intraday_rows()
-                         + china_two_session_rows() + china_style_clock_rows() + china_split_rows() + locked_china_rows() + recovery_rows() + band_rows() + band_trait_rows() + band_borrow_rows() + band_recovered_rows() + nested_rows() + ticket_cost_rows() + structural_rows() + reset_rows() + horizon_rows())
+                         + china_two_session_rows() + china_style_clock_rows() + china_split_rows() + locked_china_rows() + recovery_rows() + band_rows() + band_trait_rows() + band_borrow_rows() + band_recovered_rows() + nested_rows() + ticket_cost_rows() + structural_rows() + reset_rows() + horizon_rows() + early_confirmation_rows())
     first = ["market", "family", "names", "size_rule", "adv_band", "cap_band", "sector", "industry_book",
              "method", "windows", "allowance_bp", "policy", "assessment", "net_gain_bp", "cost_saved_bp",
              "gross_holding_gain_bp", "daily_es95_bp", "alt_es95_bp", "es_change_bp"]
