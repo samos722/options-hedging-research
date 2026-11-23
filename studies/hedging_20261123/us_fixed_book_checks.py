@@ -115,6 +115,17 @@ def write_example(folder, n=75):
             option_bid=mid - 0.01,
             option_ask=mid + 0.01,
             close_delta=delta(spot[:n]),
+            close_gamma=(
+                np.exp(
+                    -0.5
+                    * (
+                        (np.log(spot[:n] / strike) + 0.5 * vol**2 * years)
+                        / (vol * np.sqrt(years))
+                    )
+                    ** 2
+                )
+                / (np.sqrt(2 * np.pi) * spot[:n] * vol * np.sqrt(years))
+            ),
             cutoff_delta=delta(pre[:n]),
             close_iv=vol,
         ).items():
@@ -130,7 +141,15 @@ def write_example(folder, n=75):
         tape.append(pd.DataFrame(daydata))
     pd.concat(tape).to_csv(folder / "tape.csv", index=False)
     pd.DataFrame(
-        [dict(ex_date=days[3], pay_date=days[7], asset=assets[3], amount=0.21)]
+        [
+            dict(
+                ex_date=days[3],
+                pay_date=days[7],
+                asset=assets[3],
+                amount=0.21,
+                declared_date=days[0],
+            )
+        ]
     ).to_csv(folder / "dividends.csv", index=False)
     config = dict(
         opening_cash_usd=-85000,
@@ -186,6 +205,8 @@ def independent(folder, tables):
                 + fees
                 + abs(filled) @ m.mid[k] * m.costs.slippage_rate
             )
+            if "impact_usd" in r:
+                cash -= r.impact_usd.sum()
             held += filled
             wealth = (
                 cash
@@ -306,6 +327,7 @@ def historical(folder, start="2021-01-04", n=100, subset=None):
         close_delta=z.delta.where(z.delta.ge(0) & z.delta.le(1)).ffill(),
         cutoff_delta=z.signal_preclose.where(z.preclose_used),
         close_iv=m.iv,
+        close_gamma=z.gamma.where(z.gamma.ge(0)),
     ).items():
         out[key] = np.column_stack([value, np.full((len(m.dates), 2), np.nan)]).ravel()
     known = out.cutoff_delta.notna() | out.cutoff_mid.notna()

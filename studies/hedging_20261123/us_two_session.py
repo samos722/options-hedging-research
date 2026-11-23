@@ -27,14 +27,14 @@ class SecondSession:
     gamma_missing: int
 
 
-def forecast(signal, gamma, lots, adv, scene):
+def forecast(signal, gamma, lots, adv, scene, *, max_adv_fraction=.01):
     valid = np.isfinite(gamma) & (gamma >= 0)
     slope = np.where(valid,gamma,0.)
     n = len(lots)
     delta = np.clip(signal[None,:] + slope*(scene.p2[:,:n]-scene.p1[:,:n]), 0., 1.)
     target = np.zeros_like(scene.p2)
     target[:,:n] = np.floor(100*lots*delta+.5)
-    limit = np.floor(.01*adv/scene.p2)
+    limit = np.floor(max_adv_fraction*adv/scene.p2)
     return SecondSession(target,limit,int((~valid).sum()))
 
 

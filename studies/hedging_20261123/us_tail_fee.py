@@ -38,8 +38,26 @@ def fees(q, spot, half, sigma, adv, costs, eta):
 
 
 class TicketMarket(Market):
-    def __init__(self, data, lots, *, eta=0.2, costs=DEFAULT_COSTS):
-        super().__init__(data, initial_lots=lots, existing_mark=True, costs=costs)
+    def __init__(
+        self,
+        data,
+        lots,
+        *,
+        eta=0.2,
+        costs=DEFAULT_COSTS,
+        opening=None,
+        max_adv_fraction=0.01,
+    ):
+        super().__init__(
+            data,
+            initial_lots=lots,
+            existing_mark=True,
+            costs=costs,
+            opening=opening,
+            max_adv_fraction=max_adv_fraction,
+        )
+        if not np.isfinite(eta) or eta < 0:
+            raise ValueError("impact coefficient must be finite and nonnegative")
         self.eta = eta
         self.sigma = past_volatility(data)
         self.gamma = data.gamma.to_numpy(float, copy=True)
@@ -66,6 +84,7 @@ class TicketMarket(Market):
                 self.contracts[k],
                 self.adv[k - 1],
                 scene,
+                max_adv_fraction=self.max_adv_fraction,
             )
             scene.recourse.limit[:, ~self.observed(k)] = 0.0
         return scene

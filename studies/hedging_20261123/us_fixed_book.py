@@ -356,6 +356,14 @@ def read_bundle(folder):
         block_unknown_capacity=True,
         distributions=payments,
     )
+    if "close_gamma" in tape.columns:
+        z.gamma = wide(tape, "close_gamma", names, minimum=0, missing=True)
+    z.terms_announced = (
+        timestamps(stock_rows.terms_known_at)
+        .dt.tz_localize(None)
+        .dt.normalize()
+        .unstack("asset")[names]
+    )
     market = Market(
         z,
         lots,
@@ -367,10 +375,62 @@ def read_bundle(folder):
     return market, z, sessions, config, allowance
 
 
-def simulate(folder):
+def reset_market(m, z, config):
+    from collections import defaultdict
+    from us_reset import ResetMarket
+
+    require(
+        hasattr(z, "gamma"),
+        "reset-depth replay needs close_gamma, with missing observations left blank",
+    )
+    cash, changes = defaultdict(list), defaultdict(list)
+    if "declared_date" in z.distributions:
+        observed = z.distributions.dropna(subset=["declared_date"]).copy()
+        observed["declared_date"] = dates(observed.declared_date)
+        for row in observed.itertuples():
+            if row.declared_date < row.ex_date:
+                cash[row.ex_date].append(
+                    (
+                        row.declared_date,
+                        m.assets.index(row.asset),
+                        row.pay_date,
+                        row.amount,
+                    )
+                )
+    factor = z.contract_counts
+    for day, changed in factor.diff().iloc[1:].iterrows():
+        for name in factor.columns[changed.ne(0)]:
+            changes[day].append(z.terms_announced.at[day, name])
+    return ResetMarket(
+        z,
+        m.contracts[0],
+        cash,
+        changes,
+        eta=float(config.get("impact_coefficient", 0.2)),
+        costs=m.costs,
+        opening=m.opening,
+        max_adv_fraction=m.max_adv_fraction,
+    )
+
+
+def simulate(folder, *, reset_depths=False):
     m, z, sessions, config, allowance = read_bundle(folder)
-    methods = dict(daily=0, alternate=0, **dict.fromkeys(WIDTHS, 0), joint=allowance)
-    rules = {key: partial(decide, width=value) for key, value in WIDTHS.items()}
+    if reset_depths:
+        from us_reset import BUDGETS, OPTIMIZED, choose, rules as depth_rules
+
+        m = reset_market(m, z, config)
+        methods = dict(BUDGETS)
+        rules = depth_rules()
+        if allowance not in (0, 5, 10, 25):
+            methods["reset_custom"] = allowance
+            rules["reset_custom"] = partial(choose, allowance=allowance, etfs=True)
+        rejoin = (*OPTIMIZED, "reset_custom")
+    else:
+        methods = dict(
+            daily=0, alternate=0, **dict.fromkeys(WIDTHS, 0), joint=allowance
+        )
+        rules = {key: partial(decide, width=value) for key, value in WIDTHS.items()}
+        rejoin = ()
     out, journal, trace = replay(
         m,
         "preclose",
@@ -378,9 +438,14 @@ def simulate(folder):
         fallback=not m.has_history,
         method_budgets=methods,
         session_rules=rules,
+        rejoin_methods=rejoin,
     )
     out = out.merge(risks(m, journal, trace), on="method", validate="one_to_one")
-    impact = price_orders(m, z, out, {(k, method): q for k, method, q in trace})
+    tables = dict(summary=out, sessions=journal)
+    if not reset_depths:
+        tables["impact"] = price_orders(
+            m, z, out, {(k, method): q for k, method, q in trace}
+        )
     initial = Account(m)
     h = {method: initial.held.copy() for method in methods}
     rows = []
@@ -424,10 +489,20 @@ def simulate(folder):
                 )
             )
         )
+        if reset_depths:
+            from us_tail_fee import impact
+
+            rows[-1]["impact_usd"] = impact(
+                filled, m.mid[k], m.sigma[k], m.adv[k - 1], m.eta
+            )
     orders = pd.concat(rows, ignore_index=True)
     for r in out.itertuples():
         filled = orders[orders.method.eq(r.method)]
-        for key in ("commission", "spread", "slippage"):
+        for key in (
+            ("commission", "spread", "slippage", "impact")
+            if reset_depths
+            else ("commission", "spread", "slippage")
+        ):
             measured = filled[key + "_usd"].sum() / r.nominal_usd * 10000
             np.testing.assert_allclose(
                 measured,
@@ -447,11 +522,18 @@ def simulate(folder):
         equity_costs=asdict(m.costs),
         sources=config["sources"],
     )
-    return dict(summary=out, sessions=journal, orders=orders, impact=impact), recap
+    if reset_depths:
+        recap.update(
+            impact_coefficient=m.eta,
+            depth_replay=True,
+            dated_cash_rows=sum(map(len, m.dated_cash.values())),
+            booked_cash_rows=len(z.distributions),
+        )
+    return tables | {"orders": orders}, recap
 
 
-def export(folder, destination):
-    tables, recap = simulate(folder)
+def export(folder, destination, *, reset_depths=False):
+    tables, recap = simulate(folder, reset_depths=reset_depths)
     dest = Path(destination)
     require(not dest.exists(), "choose a new output directory")
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -471,9 +553,14 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("book", type=Path)
     ap.add_argument("output", type=Path)
+    ap.add_argument(
+        "--reset-depths",
+        action="store_true",
+        help="run the registered integer reset policies with impact in the account",
+    )
     args = ap.parse_args()
     print(
-        export(args.book, args.output)[
+        export(args.book, args.output, reset_depths=args.reset_depths)[
             ["method", "daily_pnl_bp", "alt_pnl_bp", "net_gain_bp", "cost_saved_bp"]
         ].to_string(index=False)
     )
