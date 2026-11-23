@@ -54,6 +54,27 @@ def source(year):
         yield from records(year)
 
 
+def cost_inputs(m, k, info, history_gamma):
+    n = m.n
+    spot, _, limit, half, _ = info
+    spot, limit, half = spot[:n], limit[:n], half[:n]
+    sigma, adv = m.sigma[k, :n], m.adv[k - 1, :n]
+    gamma = history_gamma[k - 1] * m.splits[k, :n]
+    linear = spot * (half + m.costs.slippage_rate)
+    ratio = np.divide(spot, adv, out=np.zeros(n), where=adv > 0)
+    d = m.eta * sigma * spot * np.sqrt(ratio)
+    return (
+        100 * m.contracts[k],
+        gamma,
+        spot,
+        sigma,
+        m.costs.minimum,
+        m.costs.per_share,
+        linear,
+        d,
+    ), limit > 0
+
+
 class RenewalPolicy:
     def __init__(self, gamma):
         self.gamma = np.asarray(gamma, float)
@@ -63,25 +84,9 @@ class RenewalPolicy:
     def widths(self, m, k, info, tag):
         key = (k, tag)
         if key not in self.cache:
-            n = m.n
-            spot, _, limit, half, _ = info
-            spot, limit, half = spot[:n], limit[:n], half[:n]
-            sigma, adv = m.sigma[k, :n], m.adv[k - 1, :n]
-            gamma = self.gamma[k - 1] * m.splits[k, :n]
-            linear = spot * (half + m.costs.slippage_rate)
-            ratio = np.divide(spot, adv, out=np.zeros(n), where=adv > 0)
-            d = m.eta * sigma * spot * np.sqrt(ratio)
+            inputs, eligible = cost_inputs(m, k, info, self.gamma)
             widths, anchor = band_widths(
-                100 * m.contracts[k],
-                gamma,
-                spot,
-                sigma,
-                m.costs.minimum,
-                m.costs.per_share,
-                linear,
-                d,
-                multiple=MULTIPLES[tag],
-                eligible=limit > 0,
+                *inputs, multiple=MULTIPLES[tag], eligible=eligible
             )
             valid = np.isfinite(widths)
             lo, median, hi = (
