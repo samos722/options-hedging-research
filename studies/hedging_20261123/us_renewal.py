@@ -10,7 +10,6 @@ from conditional_tail_policy import top_mean
 from delta_bands import DATA
 from renewal_band import band_widths
 from us_band import decide
-from us_fixed_book import endpoint_valuations
 from us_guard_study import risks
 from us_joint_run import replay
 from us_tail_fee import StockExecutionMarket
@@ -109,13 +108,19 @@ class RenewalPolicy:
         return decide(m, k, book, info, scene, budget, ref, daily, width=widths)
 
 
-def book(z, qty):
+def book(z, qty, *, study_controls=True):
+    from us_fixed_book import endpoint_valuations
+
     z.block_unknown_capacity = True
     m = StockExecutionMarket(z, qty)
     policy = RenewalPolicy(z.gamma)
     rules = {"band02": partial(decide, width=0.02)}
-    for tag in MULTIPLES:
-        for label, uniform in (("renew", False), ("uniform", True)):
+    for tag in MULTIPLES if study_controls else ("four",):
+        for label, uniform in (
+            (("renew", False), ("uniform", True))
+            if study_controls
+            else (("renew", False),)
+        ):
             rules[f"{label}_{tag}"] = partial(policy.order, tag=tag, uniform=uniform)
     w, j, trace = replay(
         m,

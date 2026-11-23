@@ -1130,6 +1130,58 @@ def option_valuation_rows():
     return rows
 
 
+def renewal_rows():
+    rows = []
+    folder = HERE / "delta_bands"
+    selections = pd.read_csv(folder / "us_renewal_selection.csv").query("chosen")
+    bounds = pd.read_csv(folder / "us_renewal_bounds.csv").query("reference == 'daily'").groupby(
+        ["period", "names", "quote"]).agg(lo=("net_joint_lo", "min"), hi=("es_joint_hi", "max"))
+    file = "delta_bands/us_renewal_summary.csv"
+    us = pd.read_csv(HERE / file)
+    grouped = pd.read_csv(folder / "us_renewal_groups_summary.csv").query("method=='renew_four'")
+    def us_row(r, family, sizing, quote, allowance, source, **extra):
+        return dict(market="美国上市单股期权", family=family, names=r.names, size_rule=sizing,
+            method=r.method, windows=r.windows, allowance_bp=allowance, tail_mass=.05*r.windows,
+            coverage_fraction=r.windows/r.planned, policy="研发候选；保留每日基准", assessment="连续触发模型；按真实逐日时钟验证",
+            net_gain_bp=r.net_gain_bp, cost_saved_bp=r.saved_bp, gross_holding_gain_bp=r.holding_bp,
+            daily_es95_bp=getattr(r,f"daily_es_{quote}_bp"), alt_es95_bp=getattr(r,f"alt_es_{quote}_bp"),
+            es_change_bp=getattr(r,f"es_{quote}_bp"), tracking_rms_bp=r.tracking_rms_bp,
+            peak_debt_pct=r.peak_debt_pct, tickets_saved=r.tickets_saved, valuation=quote, source=source, **extra)
+    for pick in selections.itertuples():
+        for r in us[us.method.eq(pick.method)].itertuples():
+            for quote in ("mid","ask"):
+                key = (str(r.period),r.names,quote)
+                row = us_row(r,f"逐股成本带/{r.period}/{quote}","oi_10pct",quote,pick.allowance,file,
+                    adv_band="high",cap_band="large")
+                if pick.allowance == 0 and key in bounds.index:
+                    b = bounds.loc[key]
+                    row.update(net_joint_lo=b.lo, es_joint_hi=b.hi, joint_reference="delta_bands/us_renewal_bounds.csv")
+                rows.append(row)
+    for r in grouped.itertuples():
+        rows.append(us_row(r,f"逐股成本带特征/{r.period}/{r.sorting}/{r.half}",r.size_rule,
+            "mid",0,"delta_bands/us_renewal_groups_summary.csv",industry_book=r.half if r.sorting=="industry" else None))
+    file = "delta_bands/china_renewal_summary.csv"
+    cn = pd.read_csv(HERE/file).query("method=='renewal' and reference=='daily'")
+    cb = pd.read_csv(folder/"china_renewal_bounds.csv").query("method=='renewal' and reference=='daily'").groupby(
+        ["scope","names","adv_band","cap_band"]).agg(lo=("net_joint_lo","min"),hi=("es_joint_hi","max"))
+    for r in cn.itertuples():
+        row=dict(market="深市股票与模型个股期权",family=f"逐股成本带/{r.scope}",names=r.names, size_rule="fixed_total",
+            adv_band=r.adv_band,cap_band=r.cap_band, method=r.method,windows=r.windows,allowance_bp=0,
+            policy="保留每日基准",assessment="按盘中信号和收盘执行限制回放；期权负债为模型估值",
+            net_gain_bp=r.net_gain_bp,cost_saved_bp=r.cost_saved_bp,gross_holding_gain_bp=r.holding_gain_bp,
+            tickets_saved=r.fills_saved,peak_debt_pct=r.peak_debt_pct,source=file)
+        if r.windows==1:
+            row.update(daily_realized_loss_bp=r.worst_reference_loss_bp,alt_realized_loss_bp=r.worst_candidate_loss_bp)
+        else:
+            row.update(tail_mass=r.tail_mass,daily_es95_bp=r.reference_es_bp,alt_es95_bp=r.candidate_es_bp,es_change_bp=r.es_change_bp)
+        key=(str(r.scope),r.names,r.adv_band,r.cap_band)
+        if key in cb.index:
+            b=cb.loc[key]
+            row.update(net_joint_lo=b.lo,es_joint_hi=b.hi,joint_reference="delta_bands/china_renewal_bounds.csv")
+        rows.append(row)
+    return rows
+
+
 def horizon_rows():
     rows = []
     for market in ("us", "shenzhen"):
@@ -1475,7 +1527,7 @@ def locked_china_rows():
 def main():
     legacy = china_rows() + us_rows()
     assert len(legacy) == 172
-    table = pd.DataFrame(legacy + us_portfolio_rows() + china_transfer_rows() + additional_us_rows()
+    table = pd.DataFrame(legacy + renewal_rows() + us_portfolio_rows() + china_transfer_rows() + additional_us_rows()
                          + china_full_universe_rows() + china_verified_action_rows() + china_intraday_rows()
                          + china_two_session_rows() + china_style_clock_rows() + china_split_rows() + locked_china_rows() + recovery_rows() + band_rows() + band_trait_rows() + band_borrow_rows() + band_recovered_rows() + nested_rows() + ticket_cost_rows() + structural_rows() + reset_rows() + horizon_rows() + early_confirmation_rows() + center_application_rows() + china_stock_subset_rows() + china_stock_cost_rows() + option_valuation_rows())
     first = ["market", "family", "names", "size_rule", "adv_band", "cap_band", "sector", "industry_book",

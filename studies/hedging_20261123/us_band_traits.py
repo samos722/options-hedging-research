@@ -101,7 +101,7 @@ def prior_history(day, z):
     return np.vstack([prior, hist.to_numpy()]), adv.to_numpy(float).mean(axis=0)
 
 
-def run(year):
+def run(year, *, scorer=None):
     capacity = pd.read_csv(HERE / f"us_long_{year}_capacity.csv").query(
         "names==100 and size_rule=='oi_10pct' and horizon_within_source"
     )
@@ -186,16 +186,19 @@ def run(year):
                     assert np.all(
                         count <= np.floor(listing.prior_oi.to_numpy()[idx] * 0.1)
                     )
-                    w, _, _ = replay(
-                        mm,
-                        "preclose",
-                        fallback=True,
-                        method_budgets=dict(daily=0, band02=0, band05=0),
-                        session_rules={
-                            name: partial(decide, width=WIDTHS[name])
-                            for name in ("band02", "band05")
-                        },
-                    )
+                    if scorer is None:
+                        w, _, _ = replay(
+                            mm,
+                            "preclose",
+                            fallback=True,
+                            method_budgets=dict(daily=0, band02=0, band05=0),
+                            session_rules={
+                                name: partial(decide, width=WIDTHS[name])
+                                for name in ("band02", "band05")
+                            },
+                        )
+                    else:
+                        w = scorer(b, count)
                     weights = unit[idx] * count / mm.net_notional
                     corr = np.corrcoef(history[:, idx], rowvar=False)[
                         np.triu_indices(50, 1)
@@ -226,8 +229,10 @@ def run(year):
     ) == 4 * len(capacity)
     assert (
         not w.duplicated(["start", *GROUP]).any()
-        and len(w) == 6 * c.status.eq("complete").sum()
+        and len(w) == 2 * w.method.nunique() * c.status.eq("complete").sum()
     )
+    if scorer is not None:
+        return w, c
     w.to_csv(
         DATA / f"us_band_{year}_trait_windows.csv.gz",
         index=False,

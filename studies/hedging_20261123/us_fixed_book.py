@@ -478,10 +478,20 @@ def endpoint_valuations(m, summary):
     return pd.concat(rows, ignore_index=True)
 
 
-def simulate(folder, *, reset_depths=False, center_band=False, valuation_check=False):
-    require(not (reset_depths and center_band), "choose one replay mode")
-    m, z, sessions, config, allowance = read_bundle(folder, center_band=center_band)
-    if center_band:
+def simulate(
+    folder,
+    *,
+    reset_depths=False,
+    center_band=False,
+    renewal_bands=False,
+    valuation_check=False,
+):
+    require(
+        sum((reset_depths, center_band, renewal_bands)) <= 1, "choose one replay mode"
+    )
+    stock_mode = center_band or renewal_bands
+    m, z, sessions, config, allowance = read_bundle(folder, center_band=stock_mode)
+    if stock_mode:
         from us_tail_fee import StockExecutionMarket
 
         m = StockExecutionMarket(
@@ -494,6 +504,14 @@ def simulate(folder, *, reset_depths=False, center_band=False, valuation_check=F
         )
         methods = dict(daily=0, band02=0)
         rules = {"band02": partial(decide, width=0.02)}
+        if renewal_bands:
+            from us_renewal import RenewalPolicy
+
+            policy = RenewalPolicy(
+                getattr(z, "gamma", np.full(m.contracts.shape, np.nan))
+            )
+            methods["renew_four"] = 0
+            rules["renew_four"] = partial(policy.order, tag="four", uniform=False)
         rejoin = ()
     elif reset_depths:
         from us_reset import BUDGETS, OPTIMIZED, choose, rules as depth_rules
@@ -515,16 +533,18 @@ def simulate(folder, *, reset_depths=False, center_band=False, valuation_check=F
         m,
         "preclose",
         debug=True,
-        fallback=center_band or not m.has_history,
+        fallback=stock_mode or not m.has_history,
         method_budgets=methods,
         session_rules=rules,
         rejoin_methods=rejoin,
     )
     out = out.merge(risks(m, journal, trace), on="method", validate="one_to_one")
     tables = dict(summary=out, sessions=journal)
+    if renewal_bands:
+        tables["renewal_widths"] = pd.DataFrame(policy.features)
     if valuation_check:
         tables["option_valuations"] = endpoint_valuations(m, out)
-    impact_in_account = reset_depths or center_band
+    impact_in_account = reset_depths or stock_mode
     if not impact_in_account:
         tables["impact"] = price_orders(
             m, z, out, {(k, method): q for k, method, q in trace}
@@ -608,6 +628,12 @@ def simulate(folder, *, reset_depths=False, center_band=False, valuation_check=F
     )
     if center_band:
         recap.update(center_band=True, delta_width=0.02, impact_coefficient=m.eta)
+    if renewal_bands:
+        recap.update(
+            renewal_risk_multiple=4,
+            comparison_delta_width=0.02,
+            impact_coefficient=m.eta,
+        )
     if reset_depths:
         recap.update(
             impact_coefficient=m.eta,
@@ -619,12 +645,19 @@ def simulate(folder, *, reset_depths=False, center_band=False, valuation_check=F
 
 
 def export(
-    folder, destination, *, reset_depths=False, center_band=False, valuation_check=False
+    folder,
+    destination,
+    *,
+    reset_depths=False,
+    center_band=False,
+    renewal_bands=False,
+    valuation_check=False,
 ):
     tables, recap = simulate(
         folder,
         reset_depths=reset_depths,
         center_band=center_band,
+        renewal_bands=renewal_bands,
         valuation_check=valuation_check,
     )
     dest = Path(destination)
@@ -658,6 +691,11 @@ if __name__ == "__main__":
         help="compare daily and 0.02 center-band inventories with complete execution costs",
     )
     group.add_argument(
+        "--renewal-bands",
+        action="store_true",
+        help="compare daily, fixed 0.02 and the research band based on prior gamma and ticket costs",
+    )
+    group.add_argument(
         "--reset-depths",
         action="store_true",
         help="run the registered integer reset policies with impact in the account",
@@ -669,6 +707,7 @@ if __name__ == "__main__":
             args.output,
             reset_depths=args.reset_depths,
             center_band=args.center_band,
+            renewal_bands=args.renewal_bands,
             valuation_check=args.valuation_check,
         )[
             ["method", "daily_pnl_bp", "alt_pnl_bp", "net_gain_bp", "cost_saved_bp"]

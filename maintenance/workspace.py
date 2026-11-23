@@ -773,6 +773,7 @@ def check_hedge_assignment():
         assert float(g[0]["left"])==0 and float(g[-1]["right"])==1
         assert all(float(a["right"])==float(b["left"]) for a,b in zip(g,g[1:]))
     check_option_valuations(records,agree)
+    check_renewal_results(records,agree)
     print("Verified US and Shenzhen hedge accounts, 332 portfolio assignments, US quote witnesses, US IV loadings and Shenzhen ETF valuations.")
 
 
@@ -860,6 +861,54 @@ def check_option_valuations(records,agree):
             bounds.extend(-float(x["net_gain_bp"]) for x in rows if x["status"]!="covered")
             agree(min(bounds),r["whole_es_difference_lower"])
             agree(max(bounds),r["whole_es_difference_upper"])
+
+
+def check_renewal_results(records, agree):
+    years = (2013, 2014, 2015, 2019, 2021, 2023, 2025)
+    us = []
+    for year in years:
+        w = records(f"us_renewal_{year}_windows.csv")
+        coverage = records(f"us_renewal_{year}_coverage.csv")
+        assert len(w) == 8 * sum(r["status"] == "complete" for r in coverage)
+        for r in w:
+            agree(float(r["alt_pnl_bp"]) - float(r["daily_pnl_bp"]), r["net_gain_bp"])
+            agree(float(r["cost_saved_bp"]) + float(r["gross_holding_gain_bp"]), r["net_gain_bp"])
+        us.extend(w)
+    for r in records("us_renewal_summary.csv"):
+        if r["period"] == "early_holdout":
+            use = (2014, 2015)
+        elif r["period"] == "later":
+            use = (2019, 2021, 2023, 2025)
+        else:
+            use = (int(r["period"]),)
+        g = [i for i in us if int(i["year"]) in use and i["names"] == r["names"] and i["method"] == r["method"]]
+        agree(len(g), r["windows"])
+        agree(sum(float(i["net_gain_bp"]) for i in g) / len(g), r["net_gain_bp"])
+        for quote in ("mid", "ask"):
+            for name in ("daily", "alt"):
+                pnl = [float(i[f"{name}_pnl_bp"]) - (float(i["both_ask_shift_bp"]) if quote == "ask" else 0) for i in g]
+                agree(es95(pnl), r[f"{name}_es_{quote}_bp"])
+    selection = records("us_renewal_selection.csv")
+    for r in (i for i in selection if i["chosen"] == "True"):
+        feasible = [i for i in selection if i["allowance"] == r["allowance"] and
+                    max(float(i["es_mid_bp"]),float(i["es_ask_bp"])) <= float(r["allowance"])+1e-8]
+        agree(max(float(i["net_gain_bp"]) for i in feasible), r["net_gain_bp"])
+    china = [i for year in (2024,2025,2026) for i in records(f"china_renewal_windows_{year}.csv.gz")]
+    assert len(china) == 4 * 332
+    for i in china:
+        agree(float(i["daily_loss_bp"]) - float(i["alt_loss_bp"]), i["net_gain_bp"])
+        agree(float(i["holding_gain_bp"]) + float(i["cost_saved_bp"]), i["net_gain_bp"])
+    audit = records("us_renewal_source_audit.csv")
+    assert sum(int(i["series_dates"]) for i in audit) == 8250
+    clock = records("us_renewal_clock_windows.csv")
+    for r in records("us_renewal_clock_summary.csv"):
+        if r["period"]!="later":
+            continue
+        g=[i for i in clock if i["names"]==r["names"] and int(i["year"])>2015 and
+           (r["duration_bin"]=="all" or r["duration_bin"]==i["duration_bin"])]
+        for col in ("cells","predicted_crossings","signal_crossings","spot_gamma_crossings"):
+            agree(sum(float(i[col]) for i in g),r[col])
+    print("Verified US renewal-width P&L, tail losses, training choices, trading-clock counts and 332 Shenzhen accounts.")
 
 
 def check(local=False):

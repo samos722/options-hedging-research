@@ -1,0 +1,12 @@
+year,start,names,series_dates,lagged_inputs,nonmissing_lagged_gamma,split_sessions_names,stock_rows,source
+2013,2013-01-02,50,550,450,450,0,1550,WRDS OptionMetrics IvyDB US; CRSP daily stock file v2
+2013,2013-05-13,50,550,450,447,1,1550,WRDS OptionMetrics IvyDB US; CRSP daily stock file v2
+2014,2014-01-02,50,550,450,450,0,1550,WRDS OptionMetrics IvyDB US; CRSP daily stock file v2
+2014,2014-05-28,50,550,450,448,1,1550,WRDS OptionMetrics IvyDB US; CRSP daily stock file v2
+2014,2014-09-05,50,550,450,450,1,1550,WRDS OptionMetrics IvyDB US; CRSP daily stock file v2
+2015,2015-01-02,50,550,450,450,0,1550,WRDS OptionMetrics IvyDB US; CRSP daily stock file v2
+2015,2015-12-15,50,550,450,448,1,1550,WRDS OptionMetrics IvyDB US; CRSP daily stock file v2
+2019,2019-01-02,100,1100,900,900,0,3100,WRDS OptionMetrics IvyDB US; CRSP daily stock file v2
+2021,2021-01-04,100,1100,900,900,0,3100,WRDS OptionMetrics IvyDB US; CRSP daily stock file v2
+2023,2023-01-03,100,1100,900,898,0,3100,WRDS OptionMetrics IvyDB US; CRSP daily stock file v2
+2025,2025-01-02,100,1100,900,900,0,3100,WRDS OptionMetrics IvyDB US; CRSP daily stock file v2

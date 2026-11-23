@@ -21,6 +21,8 @@ python us_fixed_book_checks.py
 
 ## 输入
 
+研究用命令 `python us_fixed_book.py "$workdir/book" "$workdir/renewal" --renewal-bands --valuation-check` 会并排回放每日、固定 0.02 和在 2013 年冻结的逐股成本带。输入 `close_gamma` 为供应商在各个收盘给出的每股期权 gamma，决策按前一收盘和已生效拆股更新。缺 gamma 的名字在该次调仓向每日目标靠拢。额外的 `renewal_widths.csv` 逐日列出有资格的股票数、公共风险价格及相对带宽的第 10、50、90 百分位。所有费用按导入的费表重算。[数学模型和跨期检验](us_renewal_results.md)
+
 若要检查期权估值如何影响整账亏损，可在任一回放命令附上 `--valuation-check`。新增的 `option_valuations.csv` 给出每个策略在五种日终口径下的实际窗口损失（正值为亏损，单位为期初名义的 bp）：两端中价、期初中价且期末 bid 或 ask、两端均 bid 或均 ask。期权张数按两个端点分别读取，包含已核实的拆股调整。每种口径沿用原来的股票交易、费用和现金。多窗串联时可按共同口径分别计算每日与候选的损失 ES，再相减；单窗只能计算损失。逐合约报价变化的压力范围另见[美国报价检验](us_iv_proxy_results.md)。
 
 | 文件 | 内容 |
