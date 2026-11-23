@@ -13,7 +13,10 @@ METHODS = ("daily", "band02", "band02_spy", "gate_both", "gate_flat")
 
 
 class TailPolicy:
-    def __init__(self, m, fund_name, vix_changes):
+    def __init__(self, m, fund_name, vix_changes, *, iv_loading=1.0):
+        if not np.isfinite(iv_loading) or iv_loading < 0:
+            raise ValueError("market IV loading must be finite and nonnegative")
+        self.loading = iv_loading
         if fund_name not in m.assets[m.n :]:
             raise ValueError("the named hedge must be an ETF on the book")
         self.fund = m.assets.index(fund_name)
@@ -24,14 +27,14 @@ class TailPolicy:
         self.vix = np.asarray(vix_changes, dtype=float)
         if self.vix.shape != (120,):
             raise ValueError("120 calendar-aligned VIX changes required")
-        self.has_vix = np.isfinite(self.vix).all()
+        self.has_vix = bool(np.isfinite(self.vix).all())
         self.cache = {}
 
-    def losses(self, m, k, info, stock_inventory):
+    def losses(self, m, k, info, exposure):
         # Only the common stock inventory and known information enter scenario ranks.
         if k in self.cache:
             inventory, out = self.cache[k]
-            np.testing.assert_array_equal(stock_inventory, inventory)
+            np.testing.assert_array_equal(exposure, inventory)
             return out
         n = m.n
         spot = info[0][:n]
@@ -49,7 +52,11 @@ class TailPolicy:
             - call_value(m.stock_close[prev], m.strikes[prev], vol, t0)
         ) / ratio
         shares = 100 * m.contracts[k]
-        stock_gain = r @ (stock_inventory * spot)
+        stock_gain = r @ (exposure[:n] * spot)
+        for idx in range(n, len(exposure)):
+            if exposure[idx]:
+                series = m.history[:, idx]
+                stock_gain += (series - series.mean()) * exposure[idx] * info[0][idx]
 
         def make(iv):
             mark = np.maximum(
@@ -60,9 +67,13 @@ class TailPolicy:
             return (mark - m.option_mid[prev] / ratio) @ shares - stock_gain
 
         flat = make(vol)
-        with_vix = make(vol * np.exp(self.vix[:, None])) if self.has_vix else None
+        with_vix = (
+            make(vol * np.exp(self.loading * self.vix[:, None]))
+            if self.has_vix
+            else None
+        )
         out = flat, with_vix, self.history[:, -1] * info[0][self.fund]
-        self.cache[k] = stock_inventory.copy(), out
+        self.cache[k] = exposure.copy(), out
         return out
 
     def order(self, m, k, book, info, scene, budget, ref, daily, *, mode):
@@ -93,7 +104,14 @@ class TailPolicy:
                 "proposal": proposed,
                 "reachable_floor": low,
             }
-        flat, with_vix, move = self.losses(m, k, info, book.held[: m.n] + q[: m.n])
+        exposure = book.held + q
+        exposure[j] = 0
+        extra_funds = np.flatnonzero(exposure[m.n :]) + m.n
+        if len(extra_funds) and not np.isfinite(m.history[:, extra_funds]).all():
+            if mode != "track":
+                q[j] = low - held
+            return q, log | {"overlay": "other_fund_history_missing"}
+        flat, with_vix, move = self.losses(m, k, info, exposure)
         price, half = info[0][j], info[3][j]
 
         def expense(u):

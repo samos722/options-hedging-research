@@ -100,7 +100,13 @@ def summarize():
                 + p[f"{shock}_reordering_bp"],
                 atol=1e-7,
             )
-        assert p.both_pass.eq(p.flat_pass & p.vix_es_bp.le(1e-12)).all()
+        nominal = w[w.method.eq("daily")].set_index(["start", "names"]).nominal_usd
+        capital = nominal.loc[
+            pd.MultiIndex.from_frame(p[["start", "names"]])
+        ].to_numpy()
+        assert p.both_pass.eq(
+            p.flat_pass & p.vix_es_bp.le(1e-8 * 10000 / capital)
+        ).all()
         windows.append(w)
         calendars.append(c)
         decisions.append(p)

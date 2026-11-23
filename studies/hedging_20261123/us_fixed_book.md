@@ -63,3 +63,13 @@ python us_fixed_book_checks.py
 使用同一套输入，加上 `python us_fixed_book.py "$workdir/book" "$workdir/reset" --reset-depths`，可运行每日、0.02 越界后回中心／半程／边界、仅股票动态深度、允许股票与两只 ETF 的零额外 ES 规则和 5／10／25 bp 敏感性。其他非负 `joint_es_allowance_bp` 会另增一条该额度的规则。每只股票的 `tape.csv` 加 `close_gamma`，单位为每 1 美元股价变动的 delta 变化，沿用同一份收盘 Greeks 可用时间。单个 gamma 缺失时保留空值；这种股票不能增加相对每日账的待对冲偏离。
 
 `dividends.csv` 可加纽约本地日期 `declared_date`；只有在下单日前已宣告的金额进入预测，已赚应收继续按付款日计息。已核准的整数拆股仍按有效日作用于实际持仓，次日条款变化如在报单日前披露则追随每日。默认 `impact_coefficient=0.2`，可在 `book.json` 修改。每种策略把平方根冲击和随后产生的额外融资直接计入选单和现金，逐笔金额见 `orders.csv` 的 `impact_usd`，期末总额见 `summary.csv`。示例包含合成 gamma 和已知的股息公告日期。运行 `python us_reset_bundle_checks.py` 核验自定义费率、开账余额和两日容量；加 `--licensed` 可复算 2021 年各一份 50 股、100 股历史账的九条规则。[数学模型](us_reset_protocol.md) · [逐日现金与登记结果复算](us_reset_bundle_checks.py)
+
+### 按卖方整账尾险决定是否采用 ETF 提案
+
+在同一文件夹增加 `market_iv.csv`，再运行：
+
+```sh
+python us_fixed_book.py "$workdir/book" "$workdir/tail" --tail-etf SPY --valuation-check
+```
+
+`market_iv.csv` 有 `date,close,known_at` 三列。按日期升序给出 121 行，即 120 个历史交易日开始前的紧邻前收盘，加上与 `history.csv` 一一对应的 120 个历史收盘。每个指数值为同一单位的正数，`known_at` 指该条数据实际可用的带时区时刻，须早于或等于首次报单时间。注明其来源并把缺失水平留空。数据不足时，双模型规则向可达最低 ETF 仓位收回；平隐波和原跟踪规则仍按各自输入运行。`book.json` 可指定非负 `market_iv_loading`，默认为单位传导。对照使用同一名称的 ETF、同一已持股票账、相同成交成本；`gate_flat` 检查平隐波，`gate_both` 同时检查平隐波和市场隐波传导。输出每个可提案日的原模型尾部收益、尾部换位成本和模型准入结果。开账中若有另一只未能立即卖完的 ETF，其剩余头寸也参与整账排序。美国主实验和发生零成交的条件见[整账尾险检验](us_fund_tail_results.md)。

@@ -1,5 +1,7 @@
 # 报告入口
 
+[同一股票账上是否应增加 ETF](../studies/hedging_20261123/us_fund_tail_results.md)记录了美国尾部实测、真实 2017 尾盘留出和行业 ETF 的直接对照。[自有组合入口](../studies/hedging_20261123/us_fixed_book.md)可以复算同一测试。
+
 美国 50 股高成交额、档内市值较大的卖方账，0.02 中心带在 2013–2015 年 69 个可估十日窗口通过独立确认。平均费后净增 0.125 bp，整账 ES95 降低 0.553 bp，5 本复杂交付账仍缺估值。[预登记结果及适用范围](../studies/hedging_20261123/us_band_confirm_results.md)
 
 [越界后调多少股](../studies/hedging_20261123/reset_depth_results.md)给出四种处理方式的十日费后收益及整账 ES，并追踪深市次日未补回库存的金额。

@@ -75,36 +75,38 @@ def rule(
     }
 
 
-def audit_fund(m, orders, base, overlay):
+def audit_fund(m, orders, base, overlay, *, fund_index=None):
     # Rebuild the fund ledger from actual fills, distributions and the terminal mark.
     n = m.n
+    j_fund = n if fund_index is None else fund_index
+    others = [i for i in range(n, len(m.assets)) if i != j_fund]
     cash, trading, held, fills, nights = 0.0, 0.0, 0.0, 0, 0
     for k in range(1, len(m.dates)):
         stock, fund = orders[k, base.name], orders[k, overlay.name]
         np.testing.assert_array_equal(stock[:n], fund[:n])
-        assert not stock[n:].any() and not fund[n + 1 :].any()
+        assert not stock[n:].any() and not fund[others].any()
         for j, _, amount in m.events.get(m.dates[k], []):
-            if j == n:
+            if j == j_fund:
                 cash += held * amount
-        assert m.splits[k, n] == 1
-        fill = fund[n] if m.tradeable[k, n] else 0.0
+        assert m.splits[k, j_fund] == 1
+        fill = fund[j_fund] if m.tradeable[k, j_fund] else 0.0
         if fill:
-            price = m.mid[k, n]
-            spread = (m.ask[k, n] - m.bid[k, n]) / (2 * price)
+            price = m.mid[k, j_fund]
+            spread = (m.ask[k, j_fund] - m.bid[k, j_fund]) / (2 * price)
             trading += fees(
                 np.array([fill]),
                 np.array([price]),
                 np.array([spread]),
-                np.array([m.sigma[k, n]]),
-                np.array([m.adv[k - 1, n]]),
+                np.array([m.sigma[k, j_fund]]),
+                np.array([m.adv[k - 1, j_fund]]),
                 m.costs,
                 m.eta,
             ).item()
             fills += 1
         held += fill
-        cash -= fill * m.mid[k, n]
+        cash -= fill * m.mid[k, j_fund]
         nights += int(held > 0 and k < len(m.dates) - 1)
-    gross = (cash + held * m.mid[-1, n]) * BP / m.net_notional
+    gross = (cash + held * m.mid[-1, j_fund]) * BP / m.net_notional
     extra = trading * BP / m.net_notional
     funding = overlay.funding_bp - base.funding_bp
     np.testing.assert_allclose(

@@ -486,6 +486,7 @@ def simulate(
     renewal_bands=False,
     daily_clock_bands=False,
     persistent_etf=None,
+    tail_etf=None,
     valuation_check=False,
 ):
     require(
@@ -496,13 +497,18 @@ def simulate(
                 renewal_bands,
                 daily_clock_bands,
                 persistent_etf is not None,
+                tail_etf is not None,
             )
         )
         <= 1,
         "choose one replay mode",
     )
     stock_mode = (
-        center_band or renewal_bands or daily_clock_bands or persistent_etf is not None
+        center_band
+        or renewal_bands
+        or daily_clock_bands
+        or persistent_etf is not None
+        or tail_etf is not None
     )
     m, z, sessions, config, allowance = read_bundle(folder, center_band=stock_mode)
     if stock_mode:
@@ -537,6 +543,40 @@ def simulate(
             from us_persistent_etf import make_rules
 
             rules = make_rules(m, persistent_etf)
+            methods = dict.fromkeys(["daily", *rules], 0)
+        if tail_etf is not None:
+            from us_fund_tail import TailPolicy
+
+            iv_file = Path(folder) / "market_iv.csv"
+            iv = pd.read_csv(iv_file)
+            iv_dates = pd.DatetimeIndex(dates(iv.date))
+            expected = pd.DatetimeIndex(z.history_returns.index)
+            require(
+                len(iv) == 121
+                and iv_dates.is_unique
+                and iv_dates.is_monotonic_increasing
+                and iv_dates[1:].equals(expected),
+                "market_iv.csv needs the prior close and all 120 history dates in order",
+            )
+            available = timestamps(iv.known_at)
+            require(
+                (available <= sessions.decision_at.iloc[1]).all()
+                and (available.dt.tz_localize(None).dt.normalize() >= iv_dates).all(),
+                "market IV timestamps must follow their observed date and precede the first decision",
+            )
+            level = pd.to_numeric(iv.close)
+            require(
+                (level.dropna() > 0).all() and np.isfinite(level.dropna()).all(),
+                "positive finite IV levels required",
+            )
+            tail_policy = TailPolicy(
+                m,
+                tail_etf,
+                np.log(level).diff().iloc[1:].to_numpy(),
+                iv_loading=float(config.get("market_iv_loading", 1.0)),
+            )
+            rules = tail_policy.rules()
+            rules["band02_etf"] = rules.pop("band02_spy")
             methods = dict.fromkeys(["daily", *rules], 0)
         rejoin = ()
     elif reset_depths:
@@ -654,6 +694,13 @@ def simulate(
         equity_costs=asdict(m.costs),
         sources=config["sources"],
     )
+    if tail_etf is not None:
+        recap.update(
+            tail_etf=tail_etf,
+            market_iv_loading=tail_policy.loading,
+            market_iv_complete=tail_policy.has_vix,
+            impact_coefficient=m.eta,
+        )
     if persistent_etf is not None:
         recap.update(
             persistent_etf=persistent_etf, risk_weight=0.25, impact_coefficient=m.eta
@@ -687,6 +734,7 @@ def export(
     renewal_bands=False,
     daily_clock_bands=False,
     persistent_etf=None,
+    tail_etf=None,
     valuation_check=False,
 ):
     tables, recap = simulate(
@@ -696,6 +744,7 @@ def export(
         renewal_bands=renewal_bands,
         daily_clock_bands=daily_clock_bands,
         persistent_etf=persistent_etf,
+        tail_etf=tail_etf,
         valuation_check=valuation_check,
     )
     dest = Path(destination)
@@ -723,6 +772,11 @@ if __name__ == "__main__":
         help="report whole-book losses at five opening and terminal bid/ask conventions",
     )
     group = ap.add_mutually_exclusive_group()
+    group.add_argument(
+        "--tail-etf",
+        metavar="ASSET",
+        help="compare the named ETF with and without a whole-book tail test; reads market_iv.csv",
+    )
     group.add_argument(
         "--persistent-etf",
         metavar="ASSET",
@@ -758,6 +812,7 @@ if __name__ == "__main__":
             renewal_bands=args.renewal_bands,
             daily_clock_bands=args.daily_clock_bands,
             persistent_etf=args.persistent_etf,
+            tail_etf=args.tail_etf,
             valuation_check=args.valuation_check,
         )[
             ["method", "daily_pnl_bp", "alt_pnl_bp", "net_gain_bp", "cost_saved_bp"]

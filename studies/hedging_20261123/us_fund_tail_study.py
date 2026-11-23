@@ -28,8 +28,7 @@ def read(tag):
     return pd.read_csv(DATA / f"us_fund_tail_{tag}.csv")
 
 
-def one_night(m, journal, orders):
-    j = m.n
+def one_night(m, journal, orders, j):
     native = Account(m)
     rows = []
     method = "band02_spy"
@@ -51,7 +50,7 @@ def one_night(m, journal, orders):
                 limit = m.context(k + 1, "preclose")[2][j]
                 exit_order[j] = -min(branch.held[j], limit)
                 branch.record(m, k + 1, exit_order)
-            np.testing.assert_array_equal(holding.held[:j], other.held[:j])
+            np.testing.assert_array_equal(holding.held[: m.n], other.held[: m.n])
             scale = BP / m.net_notional
             profit, gross = (
                 (holding.pnl - other.pnl) * scale,
@@ -96,13 +95,11 @@ def one_night(m, journal, orders):
     return pd.DataFrame(rows)
 
 
-def book(z, qty):
-    assert (
-        z.funds[0] == "SPY" and z.history_returns.columns.tolist() == z.names + z.funds
-    )
+def book(z, qty, *, fund="SPY", iv_loading=1.0):
+    assert fund in z.funds and z.history_returns.columns.tolist() == z.names + z.funds
     z.block_unknown_capacity = True
     m = StockExecutionMarket(z, qty)
-    policy = TailPolicy(m, "SPY", on_history(z))
+    policy = TailPolicy(m, fund, on_history(z), iv_loading=iv_loading)
     w, j, trace = replay(
         m,
         "preclose",
@@ -123,7 +120,9 @@ def book(z, qty):
     w["both_ask_shift_bp"] = mark.iloc[0]
     orders = {(k, method): q for k, method, q in trace}
     for method in METHODS[2:]:
-        metrics = audit_fund(m, orders, w.loc["band02"], w.loc[method])
+        metrics = audit_fund(
+            m, orders, w.loc["band02"], w.loc[method], fund_index=policy.fund
+        )
         notes = j[j.method.eq(method)]
         candidates = notes[notes.overlay.eq("proposal")]
         metrics.update(
@@ -138,7 +137,7 @@ def book(z, qty):
         )
         for col, val in metrics.items():
             w.loc[method, col] = val
-    o = one_night(m, j, orders)
+    o = one_night(m, j, orders, policy.fund)
     return w.reset_index(), o
 
 

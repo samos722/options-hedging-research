@@ -9,7 +9,7 @@ from delta_bands import DATA
 from us_iv_proxy_source import ROOT, vendor_csv, vix
 from us_long_pool import calendar
 
-YEARS = (2013, 2014, 2015, 2017, 2019, 2021, 2023, 2025)
+YEARS = (2013, 2014, 2015, 2017, 2019, 2021, 2022, 2023, 2025)
 FRED = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=VIXCLS&cosd=2012-05-01&coed=2025-12-31"
 
 
@@ -25,8 +25,17 @@ def levels():
 
 
 @lru_cache(maxsize=None)
+def sessions(year):
+    if year == 2022:
+        from us_style_pool import market_days
+
+        return pd.to_datetime(market_days())
+    return pd.to_datetime(calendar(year))
+
+
+@lru_cache(maxsize=None)
 def changes(year):
-    dates = pd.to_datetime(calendar(year))
+    dates = sessions(year)
     return np.log(levels().reindex(dates)).diff()
 
 
@@ -47,7 +56,7 @@ def source_check():
     fred_path = ROOT / "fred_vix_2012_2025.csv"
     fred_proof = json.loads(fred_path.with_suffix(".json").read_text())
     for year in YEARS:
-        dates = pd.to_datetime(calendar(year))
+        dates = sessions(year)
         dates = dates[(dates >= ref.index.min()) & (dates <= ref.index.max())]
         x, y = levels().reindex(dates) * 100, ref.reindex(dates)
         ok = x.notna() & y.notna()
