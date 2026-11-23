@@ -1,5 +1,7 @@
 # 卖出个股看涨期权的组合对冲研究
 
+美国 50 股的对称 0.02 带在后四年 73 个十日窗平均节费 0.134 bp、费后净增 0.195 bp；即使在已见日期间不利地转移一个百分点的概率，仍净增至少 0.164 bp。放宽买入或卖出单侧门槛会带来有方向的隔夜持仓，深市 112 个窗口也观测到这一机制。[十日风险预算和美国对照](studies/hedging_20261123/us_paired_tv_results.md) · [深市镜像检验](studies/hedging_20261123/china_mirror_results.md)
+
 在卖方整账的坏情景中，额外买 SPY 是否赚钱？后四年美国两种规模的 368 个实际可提案机会中，市场隐波情景都给出不利的尾部毛收益；2017 四个新核验窗口里，纯股票 0.02 带的 50／100 股账均逐窗节费提效。[整账尾险、行业 ETF 与新季度检验](studies/hedging_20261123/us_fund_tail_results.md)
 
 同一批股票交易上加一只可跨日的宽基 ETF，美股 50／100 股在同一批 61 个十日窗中，ETF 本身平均贡献 +0.021／+0.027 bp；深市对称带的 ETF 边际收益在两个时期符号相反。[SPY 实验与交易费用](studies/hedging_20261123/us_persistent_etf_results.md) · [中证 500 ETF 的 53 本账](studies/hedging_20261123/china_persistent_etf_results.md)

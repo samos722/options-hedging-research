@@ -1,5 +1,7 @@
 # 报告入口
 
+[同一个十日尾险预算下应选哪条规则](../studies/hedging_20261123/us_paired_tv_results.md)提供五条规则的目标函数、两种估值和日期权重压力结果。[深市对照](../studies/hedging_20261123/china_mirror_results.md)给出 112 个组合逐项核对的持仓方向及失效样本。
+
 [同一股票账上是否应增加 ETF](../studies/hedging_20261123/us_fund_tail_results.md)记录了美国尾部实测、真实 2017 尾盘留出和行业 ETF 的直接对照。[自有组合入口](../studies/hedging_20261123/us_fixed_book.md)可以复算同一测试。
 
 美国 50 股高成交额、档内市值较大的卖方账，0.02 中心带在 2013–2015 年 69 个可估十日窗口通过独立确认。平均费后净增 0.125 bp，整账 ES95 降低 0.553 bp，5 本复杂交付账仍缺估值。[预登记结果及适用范围](../studies/hedging_20261123/us_band_confirm_results.md)

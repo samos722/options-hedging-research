@@ -73,3 +73,16 @@ python us_fixed_book.py "$workdir/book" "$workdir/tail" --tail-etf SPY --valuati
 ```
 
 `market_iv.csv` 有 `date,close,known_at` 三列。按日期升序给出 121 行，即 120 个历史交易日开始前的紧邻前收盘，加上与 `history.csv` 一一对应的 120 个历史收盘。每个指数值为同一单位的正数，`known_at` 指该条数据实际可用的带时区时刻，须早于或等于首次报单时间。注明其来源并把缺失水平留空。数据不足时，双模型规则向可达最低 ETF 仓位收回；平隐波和原跟踪规则仍按各自输入运行。`book.json` 可指定非负 `market_iv_loading`，默认为单位传导。对照使用同一名称的 ETF、同一已持股票账、相同成交成本；`gate_flat` 检查平隐波，`gate_both` 同时检查平隐波和市场隐波传导。输出每个可提案日的原模型尾部收益、尾部换位成本和模型准入结果。开账中若有另一只未能立即卖完的 ETF，其剩余头寸也参与整账排序。美国主实验和发生零成交的条件见[整账尾险检验](us_fund_tail_results.md)。
+
+## 按十日尾险预算比较四条股票带
+
+同一批开账日分别导出逐股每日、对称 0.02、对称 0.03、买 0.04／卖 0.02 和买 0.02／卖 0.04。输入沿用上面的真实条款、报单时已知的行情及账户费用。每份输入覆盖同一组合开账至第十个交易日收盘。以下示例假定各期输入放在 `books/`，以开账日期命名。
+
+```sh
+for book in books/*/; do
+  python us_fixed_book.py "$book" "exports/$(basename "$book")" --directional-bands
+done
+python us_paired_budget.py exports/*/ --train-through 2013-12-31 --radius 0.01 --allowance-bp 0
+```
+
+用实际的训练终止日替换示例日期。报告按股票数分组，只用截至该日已结束的账选择规则，再对该日之后开账的样本整组评价。跨界窗口数、同组费率配置数、缺训练或测试窗口的状态均会列出。同组请传入同一类可比持仓、相同执行约定；不同账户可分别运行。每个开账日两本账使用相同的权重。JSON 给出观察均值、不利重配下的费后均值和中价／始末 ask 的整账 ES 差。样本外抽样把握和未观察危机需另行检验。[已知数据的验证和失效距离](us_paired_tv_results.md) · [逐笔测试](us_paired_budget_checks.py)

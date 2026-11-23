@@ -487,6 +487,7 @@ def simulate(
     daily_clock_bands=False,
     persistent_etf=None,
     tail_etf=None,
+    directional_bands=False,
     valuation_check=False,
 ):
     require(
@@ -498,6 +499,7 @@ def simulate(
                 daily_clock_bands,
                 persistent_etf is not None,
                 tail_etf is not None,
+                directional_bands,
             )
         )
         <= 1,
@@ -509,6 +511,7 @@ def simulate(
         or daily_clock_bands
         or persistent_etf is not None
         or tail_etf is not None
+        or directional_bands
     )
     m, z, sessions, config, allowance = read_bundle(folder, center_band=stock_mode)
     if stock_mode:
@@ -578,6 +581,11 @@ def simulate(
             rules = tail_policy.rules()
             rules["band02_etf"] = rules.pop("band02_spy")
             methods = dict.fromkeys(["daily", *rules], 0)
+        if directional_bands:
+            from us_directional_bands import rules as directional_rules
+
+            rules = directional_rules()
+            methods = dict.fromkeys(["daily", *rules], 0)
         rejoin = ()
     elif reset_depths:
         from us_reset import BUDGETS, OPTIMIZED, choose, rules as depth_rules
@@ -610,7 +618,7 @@ def simulate(
         tables["renewal_widths"] = pd.DataFrame(policy.features)
     if daily_clock_bands:
         tables["daily_clock_widths"] = pd.DataFrame(daily_policy.features)
-    if valuation_check:
+    if valuation_check or directional_bands:
         tables["option_valuations"] = endpoint_valuations(m, out)
     impact_in_account = reset_depths or stock_mode
     if not impact_in_account:
@@ -705,6 +713,8 @@ def simulate(
         recap.update(
             persistent_etf=persistent_etf, risk_weight=0.25, impact_coefficient=m.eta
         )
+    if directional_bands:
+        recap.update(directional_bands=True, impact_coefficient=m.eta)
     if center_band:
         recap.update(center_band=True, delta_width=0.02, impact_coefficient=m.eta)
     if renewal_bands or daily_clock_bands:
@@ -735,6 +745,7 @@ def export(
     daily_clock_bands=False,
     persistent_etf=None,
     tail_etf=None,
+    directional_bands=False,
     valuation_check=False,
 ):
     tables, recap = simulate(
@@ -745,6 +756,7 @@ def export(
         daily_clock_bands=daily_clock_bands,
         persistent_etf=persistent_etf,
         tail_etf=tail_etf,
+        directional_bands=directional_bands,
         valuation_check=valuation_check,
     )
     dest = Path(destination)
@@ -772,6 +784,11 @@ if __name__ == "__main__":
         help="report whole-book losses at five opening and terminal bid/ask conventions",
     )
     group = ap.add_mutually_exclusive_group()
+    group.add_argument(
+        "--directional-bands",
+        action="store_true",
+        help="replay symmetric and mirrored stock bands with paired endpoint valuations",
+    )
     group.add_argument(
         "--tail-etf",
         metavar="ASSET",
@@ -813,6 +830,7 @@ if __name__ == "__main__":
             daily_clock_bands=args.daily_clock_bands,
             persistent_etf=args.persistent_etf,
             tail_etf=args.tail_etf,
+            directional_bands=args.directional_bands,
             valuation_check=args.valuation_check,
         )[
             ["method", "daily_pnl_bp", "alt_pnl_bp", "net_gain_bp", "cost_saved_bp"]
