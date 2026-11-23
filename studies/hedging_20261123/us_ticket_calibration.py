@@ -9,16 +9,15 @@ from us_joint_hedge import BP
 from us_joint_run import Account, match_daily_inventory
 
 
-def episodes(m, journal, trace):
+def episodes(m, journal, trace, name="ticket_es"):
     orders = {(k, name): q for k, name, q in trace}
-    name = "ticket_es"
     j = journal[journal.method.eq(name)].set_index("k")
     policy = Account(m)
     rows = []
     for k in range(1, len(m.dates)):
         row = j.loc[k]
         policy.held *= m.splits[k]
-        if row.get("skipped", 0) > 0:
+        if row.get("skipped", 0) > 0 or row.get("fund_chosen", False) == True:
             assert k < len(m.dates) - 1 and row.stock == "entry"
             active, shadow = deepcopy(policy), deepcopy(policy)
             active.record(m, k, orders[k, name])

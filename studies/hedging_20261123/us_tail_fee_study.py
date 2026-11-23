@@ -85,14 +85,14 @@ def records(year):
         yield meta | dict(status=status), z, lots
 
 
-def frozen(m, trace, windows):
+def frozen(m, trace, windows, methods=METHODS):
     by_day = {(k, method): q for k, method, q in trace}
     rows = []
     for eta, minimum in [(0.0, 0.35), (0.2, 0.35), (0.5, 0.35), (0.2, 0.0)]:
         other = copy(m)
         other.eta = eta
         other.costs = replace(m.costs, minimum=minimum)
-        books = {method: Account(other) for method in METHODS}
+        books = {method: Account(other) for method in methods}
         for k in range(1, len(m.dates)):
             for method, book in books.items():
                 book.held *= m.splits[k]
