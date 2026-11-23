@@ -135,9 +135,11 @@ def project(m, k, book, ref, q, scene):
     )
 
 
-def relaxation(p, cap):
+def relaxation(p, cap, decision_bounds=None):
     m, n = p.gain.shape
-    # [defer mask, financing charge, VaR, scenario shortfalls]
+    if decision_bounds is None:
+        decision_bounds = [(0, 1)] * n
+    # [stock fractions / optional ETF notionals, funding, VaR, scenario shortfalls]
     tail = hstack([csr_matrix(-p.gain), np.ones((m, 1)), -np.ones((m, 1)), -eye(m)])
     ceiling = csr_matrix(np.r_[np.zeros(n + 1), 1.0, np.full(m, 1 / (0.05 * m))])
     financing = csr_matrix(np.r_[-p.rate * p.freed, -1.0, np.zeros(m + 1)])
@@ -145,7 +147,7 @@ def relaxation(p, cap):
         np.r_[-p.gain.mean(axis=0), 1.0, np.zeros(m + 1)],
         A_ub=vstack([tail, ceiling, financing], format="csr"),
         b_ub=np.r_[p.wealth, cap, p.rate * p.cash],
-        bounds=[(0, 1)] * n + [(0, None), (None, None)] + [(0, None)] * m,
+        bounds=decision_bounds + [(0, None), (None, None)] + [(0, None)] * m,
         method="highs",
         options={
             "primal_feasibility_tolerance": 1e-9,
