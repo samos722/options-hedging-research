@@ -271,3 +271,6 @@ data_ext2/
 /report/*.pptx
 /archive/imports/**/*.pdf
 /maintenance/inventory.json
+/maintenance/.desktop-home.md
+/deliverables/02_historical_classification.pdf
+/deliverables/03_user_supplied_classification.pdf

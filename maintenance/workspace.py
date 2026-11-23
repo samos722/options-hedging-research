@@ -3,65 +3,145 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter, defaultdict
+import csv
 from datetime import datetime
 import hashlib
+from itertools import product
 import json
+import math
 import os
 from pathlib import Path
 import re
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
-LINKS = {
-    ROOT.parent / "README.md": "cms/WORKSPACE.md",
-    ROOT.parent / "GOAL.md": "cms/GOAL.md",
-    ROOT.parent / "reports": "cms/deliverables",
-    ROOT / "deliverables/01_current_research.pdf": "../studies/hedging_20261123/hedging_report.pdf",
-    ROOT / "deliverables/02_historical_classification.pdf": "../outputs/report_etf236/call_分类账_推荐规则报告.pdf",
-    ROOT / "deliverables/03_user_supplied_classification.pdf": "../archive/imports/20261123/call_分类账_推荐规则报告.pdf",
+REPORT = ROOT / "studies/hedging_20261123/hedging_report.pdf"
+REPORT_SHORTCUT = ROOT / "deliverables/01_current_research.pdf"
+LOCAL_REPORTS = {
+    ROOT / "deliverables/02_historical_classification.pdf": ROOT / "outputs/report_etf236/call_分类账_推荐规则报告.pdf",
+    ROOT / "deliverables/03_user_supplied_classification.pdf": ROOT / "archive/imports/20261123/call_分类账_推荐规则报告.pdf",
+}
+DESKTOP_HOME = ROOT / "maintenance/.desktop-home.md"
+DESKTOP_LINKS = {
+    ROOT.parent / "README.md": DESKTOP_HOME,
+    ROOT.parent / "GOAL.md": ROOT / "GOAL.md",
+    ROOT.parent / "reports": ROOT / "deliverables",
 }
 PAGES = ["GOAL.md", "README.md", "WORKSPACE.md", "docs/README.md",
-         "docs/CURRENT_STATE.md", "deliverables/README.md", "archive/README.md",
+         "docs/CURRENT_STATE.md", "deliverables/README.md", "deliverables/portfolio_decisions.md",
+         "studies/hedging_20261123/README.md", "archive/README.md",
          "maintenance/README.md", "src/README.md", "report/README.md"]
+MARKDOWN_LINK = re.compile(r"\]\(([^)]+)\)")
 EXCLUDE = {".git", "__pycache__", ".venv", "node_modules", ".DS_Store"}
 
 
-def links():
-    for path, target in LINKS.items():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        if path.is_symlink():
-            if os.readlink(path) != target:
-                raise ValueError(f"Existing link differs: {path}")
-        elif path.exists():
-            raise ValueError(f"Will not replace existing file: {path}")
+def relative_target(path, target):
+    return Path(os.path.relpath(target, path.parent)).as_posix()
+
+
+def links(workspace=False):
+    shortcuts = {REPORT_SHORTCUT: REPORT}
+    for path, target in LOCAL_REPORTS.items():
+        if target.is_file():
+            shortcuts[path] = target
         else:
-            path.symlink_to(target)
-    print(f"Navigation links ready: {len(LINKS)}")
+            print(f"Local report unavailable: {target.relative_to(ROOT)}")
+    if workspace:
+        shortcuts.update(DESKTOP_LINKS)
+    # Only this exact shortcut from the original layout can be migrated.
+    desktop_link = ROOT.parent / "README.md"
+    old_desktop_link = workspace and desktop_link.is_symlink() and (
+        os.readlink(desktop_link) == relative_target(desktop_link, ROOT / "WORKSPACE.md"))
+    for path, target in shortcuts.items():
+        if path == desktop_link and old_desktop_link:
+            continue
+        if path.is_symlink() and os.readlink(path) == relative_target(path, target):
+            continue
+        if path.exists() or path.is_symlink():
+            raise ValueError(f"Will not replace existing file or shortcut: {path}")
+    if workspace:
+        source = (ROOT / "WORKSPACE.md").read_text(encoding="utf-8")
+        # Links in the desktop copy are interpreted from the parent directory.
+        prefix = quote(ROOT.name) + "/"
+        DESKTOP_HOME.write_text(MARKDOWN_LINK.sub(r"](" + prefix + r"\1)", source), encoding="utf-8")
+    for path, target in shortcuts.items():
+        if path == desktop_link and old_desktop_link:
+            path.unlink()
+        if not path.is_symlink():
+            path.symlink_to(relative_target(path, target), target_is_directory=target.is_dir())
+    print(f"Navigation links ready: {len(shortcuts)}")
 
 
-def check():
-    for path, target in LINKS.items():
-        if not path.is_symlink() or os.readlink(path) != target or not path.exists():
-            raise ValueError(f"Broken or unexpected navigation link: {path}")
-    manifest = json.loads((ROOT / "maintenance/organization_moves.json").read_text())
+def check_style_results():
+    study = ROOT / "studies/hedging_20261123"
+    with (study / "style_year_transfer.csv").open(encoding="utf-8", newline="") as source:
+        rows = list(csv.DictReader(source))
+    annual = defaultdict(dict)
+    with (study / "china_intraday_styles_2025_summary.csv").open(encoding="utf-8", newline="") as source:
+        for result in csv.DictReader(source):
+            group = result["names"], result["adv_band"], result["cap_band"]
+            annual[group][result["method"]] = result
+    expected = set(product(("50", "100"), ("high", "low"), ("large", "small")))
+    observed = {(r["names"], r["adv_band"], r["cap_band"]) for r in rows}
+    if len(rows) != len(expected) or observed != expected:
+        raise ValueError("Expected one row per stock count, turnover band and within-band size")
+    passed = 0
+    for row in rows:
+        gain, es_change = float(row["test_net_gain_bp"]), float(row["test_es_change_bp"])
+        group = row["names"], row["adv_band"], row["cap_band"]
+        if row["selected"] == "daily":
+            expected_gain, expected_es = 0.0, 0.0
+            windows = {r["windows"] for r in annual[group].values()}
+        else:
+            result = annual[group][row["selected"]]
+            expected_gain = float(result["net_gain_bp"])
+            expected_es = float(result["alt_es95_bp"]) - float(result["daily_es95_bp"])
+            windows = {result["windows"]}
+        if (windows != {row["test_windows"]} or int(row["test_windows"]) <= 0
+                or not math.isclose(gain, expected_gain, abs_tol=1e-8)
+                or not math.isclose(es_change, expected_es, abs_tol=1e-8)):
+            raise ValueError(f"Annual summary disagrees with the held-out result: {row}")
+        within_budget = gain > 1e-8 and es_change <= 1e-8
+        if row["outperformed_within_budget"] != str(within_budget):
+            raise ValueError(f"Point-estimate decision disagrees with metrics: {row}")
+        passed += within_budget
+    print(f"Held-out point estimates verified: {passed}/{len(rows)} groups passed (2025).")
+
+
+def check(local=False):
+    with REPORT.open("rb") as report:
+        if report.read(5) != b"%PDF-":
+            raise ValueError(f"Invalid PDF: {REPORT}")
+    # A Git checkout with core.symlinks=false materializes the target path as text.
+    expected = relative_target(REPORT_SHORTCUT, REPORT)
+    actual = os.readlink(REPORT_SHORTCUT) if REPORT_SHORTCUT.is_symlink() else REPORT_SHORTCUT.read_text().strip()
+    if actual != expected:
+        raise ValueError(f"Unexpected report shortcut: {REPORT_SHORTCUT}")
+    manifest = json.loads((ROOT / "maintenance/organization_moves.json").read_text(encoding="utf-8"))
     for row in manifest["moves"]:
         p = ROOT / row["new_path"]
+        if p.suffix == ".pdf" and not local:
+            continue
         if p.stat().st_size != row["bytes"] or hashlib.sha256(p.read_bytes()).hexdigest() != row["sha256"]:
             raise ValueError(f"Moved source changed: {p}")
+    pages = [(ROOT / page, (ROOT / page).parent) for page in PAGES]
+    if local:
+        for path, target in {**LOCAL_REPORTS, **DESKTOP_LINKS}.items():
+            if not path.is_symlink() or os.readlink(path) != relative_target(path, target) or not path.exists():
+                raise ValueError(f"Broken or unexpected local link: {path}")
+        pages.append((DESKTOP_HOME, ROOT.parent))
     count = 0
-    for page in PAGES:
-        path = ROOT / page
-        # WORKSPACE.md is rendered via the parent workspace README link.
-        base = ROOT.parent if page == "WORKSPACE.md" else path.parent
-        for target in re.findall(r"\]\(([^)]+)\)", path.read_text()):
+    for page, base in pages:
+        for target in MARKDOWN_LINK.findall(page.read_text(encoding="utf-8")):
             target = unquote(target.strip("<>").split("#", 1)[0])
             if not target or "://" in target or target.startswith("mailto:"):
                 continue
             if not (base / target).exists():
-                raise ValueError(f"Broken link in {page}: {target}")
+                raise ValueError(f"Broken link in {page.name}: {target}")
             count += 1
-    print(f"Verified {len(LINKS)} shortcuts, {len(manifest['moves'])} source checksums, {count} document links.")
+    check_style_results()
+    print(f"Verified report, archived text and {count} document links.")
 
 
 def inventory():
@@ -115,6 +195,16 @@ def inventory():
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("links", "check", "inventory"))
+    commands = parser.add_subparsers(dest="action", required=True)
+    check_command = commands.add_parser("check", help="Verify a standalone checkout")
+    check_command.add_argument("--local", action="store_true", help="Also require original local reports and desktop shortcuts")
+    links_command = commands.add_parser("links", help="Restore available report shortcuts")
+    links_command.add_argument("--workspace", action="store_true", help="Also create shortcuts in the checkout's parent directory")
+    commands.add_parser("inventory", help="Regenerate the inventory for this machine")
     args = parser.parse_args()
-    {"links": links, "check": check, "inventory": inventory}[args.action]()
+    if args.action == "check":
+        check(local=args.local)
+    elif args.action == "links":
+        links(workspace=args.workspace)
+    else:
+        inventory()

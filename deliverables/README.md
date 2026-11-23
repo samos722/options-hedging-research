@@ -1,5 +1,7 @@
 # 报告入口
 
+[跨时期决策表](../studies/hedging_20261123/china_locked_results.md)列出深市八类冻结规则在旧五年和 2026 年首个十日窗口的净增益。高成交额、档内较大市值 50 只在相同 120 窗、两份盘中行情下净提高 0.61／0.55 bp。第二份行情的联合区间允许平均收益转负和尾部恶化。
+
 先看[八类组合的选择与实测结果](portfolio_decisions.md)，其中列出 2024 年选定的规则、2025 年实际收益和 ES、ETF 收益来源，以及两国数据的区别。逐个估值、金额和风险口径见[完整决策表](decision_table.csv)。
 
 | 业务组合 | 当前证据意味着什么 |
@@ -14,11 +16,9 @@
 
 | 文件 | 定位 |
 |---|---|
-| [01_current_research.pdf](01_current_research.pdf) | 2026-11-23 执行与双目标研究汇总；属于研究报告，非实盘验收 |
-| [02_historical_classification.pdf](02_historical_classification.pdf) | 项目 `outputs/report_etf236/` 的旧分类推荐报告；与当时设定一起阅读 |
-| [03_user_supplied_classification.pdf](03_user_supplied_classification.pdf) | 用户最初放在根目录的 PDF 原件；与项目内同名文件内容不同，分别保留 |
-
-这些 PDF 入口均为相对符号链接，不复制大型文件。详细来源：
+| [研究报告 PDF](../studies/hedging_20261123/hedging_report.pdf) | 执行和双目标研究的阶段汇总，可直接下载。后续实验见页首决策表。 |
+| [历史分类报告全文](../docs/分类账_推荐规则报告.md) | 带当时假设的旧报告。原项目本机 PDF 位于 `outputs/report_etf236/`。 |
+| [用户原件的归档记录](../maintenance/organization_moves.json) | 本机的 `deliverables/03_user_supplied_classification.pdf` 指向最初收到的独立 PDF。 |
 
 - 当前报告：[研究说明](../studies/hedging_20261123/README.md)、[PDF源稿](../studies/hedging_20261123/hedging_report.tex)、[构建脚本](../studies/hedging_20261123/build_report.py)。
 - 旧分类报告：[生成后的文字稿](../docs/分类账_推荐规则报告.md)、[模板源稿](../docs/分类账_推荐规则报告.src.md)、[构建脚本](../report/build_types349.py)。
