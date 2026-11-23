@@ -1214,6 +1214,24 @@ def daily_clock_rows():
             net_gain_bp=r.net_gain_bp,cost_saved_bp=r.cost_saved_bp,gross_holding_gain_bp=r.gross_holding_gain_bp,
             tickets_saved=r.daily_tickets-r.tickets,policy="仅逐路径比较",
             assessment="50与100股共享日期；四窗中三窗通过60秒双边盘口覆盖"))
+    file="delta_bands/us_renewal_2018_july_windows.csv"
+    for r in pd.read_csv(HERE/file).query("method!='daily'").itertuples():
+        rows.append(features|dict(family=f"2018年7月报价超时处置/{r.variant}",names=r.names,method=r.method,
+            windows=1,allowance_bp=0,valuation="mid",source=file,daily_realized_loss_bp=-r.daily_pnl_bp,
+            alt_realized_loss_bp=-r.alt_pnl_bp,net_gain_bp=r.net_gain_bp,cost_saved_bp=r.cost_saved_bp,
+            gross_holding_gain_bp=r.gross_holding_gain_bp,tickets_saved=r.daily_tickets-r.tickets,
+            policy="补充单窗；保留原60秒主检验缺口",assessment="单股一个报单时点；比较禁单或90秒内的真实已知盘口"))
+    file="delta_bands/us_renewal_late_fee_summary.csv"
+    bounds_file="delta_bands/us_renewal_late_fee_bounds.csv"
+    limits=pd.read_csv(HERE/bounds_file).groupby(["names","floor","quote"]).agg(lo=("net_joint_lo","min"),hi=("es_joint_hi","max"))
+    for r in pd.read_csv(HERE/file).itertuples():
+        b=limits.loc[(r.names,r.floor,r.quote)]
+        rows.append(features|dict(family=f"后四年固定带最低佣金/{r.floor:.2f}/{r.quote}",names=r.names,
+            method="band02",windows=r.windows,allowance_bp=0,valuation=r.quote,source=file,
+            net_gain_bp=r.net_gain_bp,cost_saved_bp=r.cost_saved_bp,gross_holding_gain_bp=r.holding_bp,
+            daily_es95_bp=r.daily_es_bp,alt_es95_bp=r.alt_es_bp,es_change_bp=r.es_diff_bp,
+            tickets_saved=r.tickets_saved,net_joint_lo=b.lo,es_joint_hi=b.hi,joint_reference=bounds_file,
+            policy="视实际账户费率评估",assessment="订单不依赖费率；现金及融资按新费率逐日重算"))
     return rows
 
 

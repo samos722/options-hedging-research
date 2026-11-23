@@ -920,6 +920,19 @@ def check_renewal_results(records, agree):
     assert len(holdout)==6*len(full) and {(i["start"],i["names"]) for i in holdout}==full
     for i in holdout:
         agree(float(i["cost_saved_bp"])+float(i["gross_holding_gain_bp"]),i["net_gain_bp"])
+    july=records("us_renewal_2018_july_windows.csv")
+    assert len(july)==12 and set(r["start"] for r in july)=={"2018-07-10"}
+    for r in july:
+        agree(float(r["alt_pnl_bp"])-float(r["daily_pnl_bp"]),r["net_gain_bp"])
+    fee=records("us_renewal_late_fee_windows.csv")
+    assert len(fee)==2*(73+61)
+    for r in records("us_renewal_late_fee_summary.csv"):
+        g=[i for i in fee if i["names"]==r["names"] and float(i["floor"])==float(r["floor"])]
+        agree(len(g),r["windows"])
+        agree(sum(float(i["net_gain_bp"]) for i in g)/len(g),r["net_gain_bp"])
+        for leg in ("daily","alt"):
+            pnl=[-float(i[f"{leg}_loss_bp"])-(float(i["shift_bp"]) if r["quote"]=="ask" else 0.) for i in g]
+            agree(es95(pnl),r[f"{leg}_es_bp"])
     stationary=records("us_discrete_stationary_checks.csv")
     assert len(stationary)==14 and all(0<float(i["probability"])<=1 for i in stationary)
     agree(stationary[0]["mean_abs_order"],math.sqrt(2/math.pi))
