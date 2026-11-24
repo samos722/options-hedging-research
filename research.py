@@ -21,6 +21,7 @@ ELECTRONICS = STUDIES / "20261124_cn_electronics_rotation"
 UPLIFT = STUDIES / "20261124_cn_portfolio_uplift"
 TRIGGER = STUDIES / "20261124_cn_book_trigger"
 ATTRIBUTION = STUDIES / "20261124_cn_winner_attribution"
+COHORTS = STUDIES / "20261124_cn_2014_2017"
 
 
 def rows(path):
@@ -48,6 +49,23 @@ def status():
               f' | extra fee saving {float(r["incremental_saved_bp"]):+.2f} bp | bootstrap joint {float(r["joint_rate"]):.1%}')
     print("Frozen rules, report 12 cash attribution and selection risk: studies/20261124_cn_winner_attribution/results.md")
     print("Evidence levels and next research task: HANDOFF.md")
+
+
+def check_cohorts():
+    source = {(r["group"],r["year"]):r for r in rows(ATTRIBUTION/"annual.csv") if r["year"] in ("2014","2017")}
+    annual = rows(COHORTS/"annual.csv")
+    assert len(annual)==len(source)==20 and {(r["group"],r["year"]) for r in annual}==set(source)
+    realized = defaultdict(float)
+    for r in rows(COHORTS/"realized.csv"):
+        realized[r["group"],r["year"]] += float(r["gain"])
+    for r in annual:
+        key = r["group"],r["year"]
+        assert int(r["books"])==6000
+        for col in ("gain","holding","saved","daily_mean_cny","chosen_mean_cny","tail_gain_bp"):
+            assert abs(float(r[col])-float(source[key][col]))<2e-6
+        assert abs(float(r["gain"])-realized[key])<2e-7
+        assert abs(float(r["holding"])-sum(float(r[c]) for c in ("gap_quotes","limit_quotes","normal_quotes")))<2e-7
+    print("Verified report 13 absolute and relative P&L and event-month attribution on both cohorts.")
 
 
 def check_attribution():
@@ -203,6 +221,7 @@ def check(local, books=False):
         assert r["prior_rule"] == base["rule"]
         for col,increment in (("gain_bp","uplift_bp"),("saved_bp","incremental_saved_bp"),("other_bp","incremental_other_bp")):
             assert abs(float(r[col])-float(base[col])-float(r[increment]))<2e-8
+    check_cohorts()
     check_attribution()
     check_triggers()
     check_execution()
@@ -216,6 +235,7 @@ def check(local, books=False):
         subprocess.run([sys.executable, str(TRIGGER / "verify_trigger.py")], check=True)
         for script in ("attribute.py","selection.py"):
             subprocess.run([sys.executable, str(ATTRIBUTION / script), "--check"], check=True)
+        subprocess.run([sys.executable, str(COHORTS / "diagnose.py"), "--check"], check=True)
     print(f"Verified {len(annual)} annual rows, {len(decisions)} picks and the registered frontier choice ({best}).")
     print(f"Verified {len(scored)} tail-objective rows and {len(verdicts)} second-round decisions.")
     status()
@@ -227,7 +247,7 @@ def main():
     actions.add_parser("status", help="Print the current results from the committed tables")
     command = actions.add_parser("check", help="Verify links and the committed tables offline")
     command.add_argument("--local", action="store_true", help="Also require current navigation copies beside the repository")
-    command.add_argument("--books", action="store_true", help="Recompute joint rankings from local 04/06/07/08/09/10/11/12 book ledgers")
+    command.add_argument("--books", action="store_true", help="Recompute joint rankings from local 04/06/07/08/09/10/11/12/13 book ledgers")
     args = parser.parse_args()
     if args.action == "status":
         status()

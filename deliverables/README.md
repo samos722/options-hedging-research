@@ -2,6 +2,7 @@
 
 | 文件 | 内容 |
 |---|---|
+| [13_cn_2014_2017.pdf](13_cn_2014_2017.pdf) | 十类入选规则与每日的绝对盈亏、实际月份与买卖差额。[月度行情与净增图](13_cn_2014_2017_timeline.png) · [交易归因图](13_cn_2014_2017_trades.png) |
 | [12_cn_winner_attribution.pdf](12_cn_winner_attribution.pdf) | 现行规则的收益来源、年度热图、选样风险和十类附录。[交易归因图](12_cn_winner_attribution.png) |
 | [11_cn_book_triggers.pdf](11_cn_book_triggers.pdf) | 低成交额与其余九类。两条分支组合风险规则和逐股累计 Gamma 对 10 号现行，含额外节费、整月重抽及十类逐年附录 |
 | [10_cn_portfolio_uplift.pdf](10_cn_portfolio_uplift.pdf) | 十类当前研究结果。八类均值进一步提高，含新旧节费归因、逐年尾差、滚动检验及十类各一页完整附录 |
