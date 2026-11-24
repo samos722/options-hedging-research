@@ -31,6 +31,7 @@ RULE = {
     "week05": "周末 0.05 带",
     "ww300": "周末 WW 带",
     "half5": "半数每五日",
+    "policy_switch": "LPR 切换",
 }
 INK = "#192E37"
 TEAL = "#14635B"
@@ -86,11 +87,24 @@ def report(font, bold):
         for r in read_csv("recommendations.csv")
         if r["term"] == "anniversary" and r["clock"] == "next"
     }
+    dynamic = "../20261123_cn_lowvol_rotation/"
+    pick = next(
+        r
+        for r in read_csv(dynamic + "ranking.csv")
+        if r["year_range"] == "2013-2024" and r["frozen"] == "True"
+    )
+    assert pick["passed"] == pick["years"] == "12"
+    rows["lowvol"] = dict(
+        recommended=pick["rule"],
+        mean_gain_bp=pick["mean_gain_bp"],
+        min_tail_gain_bp=pick["worst_tail_bp"],
+        fills_per_name=pick["fills_per_name"],
+    )
     header("哪些组合值得减少调仓", "逐类推荐")
     txt(
         40,
         121,
-        "12 类组合中，9 类找到逐年通过尾部检验的替代规则，3 类保留每日对冲。",
+        "12 类组合中，10 类逐年通过尾部检验。低波动组按一年期 LPR 切换调仓规则。",
         13,
     )
     txt(
@@ -151,6 +165,10 @@ def report(font, bold):
     txt(40, 626, "调仓指令", 15, TEAL, "Bold")
     lines = [
         (
+            "LPR 切换",
+            "降息后 90 天用周末 WW，平时每天补一半小缺口，Delta 缺口超过 0.02 时全补。",
+        ),
+        (
             "周末 0.05 带",
             "每周最后一个交易日检查，持仓偏离目标 Delta 超过 0.05 时调回目标。",
         ),
@@ -188,11 +206,17 @@ def report(font, bold):
         for r in read_csv("annual.csv")
         if r["term"] == "anniversary" and r["clock"] == "next"
     }
+    for file in ("development.csv", "later.csv"):
+        for r in read_csv(dynamic + file):
+            if r["rule"] == pick["rule"]:
+                annual[("lowvol", r["rule"], int(r["period"]))] = float(
+                    r["tail_gain_bp"]
+                )
     picks = [
         ("ind_equip", "ww300", "装备制造 · WW"),
         ("ind_elec", "half5", "电子信息 · 半五"),
         ("ind_mat", "ww300", "材料化工 · WW"),
-        ("lowvol", "ww300", "低波动 · WW"),
+        ("lowvol", "policy_switch", "低波动 · LPR"),
         ("ind_other", "week05", "其他 · 0.05 带"),
         ("ind_cons", "ww300", "消费 · WW"),
     ]
@@ -232,17 +256,17 @@ def report(font, bold):
             ],
         ),
         (
-            "成交时点也会改变首选",
+            "低波动 100 股的 2025 年阶段验证",
             [
-                "同一周年日条款下，若假设看见收盘又能按同价成交，电子信息首选变为周末固定带，",
-                "低波动首选变为 WW。装备制造、材料化工、低成交额在两种期限及两种时点下均选 WW。",
+                "1–11 月起息的 5,500 本已结清。LPR 切换规则每本平均多赚 13.28 万元，各自最差",
+                "275 本平均少亏 6.96 万元。12 月的 500 本到 2026 年 12 月 1 日满一年。",
             ],
         ),
         (
             "结果适用范围",
             [
                 "每份期权名义本金 300 万元。使用存续股票池、历史行业标签、模型期权价值与模拟成交。",
-                "同期 500 本共享行情。规则排名覆盖本次七种个股替代方案；ETF 的年度排名仍待验证。",
+                "股票买入万二、卖出万七，另计成交冲击与年化 2% 融资。同期 500 本共享行情。",
             ],
         ),
     ]

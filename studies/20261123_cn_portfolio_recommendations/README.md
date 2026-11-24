@@ -1,6 +1,6 @@
 # A 股逐类组合的年度对冲推荐
 
-对随机 50／100 只、六行业分散、五个单一行业、成交额高低和波动率高低组合，在各自同账每日对冲基准上按年度最差 300 本验收。[逐组合推荐与执行方法](results.md) · [两页 PDF](../../deliverables/04_cn_annual_portfolios.pdf) · [固定方案](protocol.md)
+随机 50／100 只、六行业分散、五个单一行业、成交额高低和波动率高低组合，以同账每日 Delta 为基准。此目录的 CSV 保存原七种替代的比较。当前推荐表已合入低波动组的 LPR 切换结果。[逐组合推荐](results.md) · [两页 PDF](../../deliverables/04_cn_annual_portfolios.pdf) · [低波动新增账](../20261123_cn_lowvol_rotation/results.md)
 
 ## 复算
 

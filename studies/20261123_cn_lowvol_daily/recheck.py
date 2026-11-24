@@ -166,28 +166,25 @@ def annual(year, months, rules):
     if net.shape != (6000, len(rules)):
         raise ValueError(f"Missing books {year}")
     records = []
-    for fraction in (1.0, 0.5):
-        pnl = net + (1 - fraction) * cost
-        tail = np.partition(pnl, 299, axis=0)[:300].mean(axis=0)
-        np.testing.assert_allclose(
-            tail, np.sort(pnl, axis=0)[:300].mean(axis=0), rtol=0, atol=1e-6
-        )
-        for j, rule in enumerate(rules):
-            records.append(
-                dict(
-                    year=year,
-                    rule=RULES[rule],
-                    cost_fraction=fraction,
-                    books=6000,
-                    tail_books=300,
-                    daily_tail_cny=tail[0],
-                    tail_cny=tail[j],
-                    tail_gain_bp=(tail[j] - tail[0]) / BOOK_BP,
-                    mean_gain_bp=(pnl[:, j] - pnl[:, 0]).mean() / BOOK_BP,
-                    fees_saved_bp=fraction * (cost[:, 0] - cost[:, j]).mean() / BOOK_BP,
-                    fills_per_name=fills[:, j].mean() / 100,
-                )
+    tail = np.partition(net, 299, axis=0)[:300].mean(axis=0)
+    np.testing.assert_allclose(
+        tail, np.sort(net, axis=0)[:300].mean(axis=0), rtol=0, atol=1e-6
+    )
+    for j, rule in enumerate(rules):
+        records.append(
+            dict(
+                year=year,
+                rule=RULES[rule],
+                books=6000,
+                tail_books=300,
+                daily_tail_cny=tail[0],
+                tail_cny=tail[j],
+                tail_gain_bp=(tail[j] - tail[0]) / BOOK_BP,
+                mean_gain_bp=(net[:, j] - net[:, 0]).mean() / BOOK_BP,
+                fees_saved_bp=(cost[:, 0] - cost[:, j]).mean() / BOOK_BP,
+                fills_per_name=fills[:, j].mean() / 100,
             )
+        )
     return records
 
 
@@ -207,7 +204,7 @@ def fit():
         print(f"Verified all three control books through {year}", flush=True)
     frame = pd.DataFrame(records)
     write(frame, "annual.csv")
-    main = frame[frame.cost_fraction == 1]
+    main = frame
     summary = main.groupby("rule", sort=False).agg(
         pass_years=("tail_gain_bp", lambda x: (x > 0).sum()),
         worst_tail_bp=("tail_gain_bp", "min"),

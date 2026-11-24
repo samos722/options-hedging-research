@@ -2,13 +2,12 @@
 
 import argparse
 import json
-from pathlib import Path
 import numpy as np
 import pandas as pd
 from numba import get_num_threads, set_num_threads
 
 from dynamic import BOOK_BP, NAMES, score
-from sources import CACHE, HERE, market_inputs, prepare_2025
+from sources import HERE, market_inputs, prepare_2025
 from inputs import MONTHS
 from evaluate import BOOKS
 from recheck import score_month
@@ -23,32 +22,29 @@ def summarize(values, period, end):
     k = len(values) // 20
     rows = []
     net, fees, fills = np.moveaxis(values, -1, 0)
-    for rate in (1.0, 0.5):
-        price = net + (1 - rate) * fees
-        tails = np.sort(price, axis=0)[:k].mean(axis=0)
-        np.testing.assert_allclose(
-            tails,
-            np.partition(price, k - 1, axis=0)[:k].mean(axis=0),
-            rtol=0,
-            atol=1e-5,
-        )
-        for s, name in enumerate(NAMES):
-            rows.append(
-                dict(
-                    period=period,
-                    rule=name,
-                    fee_fraction=rate,
-                    books=len(values),
-                    tail_books=k,
-                    daily_tail_cny=tails[0],
-                    tail_cny=tails[s],
-                    tail_gain_bp=(tails[s] - tails[0]) / BOOK_BP,
-                    mean_gain_bp=np.mean(price[:, s] - price[:, 0]) / BOOK_BP,
-                    fees_saved_bp=rate * np.mean(fees[:, 0] - fees[:, s]) / BOOK_BP,
-                    fills_per_name=fills[:, s].mean() / 100,
-                    last_settlement=end,
-                )
+    tails = np.sort(net, axis=0)[:k].mean(axis=0)
+    np.testing.assert_allclose(
+        tails,
+        np.partition(net, k - 1, axis=0)[:k].mean(axis=0),
+        rtol=0,
+        atol=1e-5,
+    )
+    for s, name in enumerate(NAMES):
+        rows.append(
+            dict(
+                period=period,
+                rule=name,
+                books=len(values),
+                tail_books=k,
+                daily_tail_cny=tails[0],
+                tail_cny=tails[s],
+                tail_gain_bp=(tails[s] - tails[0]) / BOOK_BP,
+                mean_gain_bp=np.mean(net[:, s] - net[:, 0]) / BOOK_BP,
+                fees_saved_bp=np.mean(fees[:, 0] - fees[:, s]) / BOOK_BP,
+                fills_per_name=fills[:, s].mean() / 100,
+                last_settlement=end,
             )
+        )
     return rows
 
 
@@ -78,7 +74,7 @@ def old_years(first, last, market):
 
 
 def ranking(frame):
-    old = frame[frame.fee_fraction == 1]
+    old = frame
     table = old.groupby("rule", sort=False).agg(
         years=("period", "size"),
         passed=("tail_gain_bp", lambda s: (s > 0).sum()),
@@ -175,11 +171,9 @@ def recent(market):
     write(pd.DataFrame(coverage), "coverage2025.csv")
     print("Frozen", decision)
     print(
-        pd.DataFrame(total)
-        .query("fee_fraction==1")[
+        pd.DataFrame(total)[
             ["rule", "books", "tail_books", "tail_gain_bp", "mean_gain_bp"]
-        ]
-        .to_string(index=False)
+        ].to_string(index=False)
     )
 
 
