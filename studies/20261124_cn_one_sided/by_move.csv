@@ -1,0 +1,145 @@
+sample,move,rule,contracts,gain_bp,saved_bp
+roster,fell more than 0.2,daily,22502,0.0000,0.0000
+roster,fell more than 0.2,every5,22502,11.1414,8.9145
+roster,fell more than 0.2,every10,22502,20.6632,11.3813
+roster,fell more than 0.2,band03,22502,1.1634,5.0358
+roster,fell more than 0.2,band05,22502,-0.2826,7.6508
+roster,fell more than 0.2,week05,22502,29.8134,10.8110
+roster,fell more than 0.2,every5_slow_sells,22502,-58.8543,5.2602
+roster,fell more than 0.2,every10_slow_sells,22502,-99.6110,7.5397
+roster,fell more than 0.2,band03_slow_sells,22502,-16.5382,2.8361
+roster,fell more than 0.2,band05_slow_sells,22502,-36.5917,4.7883
+roster,fell more than 0.2,week05_slow_sells,22502,-85.7749,7.1027
+roster,fell more than 0.2,every5_slow_buys,22502,68.6348,5.9280
+roster,fell more than 0.2,every10_slow_buys,22502,120.9770,8.6768
+roster,fell more than 0.2,band03_slow_buys,22502,20.0742,3.3243
+roster,fell more than 0.2,band05_slow_buys,22502,39.4230,5.5604
+roster,fell more than 0.2,week05_slow_buys,22502,113.0938,8.5808
+roster,between,daily,39060,0.0000,0.0000
+roster,between,every5,39060,84.9138,16.6225
+roster,between,every10,39060,158.5390,21.5776
+roster,between,band03,39060,22.6577,7.3537
+roster,between,band05,39060,39.6469,11.7774
+roster,between,week05,39060,184.7172,19.6186
+roster,between,every5_slow_sells,39060,52.0316,10.1047
+roster,between,every10_slow_sells,39060,104.7776,14.5411
+roster,between,band03_slow_sells,39060,8.8055,4.2599
+roster,between,band05_slow_sells,39060,18.4788,7.6187
+roster,between,week05_slow_sells,39060,75.6858,13.1174
+roster,between,every5_slow_buys,39060,31.7060,10.6718
+roster,between,every10_slow_buys,39060,71.8687,15.9432
+roster,between,band03_slow_buys,39060,16.4547,4.4537
+roster,between,band05_slow_buys,39060,27.4036,7.7785
+roster,between,week05_slow_buys,39060,110.7041,14.2222
+roster,rose more than 0.2,daily,32117,0.0000,0.0000
+roster,rose more than 0.2,every5,32117,20.5326,10.9611
+roster,rose more than 0.2,every10,32117,4.3738,14.2223
+roster,rose more than 0.2,band03,32117,6.3781,7.6429
+roster,rose more than 0.2,band05,32117,-0.8225,11.2930
+roster,rose more than 0.2,week05,32117,79.3050,14.9585
+roster,rose more than 0.2,every5_slow_sells,32117,136.4115,7.6803
+roster,rose more than 0.2,every10_slow_sells,32117,228.9953,11.1297
+roster,rose more than 0.2,band03_slow_sells,32117,47.1683,4.8646
+roster,rose more than 0.2,band05_slow_sells,32117,90.9004,7.9331
+roster,rose more than 0.2,week05_slow_sells,32117,212.5776,11.3933
+roster,rose more than 0.2,every5_slow_buys,32117,-118.4609,5.9876
+roster,rose more than 0.2,every10_slow_buys,32117,-216.8515,8.9893
+roster,rose more than 0.2,band03_slow_buys,32117,-32.0308,4.7402
+roster,rose more than 0.2,band05_slow_buys,32117,-76.9390,7.5528
+roster,rose more than 0.2,week05_slow_buys,32117,-113.6731,10.2011
+outside,fell more than 0.2,daily,27641,0.0000,0.0000
+outside,fell more than 0.2,every5,27641,18.0195,10.8569
+outside,fell more than 0.2,every10,27641,60.0045,14.0813
+outside,fell more than 0.2,band03,27641,-2.7753,5.5279
+outside,fell more than 0.2,band05,27641,-9.0494,8.5322
+outside,fell more than 0.2,week05,27641,72.7706,13.1938
+outside,fell more than 0.2,every5_slow_sells,27641,-83.1737,6.1368
+outside,fell more than 0.2,every10_slow_sells,27641,-124.8035,8.8700
+outside,fell more than 0.2,band03_slow_sells,27641,-14.9692,3.0571
+outside,fell more than 0.2,band05_slow_sells,27641,-36.7774,5.3476
+outside,fell more than 0.2,week05_slow_sells,27641,-73.1907,8.3982
+outside,fell more than 0.2,every5_slow_buys,27641,90.8232,7.3578
+outside,fell more than 0.2,every10_slow_buys,27641,165.5984,10.8673
+outside,fell more than 0.2,band03_slow_buys,27641,14.2681,3.6877
+outside,fell more than 0.2,band05_slow_buys,27641,28.1192,6.2177
+outside,fell more than 0.2,week05_slow_buys,27641,143.4564,10.3894
+outside,between,daily,51801,0.0000,0.0000
+outside,between,every5,51801,112.7636,19.6465
+outside,between,every10,51801,240.7749,25.7903
+outside,between,band03,51801,10.9542,7.8689
+outside,between,band05,51801,22.5297,12.8094
+outside,between,week05,51801,256.4163,23.3454
+outside,between,every5_slow_sells,51801,44.2079,11.4975
+outside,between,every10_slow_sells,51801,104.1151,16.5453
+outside,between,band03_slow_sells,51801,4.3205,4.5463
+outside,between,band05_slow_sells,51801,10.6267,8.2848
+outside,between,week05_slow_sells,51801,73.0008,15.0327
+outside,between,every5_slow_buys,51801,60.1268,12.8505
+outside,between,every10_slow_buys,51801,136.0768,19.3300
+outside,between,band03_slow_buys,51801,6.9361,4.7904
+outside,between,band05_slow_buys,51801,11.0824,8.4590
+outside,between,week05_slow_buys,51801,182.8459,17.0098
+outside,rose more than 0.2,daily,29835,0.0000,0.0000
+outside,rose more than 0.2,every5,29835,33.4464,13.4846
+outside,rose more than 0.2,every10,29835,48.5099,17.7476
+outside,rose more than 0.2,band03,29835,12.7625,8.6020
+outside,rose more than 0.2,band05,29835,14.4446,12.8374
+outside,rose more than 0.2,week05,29835,175.2051,18.4005
+outside,rose more than 0.2,every5_slow_sells,29835,153.5863,9.2693
+outside,rose more than 0.2,every10_slow_sells,29835,254.9207,13.4054
+outside,rose more than 0.2,band03_slow_sells,29835,37.7964,5.5341
+outside,rose more than 0.2,band05_slow_sells,29835,82.0153,9.1378
+outside,rose more than 0.2,week05_slow_sells,29835,224.0750,13.7572
+outside,rose more than 0.2,every5_slow_buys,29835,-128.3844,7.4723
+outside,rose more than 0.2,every10_slow_buys,29835,-217.0451,11.3196
+outside,rose more than 0.2,band03_slow_buys,29835,-21.3615,5.2847
+outside,rose more than 0.2,band05_slow_buys,29835,-58.9749,8.5055
+outside,rose more than 0.2,week05_slow_buys,29835,-26.1539,12.4642
+y2025,fell more than 0.2,daily,1511,0.0000,0.0000
+y2025,fell more than 0.2,every5,1511,-1.1386,10.1379
+y2025,fell more than 0.2,every10,1511,7.6548,12.6924
+y2025,fell more than 0.2,band03,1511,7.1902,5.5649
+y2025,fell more than 0.2,band05,1511,0.3885,8.4122
+y2025,fell more than 0.2,week05,1511,48.9561,12.1808
+y2025,fell more than 0.2,every5_slow_sells,1511,-67.6780,6.1390
+y2025,fell more than 0.2,every10_slow_sells,1511,-123.3630,8.5811
+y2025,fell more than 0.2,band03_slow_sells,1511,-8.9440,3.2438
+y2025,fell more than 0.2,band05_slow_sells,1511,-27.4509,5.4883
+y2025,fell more than 0.2,week05_slow_sells,1511,-100.0767,7.9985
+y2025,fell more than 0.2,every5_slow_buys,1511,68.5673,6.7909
+y2025,fell more than 0.2,every10_slow_buys,1511,123.6556,9.6526
+y2025,fell more than 0.2,band03_slow_buys,1511,20.5435,3.5113
+y2025,fell more than 0.2,band05_slow_buys,1511,36.9226,5.8444
+y2025,fell more than 0.2,week05_slow_buys,1511,137.0826,9.6710
+y2025,between,daily,3281,0.0000,0.0000
+y2025,between,every5,3281,51.8464,15.3267
+y2025,between,every10,3281,113.1165,19.4071
+y2025,between,band03,3281,25.5213,7.3213
+y2025,between,band05,3281,41.8196,11.3085
+y2025,between,week05,3281,113.7913,17.9833
+y2025,between,every5_slow_sells,3281,46.7063,9.5206
+y2025,between,every10_slow_sells,3281,76.8381,13.3657
+y2025,between,band03_slow_sells,3281,13.3351,4.4917
+y2025,between,band05_slow_sells,3281,22.4805,7.6441
+y2025,between,week05_slow_sells,3281,25.4077,12.4529
+y2025,between,every5_slow_buys,3281,16.5359,9.8805
+y2025,between,every10_slow_buys,3281,48.2942,14.3341
+y2025,between,band03_slow_buys,3281,16.7196,4.4366
+y2025,between,band05_slow_buys,3281,30.2035,7.5066
+y2025,between,week05_slow_buys,3281,83.7972,13.0581
+y2025,rose more than 0.2,daily,3015,0.0000,0.0000
+y2025,rose more than 0.2,every5,3015,-15.8029,9.0182
+y2025,rose more than 0.2,every10,3015,-61.7974,11.3282
+y2025,rose more than 0.2,band03,3015,-10.5628,7.2495
+y2025,rose more than 0.2,band05,3015,-39.5923,10.1062
+y2025,rose more than 0.2,week05,3015,-80.2346,12.1805
+y2025,rose more than 0.2,every5_slow_sells,3015,114.3210,6.1838
+y2025,rose more than 0.2,every10_slow_sells,3015,180.2747,8.6961
+y2025,rose more than 0.2,band03_slow_sells,3015,56.9809,4.8925
+y2025,rose more than 0.2,band05_slow_sells,3015,101.9593,7.4468
+y2025,rose more than 0.2,week05_slow_sells,3015,169.7983,9.5985
+y2025,rose more than 0.2,every5_slow_buys,3015,-122.2099,5.2762
+y2025,rose more than 0.2,every10_slow_buys,3015,-240.3490,7.5463
+y2025,rose more than 0.2,band03_slow_buys,3015,-57.6376,4.6153
+y2025,rose more than 0.2,band05_slow_buys,3015,-120.0853,6.9786
+y2025,rose more than 0.2,week05_slow_buys,3015,-235.4986,8.7689

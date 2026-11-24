@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parent
 STUDIES = ROOT / "studies"
 ANNUAL = STUDIES / "20261123_cn_book_risk"
 FRONTIER = STUDIES / "20261124_cn_frequency_frontier"
+ONE_SIDED = STUDIES / "20261124_cn_one_sided"
 
 
 def rows(path):
@@ -34,6 +35,12 @@ def status():
         mark = "  <- registered choice" if row["chosen"] == "True" else ""
         print(f'  {row["rule"]:8s} | fees saved {float(row["saved_bp"]):5.1f} | paired worst 5% {float(row["paired_tail_bp"]):7.1f}'
               f' | within budget in {row["cells_within_budget"]}/{row["cells"]} cells{mark}')
+    print("One-sided slow rules (same shuffled test); the registered choice and its neighbours")
+    for row in rows(ONE_SIDED / "selection.csv"):
+        if row["rule"].startswith("band0"):
+            mark = "  <- registered choice" if row["chosen"] == "True" else ""
+            print(f'  {row["rule"]:18s} | fees saved {float(row["saved_bp"]):5.1f} | paired worst 5% {float(row["paired_tail_bp"]):7.1f}'
+                  f' | within budget in {row["cells_within_budget"]}/{row["cells"]} cells{mark}')
     print("Evidence levels and the next research task: HANDOFF.md")
 
 
