@@ -2,6 +2,7 @@
 
 | 研究 | 内容 | 继续入口 |
 |---|---|---|
+| [A 股期权数据覆盖](20261123_cn_option_sources/README.md) | 15 个原估值日的三个股指、九只 ETF 期权及八份合约的日线抽查 | [逐品种结果与个股数据缺口](20261123_cn_option_sources/results.md) |
 | [hedging_20261123](hedging_20261123/README.md) | 中美 50–100 股卖出 call 账，策略、费用、完整日历与尾险 | [交接和下一窗口](../HANDOFF.md) · [美股费率结果](hedging_20261123/results/us/us_calendar_fee_results.md) · [深市组合对照](hedging_20261123/results/china/china_mirror_results.md) |
 
 每个新问题单独建立 `studies/YYYYMMDD_主题/`。README 记录状态、输入、运行命令和当前限制；protocol 记录观察新结果前锁定的假设与判据；results 记录数值、窗口、失败和证据位置。授权原始数据和大型中间结果放 `outputs/<同名研究>/`。在上表新增一行并更新仓库交接。[目录与提交说明](../README.md)
