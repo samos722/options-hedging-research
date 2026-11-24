@@ -29,11 +29,11 @@ def ccolor(x):
     return colors.HexColor(x)
 
 class Report:
-    def __init__(self):
+    def __init__(self, path=None, title="A 股卖出个股期权对冲与年度尾部约束 · 节费研究 14"):
         for alias,file in (("Han","Deng.ttf"),("Bold","Dengb.ttf")):
             pdfmetrics.registerFont(TTFont(alias,str(Path("C:/Windows/Fonts")/file)))
-        self.c = Canvas(str(DEST/(STEM+".pdf")),pagesize=(W,H),invariant=1)
-        self.c.setTitle("A 股卖出个股期权对冲与年度尾部约束 · 节费研究 14")
+        self.c = Canvas(str(path or DEST/(STEM+".pdf")),pagesize=(W,H),invariant=1)
+        self.c.setTitle(title)
         self.size = (W,H)
 
     def txt(self,x,y,t,size=11,color=INK,bold=False,right=False):

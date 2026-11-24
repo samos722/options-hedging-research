@@ -23,6 +23,7 @@ TRIGGER = STUDIES / "20261124_cn_book_trigger"
 ATTRIBUTION = STUDIES / "20261124_cn_winner_attribution"
 COHORTS = STUDIES / "20261124_cn_2014_2017"
 FEES = STUDIES / "20261124_cn_fee_objective"
+FEE_PNL = STUDIES / "20261124_cn_fee_annual_pnl"
 
 
 def rows(path):
@@ -53,6 +54,11 @@ def status():
     for r in rows(FEES / "decisions.csv"):
         print(f'  {r["group"]:9s} | {r["rule"]:22s} | saved {float(r["saved_bp"]):.2f} bp'
               f' | weakest tail {float(r["worst_tail_bp"]):+.2f} bp | month bootstrap {float(r["all13_rate"]):.1%}')
+    print("Report 15, maximum trading-cost saving with annual mean net P&L >= daily and tail > daily in every year:")
+    for r in rows(FEE_PNL / "decisions.csv"):
+        print(f'  {r["group"]:9s} | {r["rule"]:22s} | saved {float(r["saved_bp"]):.2f} bp'
+              f' | weakest mean {float(r["worst_mean_bp"]):+.2f} bp | weakest tail {float(r["worst_tail_bp"]):+.2f} bp'
+              f' | joint month bootstrap {float(r["joint_all13_rate"]):.1%}')
     print("Evidence levels and next research task: HANDOFF.md")
 
 
@@ -227,12 +233,14 @@ def check(local, books=False):
         for col,increment in (("gain_bp","uplift_bp"),("saved_bp","incremental_saved_bp"),("other_bp","incremental_other_bp")):
             assert abs(float(r[col])-float(base[col])-float(r[increment]))<2e-8
     subprocess.run([sys.executable, str(FEES / "verify.py")] + (["--books"] if books else []), check=True)
+    subprocess.run([sys.executable, str(FEE_PNL / "verify.py")], check=True)
     check_cohorts()
     check_attribution()
     check_triggers()
     check_execution()
     check_rolling()
     if books:
+        subprocess.run([sys.executable, str(FEE_PNL / "score.py"), "--check"], check=True)
         subprocess.run([sys.executable, str(RECHECK / "verify_ledgers.py")], check=True)
         subprocess.run([sys.executable, str(STRICT / "score.py"), "--check"], check=True)
         subprocess.run([sys.executable, str(ELECTRONICS / "summarize.py"), "--check"], check=True)
@@ -253,7 +261,7 @@ def main():
     actions.add_parser("status", help="Print the current results from the committed tables")
     command = actions.add_parser("check", help="Verify links and the committed tables offline")
     command.add_argument("--local", action="store_true", help="Also require current navigation copies beside the repository")
-    command.add_argument("--books", action="store_true", help="Recompute joint rankings from local 04/06/07/08/09/10/11/12/13/14 book ledgers")
+    command.add_argument("--books", action="store_true", help="Recompute joint rankings from local 04/06/07/08/09/10/11/12/13/14/15 book ledgers")
     args = parser.parse_args()
     if args.action == "status":
         status()
