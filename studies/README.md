@@ -4,6 +4,7 @@
 
 | 研究 | 回答什么 | 结论入口 |
 |---|---|---|
+| [电子信息 50 股的条带、相关性与轮换](20261124_cn_electronics_rotation/results.md) | 72 条整手规则，三条逐年通过，均值最高者最弱年仅领先 125 元 | [逐年人民币账](20261124_cn_electronics_rotation/annual.csv) · [09 报告](../deliverables/09_cn_electronics_rotation.pdf) |
 | [整手规则的严格逐年验收](20261124_cn_strict_annual/results.md) | 每类 19 条规则，逐年严格通过后比较均值，九类找到合格替代 | [逐年现金账](20261124_cn_strict_annual/annual.csv) · [08 报告](../deliverables/08_cn_strict_annual.pdf) |
 | [逐本复核与滚动选规则的结清时点](20261124_cn_recheck/README.md) | 合并 04、06 两轮与 07 的逐本账，按两种下单方式重排，纠正滚动选择的可用日期 | [逐组入选和节费](20261124_cn_recheck/choices.csv) |
 | [普通订单取整与周末收盘容量](20261124_cn_execution/README.md) | 同一批 775,000 本按整手成交，核对交易节费、两种尾部和单笔流动性 | [结果](20261124_cn_execution/results.md) · [07 报告与逐组附录](../deliverables/07_cn_lots_and_liquidity.pdf) |

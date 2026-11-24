@@ -18,7 +18,8 @@ GUARDS = ("none", "corr", "gamma", "either")
 CONTROL = "b020_r1_none"
 SETTINGS = {f"b{b}_r{n}_{g}": (b, n, g) for b, n, g in product(WIDTHS, (1, 2, 3), GUARDS)}
 NEW = [r for r in SETTINGS if r != CONTROL]
-ALL = previous.RULES + NEW
+MIX = ["mid_band", "even_A", "even_B", "split_A33", "split_A50", "split_A67"]
+ALL = previous.RULES + NEW + MIX
 
 
 def prepare(z, m, market, prices):
@@ -93,23 +94,23 @@ def monthly(z, m, market, prices):
     tmp.replace(CACHE / f"{m}.npz")
 
 
-def main():
-    CACHE.mkdir(parents=True, exist_ok=True)
+def run_months(cache, compute):
+    cache.mkdir(parents=True, exist_ok=True)
     market = obj.market_inputs()
     prices = ex.Quotes(obj.ROOT, market, ex.verified_table)
     for path in sorted(obj.base.MONTHS.glob("*.npz")):
         m = int(path.stem.replace("-", ""))
-        if not (CACHE / f"{m}.npz").exists():
+        if not (cache / f"{m}.npz").exists():
             with np.load(path, allow_pickle=True) as z:
-                monthly(dict(z), m, market, prices)
+                compute(dict(z), m, market, prices)
             if m % 100 == 12:
                 print("closed and reconciled", m, flush=True)
     for m, z in obj.base.prepare_2025(market, obj.GROUPS):
-        if not (CACHE / f"{m}.npz").exists():
-            monthly(z, m, market, prices)
+        if not (cache / f"{m}.npz").exists():
+            compute(z, m, market, prices)
         if m == 202511:
             break
 
 
 if __name__ == "__main__":
-    main()
+    run_months(CACHE, monthly)

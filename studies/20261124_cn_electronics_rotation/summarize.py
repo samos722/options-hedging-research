@@ -4,7 +4,8 @@ import argparse
 import numpy as np
 import pandas as pd
 
-from electronics import ALL, CACHE, GROUP, HERE, NEW, SETTINGS, ex, previous
+from electronics import ALL, CACHE, GROUP, HERE, MIX, NEW, SETTINGS, ex, previous
+from mixing import MIX_CACHE
 from score import compile_tables
 
 UNIT = 50 * ex.NOTIONAL / 10000
@@ -14,10 +15,13 @@ def books(year):
     parts = []
     for m in range(1, 12 if year == 2025 else 13):
         ym = year * 100 + m
-        with np.load(previous.CACHE / f"{ym}.npz") as old, np.load(CACHE / f"{ym}.npz") as new:
+        with (np.load(previous.CACHE / f"{ym}.npz") as old, np.load(CACHE / f"{ym}.npz") as new,
+              np.load(MIX_CACHE / f"{ym}.npz") as mix):
             np.testing.assert_array_equal(old["rules"], previous.RULES)
             np.testing.assert_array_equal(new["rules"], list(SETTINGS))
-            parts.append(np.concatenate([old[GROUP], new["cash"][:, [list(SETTINGS).index(r) for r in NEW], :2]], axis=1))
+            np.testing.assert_array_equal(mix["rules"], MIX)
+            extra = new["cash"][:, [list(SETTINGS).index(r) for r in NEW], :2]
+            parts.append(np.concatenate([old[GROUP], extra, mix["cash"][:,:,:2]], axis=1))
     cash = np.concatenate(parts)
     assert cash.shape == (500 * len(parts), len(ALL), 2) and np.isfinite(cash).all()
     return cash
@@ -48,30 +52,31 @@ def yearly():
     return pd.DataFrame(rows)
 
 
-def diagnostics(annual, summary, choice):
-    eligible = choice.status == "qualified"
-    if eligible:
-        focus = choice.rule
+def diagnostics(summary, choice):
+    if choice.status == "qualified":
+        focus = summary.loc[summary.passed == 13, "rule"].tolist()
     else:
-        focus = summary[summary.rule.isin(NEW)].sort_values(
-            ["passed", "worst_tail_bp", "gain_bp", "rule"], ascending=[False, False, False, True]).iloc[0].rule
+        nearest = summary[summary.rule.isin(NEW + MIX)].sort_values(
+            ["passed", "worst_tail_bp", "gain_bp", "rule"], ascending=[False, False, False, True])
+        focus = [nearest.iloc[0].rule]
     rows = []
     for year in range(2013, 2026):
-        net = books(year)[:, [0, ALL.index(focus)], 0]
+        net = books(year)[:, [0] + [ALL.index(rule) for rule in focus], 0]
         months = np.arange(len(net)) // 500
         for m in np.unique(months):
             sub = net[months != m]
             k = len(sub) // 20
             tail = np.partition(sub, k-1, axis=0)[:k].mean(axis=0)
-            rows.append(dict(rule=focus, year=year, omit_month=m+1, books=len(sub), tail_books=k,
-                             tail_gain_bp=(tail[1]-tail[0])/UNIT))
+            for rule, level in zip(focus, tail[1:], strict=True):
+                rows.append(dict(rule=rule, year=year, omit_month=m+1, books=len(sub), tail_books=k,
+                                 tail_gain_bp=(level-tail[0])/UNIT))
     return pd.DataFrame(rows)
 
 
 def main(check):
     annual = yearly()
     summary, choices = compile_tables(annual)
-    omission = diagnostics(annual, summary, choices.iloc[0])
+    omission = diagnostics(summary, choices.iloc[0])
     old = pd.read_csv(previous.HERE / "annual.csv")
     old = old[old.group == GROUP].set_index(["year", "rule"]).sort_index()
     controls = annual[annual.rule.isin(previous.RULES)].set_index(["year", "rule"]).sort_index()
@@ -84,7 +89,7 @@ def main(check):
         else:
             frame.to_csv(path, index=False, lineterminator="\n", float_format="%.9f")
     print(choices[["rule","passed","eligible","gain_bp","saved_bp","worst_tail_bp","worst_year"]].to_string(index=False))
-    print(summary[summary.rule.isin(NEW)].sort_values(["passed", "gain_bp"],ascending=False).head(8)
+    print(summary[summary.rule.isin(NEW + MIX)].sort_values(["passed", "gain_bp"],ascending=False).head(8)
           [["rule","passed","gain_bp","saved_bp","worst_tail_bp","worst_year"]].to_string(index=False))
 
 
