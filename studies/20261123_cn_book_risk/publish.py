@@ -168,11 +168,11 @@ def render(d, ranks, paired, font, bold):
         rows.append(
             [
                 LABEL[v.group],
-                RULE[v.rule],
+                "无合格替代" if v.rule == "daily" else RULE[v.rule],
                 fmt(v.gain_bp, 2),
                 fmt(v.saved_bp, 2),
                 fmt(v.other_bp, 2),
-                fmt(v.recent_other_bp, 2),
+                fmt(v.cost_pct, 1) + "%" if pd.notna(v.cost_pct) else "—",
                 fmt(v.worst_tail_bp, 2),
                 segments_passed(v.rule, v.paired_passed),
             ]
@@ -184,7 +184,7 @@ def render(d, ranks, paired, font, bold):
             "平均净增 bp",
             "其中节费 bp",
             "其中持仓差 bp",
-            "2025 持仓差 bp",
+            "节费占净增",
             "最弱期尾增 bp",
             "配对口径过关",
         ],
@@ -208,7 +208,7 @@ def render(d, ranks, paired, font, bold):
     )
     p.finish(
         [
-            "年度口径：每年双方各取最差 5% 整本净 P&L 的均值，13 期都严格高于每日后取平均净 P&L 最高者。25 条规则在同一批历史上选，含 2025。",
+            "年度口径：每年双方各取最差 5% 整本净 P&L 的均值，13 期都严格高于每日后取平均净 P&L 最高者。25 条规则在同一批历史上选。",
             "配对口径：策略减每日的逐本差，四段（2013–15、2016–17、2018–20、2021–25）中最差 5% 均值不低于负的每日交易成本的段数。",
             "股票池是 711 只现存深市股票，不含退市股。真实股票路径、模型期权、按收盘价模拟成交。核查记录见 studies/20261124_audit。",
         ]
@@ -223,10 +223,6 @@ def render(d, ranks, paired, font, bold):
             [LABEL[v.group]]
             + [fmt(x, 2) for x in (v.gain_bp, v.saved_bp, v.other_bp)]
             + [fmt(v.cost_pct) + "%" if pd.notna(v.cost_pct) else "—"]
-            + [
-                fmt(x, 2)
-                for x in (v.recent_gain_bp, v.recent_saved_bp, v.recent_other_bp)
-            ]
         )
     p.table(
         [
@@ -235,12 +231,9 @@ def render(d, ranks, paired, font, bold):
             "其中节费",
             "其余损益",
             "节费占比",
-            "2025 净增",
-            "其中节费",
-            "其余损益",
         ],
         rows,
-        [124, 93, 93, 93, 89, 93, 93, 94],
+        [180, 150, 150, 145, 150],
         step=27,
         spacing=11,
     )
@@ -264,10 +257,8 @@ def render(d, ranks, paired, font, bold):
                     v.tail_gain_bp,
                     v.tail_saved_bp,
                     v.tail_other_bp,
-                    v.recent_tail_gain_bp,
-                    v.recent_tail_same_books_saved_cny / (v.names * 300),
-                    v.recent_tail_cost_mix_cny / (v.names * 300),
-                    v.recent_tail_other_bp,
+                    v.tail_same_books_saved_cny / (v.names * 300),
+                    v.tail_cost_mix_cny / (v.names * 300),
                 )
             ]
         )
@@ -277,19 +268,17 @@ def render(d, ranks, paired, font, bold):
             "全期尾增",
             "其中费用差",
             "其余损益",
-            "2025 尾增",
             "同账节费",
             "选样费用差",
-            "其余损益",
         ],
         rows,
-        [124, 93, 93, 93, 93, 92, 92, 92],
+        [160, 123, 123, 123, 123, 123],
         step=27,
         spacing=11,
     )
     p.finish(
         [
-            "2025 尾增＝同账节费＋选样费用差＋其余损益。同账节费用候选最差账同时跑每日和候选，比较交易费。",
+            "全期尾增＝同账节费＋选样费用差＋其余损益。同账节费用候选最差账同时跑每日和候选，比较交易费。",
             "选样费用差是每日策略在两批最差账上的成本之差。其余损益含两批账不同的期权收支、持股损益和融资。",
         ]
     )
@@ -347,7 +336,7 @@ def render(d, ranks, paired, font, bold):
         assert len(a) == 25 and a.rule.nunique() == 25
         p.begin(
             "附录　" + LABEL[v.group] + "　各规则对比",
-            f"每本 {v.names} 份合约，组合名义 {v.names * 0.03:.2f} 亿元，1 bp 为 {v.names * 0.03:.1f} 万元。年度口径入选{RULE[v.rule]}。下表列出 25 条规则，绿色行为入选规则。",
+            f"每本 {v.names} 份合约，组合名义 {v.names * 0.03:.2f} 亿元，1 bp 为 {v.names * 0.03:.1f} 万元。{('无合格替代，沿用每日' if v.rule == 'daily' else '年度入选' + RULE[v.rule])}。下表列出 25 条规则，绿色行为入选规则。",
         )
         rows = []
         flags = []
@@ -361,14 +350,13 @@ def render(d, ranks, paired, font, bold):
                     fmt(t.tail_w, 2),
                     fmt(t.tail_gain_bp, 2),
                     fmt(t.worst_tail_bp, 2),
-                    fmt(t.recent_tail_gain_bp, 2),
                     "基准" if t.rule == "daily" else f"{t.passed}/13",
                     segments_passed(t.rule, t.paired_passed),
                 ]
             )
             flags.append(
                 "winner"
-                if t.rule == v.rule
+                if t.rule == v.rule and v.rule != "daily"
                 else "baseline"
                 if t.rule == "daily"
                 else ""
@@ -382,12 +370,11 @@ def render(d, ranks, paired, font, bold):
                 "尾部净 P&L",
                 "尾部净增",
                 "最弱期尾增",
-                "2025 尾增",
                 "年度过关",
                 "配对过关",
             ],
             rows,
-            [106, 90, 72, 70, 88, 76, 78, 76, 60, 58],
+            [119, 98, 78, 75, 102, 86, 83, 70, 62],
             step=15.6,
             spacing=9.1,
             flags=flags,
@@ -406,14 +393,14 @@ def markdown(d, ranks):
     lines = [
         "# A 股十类组合 · 少调仓的历史结果与证据等级",
         "",
-        "**这些是样本内的研究候选，不是已验证的推荐。** 每类组合有 77,500 本已结清账。年度口径下，2013–2024 每年 6,000 本各取最差 300 本，2025 年 1–11 月 5,500 本各取最差 275 本，13 期都严格高于每日后取平均净 P&L 最高者。25 条规则都在同一批历史上选，2025 也参与了选择。2026-11-24 的核查发现净增主要不是省交易费，见下文和[核查记录](../20261124_audit/results.md)。",
+        "**这些是样本内的研究候选，不是已验证的推荐。** 每类组合有 77,500 本已结清账。年度口径下，2013–2024 每年 6,000 本各取最差 300 本，2025 年 1–11 月 5,500 本各取最差 275 本，13 期都严格高于每日后取平均净 P&L 最高者。25 条规则都在同一批历史上选。2026-11-24 的核查发现净增主要不是省交易费，见下文和[核查记录](../20261124_audit/results.md)。",
         "",
-        "| 组合 | 年度口径入选 | 净增（bp） | 其中节费（bp） | 其中持仓差（bp） | 2025 持仓差（bp） | 2025 尾增（bp） | 配对口径过关段 |",
-        "|---|---|---:|---:|---:|---:|---:|---:|",
+        "| 组合 | 年度口径入选 | 净增（bp） | 其中节费（bp） | 其中持仓差（bp） | 配对口径过关段 |",
+        "|---|---|---:|---:|---:|---:|",
     ]
     for v in d.itertuples():
         lines.append(
-            f"| {LABEL[v.group]} | {RULE[v.rule]} | {fmt(v.gain_bp, 2)} | {fmt(v.saved_bp, 2)} | {fmt(v.other_bp, 2)} | {fmt(v.recent_other_bp, 2)} | {fmt(v.recent_tail_gain_bp, 2)} | {segments_passed(v.rule, v.paired_passed)} |"
+            f"| {LABEL[v.group]} | {('无合格替代' if v.rule == 'daily' else RULE[v.rule])} | {fmt(v.gain_bp, 2)} | {fmt(v.saved_bp, 2)} | {fmt(v.other_bp, 2)} | {segments_passed(v.rule, v.paired_passed)} |"
         )
     spread = d[d.rule.isin(["policy_band", "gamma_band"])].over_plain_band_bp
     lines += [
@@ -421,7 +408,6 @@ def markdown(d, ranks):
         "## 怎么读这张表",
         "",
         "- **节费只占净增的一成多。** 每日对冲全年的交易成本约 36–65 bp，省不出 100 bp。其余是慢对冲的持仓与每日账之差，行情反转时赚、延续时亏。把每只股票的日收益打乱顺序再回放，周末固定带的净增从约 107 bp 降到约 7 bp。",
-        "- **持仓差近年接近零。** 2025 年起息的账里，高成交额、高波动、材料化工、低波动四组的持仓差在 −4.1 到 +0.2 bp 之间。",
         "- **换成逐本配对来看，多数周末条带不过关。** 配对口径取同一本账上策略减每日的差，要求最差 5% 的均值不低于负的每日交易成本。2013–15 年各周末条带最差 5% 的账落后每日 141–197 bp。2026-11-22 的旧摘要按这一口径否决过周末固定带。逐规则逐段数值见[配对诊断](paired_tail.csv)。",
         f"- **LPR 双条带、Gamma 双条带与普通周末固定带没有实质区别。** 入选它们的组合里，全期净增比周末固定带多 {spread.min():.1f}–{spread.max():.1f} bp。LPR 报价 2019 年 8 月才有，此前 LPR 双条带与周末固定带逐笔相同，全样本只有 12 次降息。",
         "- **股票池是 711 只现存深市股票，不含退市股。** 早先按当日全部合格股票重建组合时，同类规则的结论出现过反转，该复核已移出工作区，见标签 pre-prune-20261124。",
@@ -443,12 +429,12 @@ def markdown(d, ranks):
         "",
         "交易成本按买入万二、卖出万七与原冲击模型逐笔累计。平均净增等于节费加持股与融资损益差；年化 2% 的融资计入其余损益。尾部两边各用自己的最差账。费用差再拆为候选尾样本上的同账节费，加每日策略因换样产生的费用差。逐年表保存了两个分项。",
         "",
-        "每类附录包含 25 条规则的平均净 P&L、平均节费、尾部净 P&L、历年最弱尾差、2025 尾差和通过期数。所有金额用卖方整本账计算，每份期权名义 300 万元。多个组合复用同一批真实股票路径，结果为历史模拟。",
+        "每类附录包含 25 条规则的平均净 P&L、平均节费、尾部净 P&L、历年最弱尾差和通过期数。所有金额用卖方整本账计算，每份期权名义 300 万元。多个组合复用同一批真实股票路径，结果为历史模拟。",
         "",
         "[研究 PDF 及十页附录](../../deliverables/04_cn_annual_portfolios.pdf) · [逐年结果及成本拆分](annual.csv) · [十类年度口径入选表](decision_table.csv) · [250 个组合与规则的排序](ranking.csv) · [配对诊断](paired_tail.csv) · [事前登记](protocol.md)",
     ]
     lines[lines.index("## 四条新规则") : lines.index("## 四条新规则")] = [
-        "高波动的 LPR 双条带与原 Gamma 双条带均为 13 期通过，全期平均仅相差 0.025 bp。材料化工的原周末 WW 在 2025 年尾部比每日少 94.20 bp，改用 LPR 切换后多 1.15 bp。电子信息最接近的每日 0.02 带在 2024 年仍差 0.82 bp。",
+        "高波动的 LPR 双条带与原 Gamma 双条带均为 13 期通过，全期平均仅相差 0.025 bp。材料化工的周末 WW 在一个起息年尾部落后每日，未达到逐年门槛。电子信息最接近的每日 0.02 带在 2024 年仍差 0.82 bp。",
         "",
         "LPR 双条带在一年期 LPR 降息后的 90 个日历日内选周末 WW，其余时间选周末 0.05 固定带。LPR 切换在同一降息窗口用周末 WW，其余时间每日检查，Delta 缺口不超过 0.02 时只补一半。Gamma 双条带以昨日 Gamma 风险信号选择周末条带。",
         "",

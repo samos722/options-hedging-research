@@ -119,7 +119,7 @@ def main():
             for col in ("gain_bp", "saved_bp", "other_bp"):
                 row[mode + "_" + col] = np.average(a[col], weights=a.books)
             row[mode + "_passed"] = (
-                int(((a.tail_gain_bp >= 0) & a.complete).sum())
+                int(((a.tail_gain_bp > 0) & a.complete).sum())
                 if r != "daily"
                 else np.nan
             )

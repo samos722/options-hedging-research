@@ -77,11 +77,6 @@ def tables():
     return t
 
 
-def since_2016(years, group, rule):
-    a = years[(years.group == group) & (years.rule == rule) & (years.year >= 2016)]
-    return float(np.average(a.gain_bp, weights=a.books)), int((a.tail_gain_bp > 0).sum()), a.tail_gain_bp.min()
-
-
 def passed(count, total=13):
     return f"{int(count)}/{total}"
 
@@ -90,19 +85,20 @@ def render(t, font, bold):
     p = Report(font, bold)
     pick, both = t["pick"], t["both"]
     p.begin(
-        "十类 A 股组合的年度对冲比较",
+        "比较规则通过全部年度的组合",
         f"两组随机组合的第二轮比较参照：{RULE[pick]}。一年期平值个股模型看涨期权，每份名义 300 万元，均相对每日逐股 Delta 对冲。单位为组合名义的 bp。",
     )
     rows = []
     for g in GROUPS:
         v = both.loc[(g, pick)]
-        gain, ok, worst = since_2016(t["years"], g, pick)
+        if v.passed != 13:
+            continue
         rows.append([LABEL[g], fmt(v.gain_bp), fmt(v.saved_bp), fmt(v.other_bp), passed(v.passed),
-                     f"{fmt(v.worst_tail_bp)}（{int(v.worst_year)}）", fmt(v.recent_gain_bp), fmt(v.recent_tail_gain_bp),
+                     f"{fmt(v.worst_tail_bp)}（{int(v.worst_year)}）",
                      f"{int(v.stress_passed)}/39", fmt(v.stress_tail_min_bp)])
     p.table(
-        ["组合", "平均净增", "其中节费", "其中持仓差", "尾部过关", "最弱期尾增", "2025 净增", "2025 尾增", "打乱后过关", "打乱后最差"],
-        rows, [104, 68, 68, 76, 66, 102, 70, 70, 76, 75], step=27, spacing=10.5)
+        ["组合", "平均净增", "其中节费", "其中持仓差", "尾部过关", "最弱期尾增", "打乱后过关", "打乱后最差"],
+        rows, [120, 91, 91, 91, 85, 110, 90, 91], step=27, spacing=10.5)
     y = 166
     for text in t["front"]:
         p.line(y, text)
@@ -120,7 +116,7 @@ def render(t, font, bold):
     rows = []
     for v in t["decision_table"].itertuples():
         rows.append([
-            LABEL[v.group], RULE[v.full_merged], fmt(v.full_merged_gain_bp), RULE[v.robust],
+            LABEL[v.group], ("无合格替代" if v.full_merged == "daily" else RULE[v.full_merged]), fmt(v.full_merged_gain_bp), RULE[v.robust],
             fmt(v.rolling_merged_gain_bp), passed(v.rolling_merged_passed, 10), fmt(v.rolling_merged_worst_tail_bp),
             fmt(v.week05_same_years_gain_bp), passed(v.week05_same_years_passed, 10),
         ])
@@ -168,7 +164,7 @@ def render(t, font, bold):
         v = both.loc[("r50", rule)]
         rows.append([RULE[rule], fmt(v.gain_bp), passed(v.passed), fmt(v.stress_gain_bp), f"{int(v.stress_passed)}/39",
                      fmt(v.stress_tail_mean_bp), fmt(v.stress_tail_sd_bp), fmt(v.stress_tail_min_bp), fmt(v.fills_per_name, 0)])
-        flags.append("winner" if rule == pick else "")
+        flags.append("winner" if rule == pick and v.passed == 13 else "")
     p.table(
         ["规则", "真实净增", "真实过关", "打乱后净增", "打乱后过关", "尾部差均值", "尾部差标准差", "尾部差最差", "年成交次数"],
         rows, [146, 72, 68, 80, 80, 80, 90, 80, 79], step=15.6, spacing=9.1, flags=flags)
@@ -203,7 +199,7 @@ def render(t, font, bold):
         names = int(both.loc[(g, "daily")].names)
         p.begin(
             "附录　" + LABEL[g] + "　各规则对比",
-            f"每本 {names} 份合约，组合名义 {names * 0.03:.2f} 亿元，1 bp 为 {names * 0.03:.1f} 万元。列出每日和两轮 25 个替代方案，绿色标识比较参照，年度过关列给出该组合的结果。",
+            f"每本 {names} 份合约，组合名义 {names * 0.03:.2f} 亿元，1 bp 为 {names * 0.03:.1f} 万元。列出每日和两轮 25 个替代方案，绿色标识通过全部年度的比较参照；全部候选见年度过关列。",
         )
         rows, flags = [], []
         for rule in ["daily"] + FIRST + SECOND:
@@ -211,13 +207,13 @@ def render(t, font, bold):
             rows.append([
                 RULE[rule], fmt(v.mean_bp, 2), fmt(v.gain_bp + 0.0, 2).replace("-0.00", "0.00"), fmt(v.saved_bp, 2),
                 fmt(v.tail_bp, 2), fmt(v.tail_gain_bp, 2),
-                fmt(v.worst_tail_bp, 2), fmt(v.recent_tail_gain_bp, 2), "基准" if rule == "daily" else passed(v.passed),
+                fmt(v.worst_tail_bp, 2), "基准" if rule == "daily" else passed(v.passed),
                 "—" if rule == "daily" else f"{int(v.stress_passed)}/39",
             ])
-            flags.append("winner" if rule == pick else "baseline" if rule == "daily" else "")
+            flags.append("winner" if rule == pick and v.passed == 13 else "baseline" if rule == "daily" else "")
         p.table(
-            ["规则", "平均净 P&L", "平均净增", "平均节费", "尾部净 P&L", "尾部净增", "最弱期尾增", "2025 尾增", "年度过关", "打乱过关"],
-            rows, [140, 84, 68, 66, 84, 72, 76, 72, 56, 56], step=15.0, spacing=9.0, flags=flags)
+            ["规则", "平均净 P&L", "平均净增", "平均节费", "尾部净 P&L", "尾部净增", "最弱期尾增", "年度过关", "打乱过关"],
+            rows, [145, 92, 77, 77, 90, 80, 80, 67, 66], step=15.0, spacing=9.0, flags=flags)
         p.finish([
             "单位均为组合名义的 bp。平均净 P&L 和尾部净 P&L 是卖方整本账的水平值，其余各列是相对每日的增量。尾部为各年各自最差 5% 的均值，按尾部本数加权。",
             "每个完整年 6,000 本取 300 本；2025 年已结清 5,500 本取 275 本。年度过关按每期尾均值严格高于每日计，打乱过关为 39 格中尾均值高于每日的格数。",

@@ -61,6 +61,8 @@ def main():
     rows = []
     for g in gsort:
         v = st.loc[g]
+        if v.lots_passed != 13:
+            continue
         rows.append(
             [
                 prior.LABEL[g],
@@ -70,19 +72,19 @@ def main():
                 fmt(v.lots_saved_bp),
                 fmt(v.lots_cost_pct, 1),
                 f"{int(v.lots_passed)}/{int(v.lots_nperiods)}",
-                fmt(v.lots_recent_tail_bp),
+                fmt(v.lots_worst_tail_bp),
             ]
         )
     p.table(
         [
-            "周末带",
+            "周末带全过组",
             "连续股净增",
             "整手净增",
             "取整影响",
             "其中节费",
             "节费占比 %",
             "尾部过关",
-            "2025 尾差",
+            "最弱年尾差",
         ],
         rows,
         [128, 92, 90, 90, 90, 90, 90, 95],
@@ -104,7 +106,7 @@ def main():
     p.finish(
         [
             "每个完整起息年每类 6,000 本取 300 本。2025 年只有 1–11 月，每类最多 5,500 本取 275 本。",
-            "全年与 2025 阶段的正式尾部判定都要求全部原成员有未复权成交价。周末指每周最后一个交易日。",
+            "各起息年的正式尾部判定都要求全部原成员有未复权成交价。周末指每周最后一个交易日。",
             "普通订单按 100 股取整。到期平余额，除权除息权益沿用原复权总回报模型，价格与冲击沿用原账。",
         ]
     )

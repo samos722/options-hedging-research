@@ -36,11 +36,22 @@ fee = objective.fee
 
 @njit(cache=True)
 def replay(spot, sd, adv, limit, week, wed, delta, fix, option, day, raw, close5):
-    out = np.zeros((len(spot), 2, 4, 4))
-    stats = np.zeros((len(spot), 4, len(STATS)))
+    return replay_menu(spot, sd, adv, limit, week, wed, delta, fix, option, day, raw, close5,
+                       np.arange(4), np.array([0., 0.05, 0.05, 0.03]), delta, week, np.empty(0, np.bool_))
+
+
+DAILY, WEEK, TWICE, SLOW_SELL, WW, LPR, GAMMA, EDGE, BAND, SLOW_BUY = range(10)
+
+
+@njit(cache=True)
+def replay_menu(spot, sd, adv, limit, week, wed, delta, fix, option, day, raw, close5,
+                kinds, bands, width, gamma, easing):
+    out = np.zeros((len(spot), 2, len(kinds), 4))
+    stats = np.zeros((len(spot), len(kinds), len(STATS)))
     for i in range(len(spot)):
         for rounded in range(2):
-            for r in range(4):
+            for r in range(len(kinds)):
+                kind, band = kinds[r], bands[r]
                 q, net, cost, count = 0.0, option[i], 0.0, 0
                 for t in range(1, spot.shape[1]):
                     if day[i, t] < 0:
@@ -52,22 +63,24 @@ def replay(spot, sd, adv, limit, week, wed, delta, fix, option, day, raw, close5
                     target = 0.0 if expiry else delta[i, t - 1]
                     gap = target - q
                     weekend = week[i, t]
-                    scheduled = (
-                        r == 0
-                        or (r == 1 and weekend)
-                        or (r == 2 and (wed[i, t] or weekend))
-                    )
                     want = target if expiry or initial else q
-                    if (
-                        not expiry
-                        and not initial
-                        and (
-                            r == 0
-                            or (scheduled and abs(gap) > 0.05)
-                            or (r == 3 and (gap > 0 or -gap > 0.03))
-                        )
-                    ):
-                        want = target
+                    if not expiry and not initial:
+                        if kind == DAILY or (kind == BAND and abs(gap) > band):
+                            want = target
+                        elif kind == SLOW_SELL and (gap > 0 or gap < -band):
+                            want = target
+                        elif kind == SLOW_BUY and (gap < 0 or gap > band):
+                            want = target
+                        elif weekend or (kind == TWICE and wed[i, t]):
+                            use_ww = (kind == WW or (kind == LPR and easing[day[i, t] - 1])
+                                      or (kind == GAMMA and gamma[i, t - 1]))
+                            if use_ww:
+                                half = width[i, t - 1]
+                                want = min(max(q, target - half), target + half)
+                            elif kind == EDGE and abs(gap) > band:
+                                want = target - band if gap > 0 else target + band
+                            elif kind in (WEEK, TWICE, LPR, GAMMA) and abs(gap) > band:
+                                want = target
                     order = want - q
                     if rounded:
                         yesterday, today = raw[i, t - 1], raw[i, t]

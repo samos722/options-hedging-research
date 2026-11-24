@@ -16,6 +16,7 @@ ONE_SIDED = STUDIES / "20261124_cn_one_sided"
 OBJECTIVE = STUDIES / "20261124_cn_annual_objective"
 EXECUTION = STUDIES / "20261124_cn_execution"
 RECHECK = STUDIES / "20261124_cn_recheck"
+STRICT = STUDIES / "20261124_cn_strict_annual"
 
 
 def rows(path):
@@ -24,47 +25,17 @@ def rows(path):
 
 
 def status():
-    """Annual report picks with their fee and holding split, then the reversal-free frequency frontier."""
-    paired = rows(ANNUAL / "paired_tail.csv")
-    print("A-share annual report, in-sample picks (bp of book notional a year, against daily hedging)")
-    for row in rows(ANNUAL / "decision_table.csv"):
-        if row["rule"] == "daily":
-            print(f'  {row["group"]:9s} | daily (no rule passed all 13 annual tails)')
+    """Current fixed rules that passed every issuance year against the board-lot daily benchmark."""
+    print("A-share board-lot rules: all 13 annual tail differences must be strictly positive.")
+    print("Annual sample: 6,000 books (2025: 5,500 books).")
+    for r in rows(STRICT / "decisions.csv"):
+        if r["status"] != "qualified":
+            print(f'  {r["group"]:9s} | no qualifying alternative; daily benchmark')
             continue
-        passed = sum(r["within_budget"] == "True" for r in paired if r["group"] == row["group"] and r["rule"] == row["rule"])
-        print(f'  {row["group"]:9s} | {row["rule"]:13s} | gain {float(row["gain_bp"]):+6.1f} = fees {float(row["saved_bp"]):+5.1f}'
-              f' + holdings {float(row["other_bp"]):+6.1f} | 2025 holdings {float(row["recent_other_bp"]):+5.1f}'
-              f' | paired tail within cost in {passed}/4 segments')
-    print("Hedge frequency without serial dependence (shuffled paths, 50-name books, 711-name roster)")
-    for row in rows(FRONTIER / "selection.csv"):
-        mark = "  <- registered choice" if row["chosen"] == "True" else ""
-        print(f'  {row["rule"]:8s} | fees saved {float(row["saved_bp"]):5.1f} | paired worst 5% {float(row["paired_tail_bp"]):7.1f}'
-              f' | within budget in {row["cells_within_budget"]}/{row["cells"]} cells{mark}')
-    print("One-sided slow rules (same shuffled test); the registered choice and its neighbours")
-    for row in rows(ONE_SIDED / "selection.csv"):
-        if row["rule"].startswith("band0"):
-            mark = "  <- registered choice" if row["chosen"] == "True" else ""
-            print(f'  {row["rule"]:18s} | fees saved {float(row["saved_bp"]):5.1f} | paired worst 5% {float(row["paired_tail_bp"]):7.1f}'
-                  f' | within budget in {row["cells_within_budget"]}/{row["cells"]} cells{mark}')
-    print("Annual tail objective: the week-end 0.05 band by portfolio (13 issuance periods; 39 shuffled cells)")
-    for row in rows(OBJECTIVE / "ranking.csv"):
-        if row["rule"] == "week05":
-            print(f'  {row["group"]:9s} | gain {float(row["gain_bp"]):6.1f} = fees {float(row["saved_bp"]):5.1f} + holdings'
-                  f' {float(row["other_bp"]):6.1f} | annual tail above daily in {row["passed"]}/{row["periods"]}'
-                  f' | shuffled: {int(float(row["stress_passed"]))}/{int(float(row["stress_cells"]))},'
-                  f' worst {float(row["stress_tail_min_bp"]):7.1f}')
-    execution = STUDIES / "20261124_cn_execution"
-    recent = next(r for r in rows(execution / "annual.csv")
-                  if (r["group"], r["rule"], r["mode"], r["year"]) == ("r50", "week05", "lots", "2025"))
-    print("Board-lot replay, random 50, week-end band, 2025 settled books"
-          f' | books {recent["books"]} | tail gain {float(recent["tail_gain_bp"]):+.2f} bp'
-          f' | paired worst 5% {float(recent["paired_tail_bp"]):+.2f} bp')
-    print("In-sample winners under board-lot execution (four rules including daily, all annual tails must pass)")
-    for row in rows(RECHECK / "choices.csv"):
-        if row["mode"] == "lots":
-            print(f'  {row["group"]:9s} | {row["rule"]:9s} | gain {float(row["gain_bp"]):6.2f} bp'
-                  f' | fees saved {float(row["saved_bp"]):5.2f} bp')
-    print("Evidence levels and the next research task: HANDOFF.md")
+        print(f'  {r["group"]:9s} | {r["rule"]:18s} | {r["passed"]}/{r["periods"]}'
+              f' | gain {float(r["gain_bp"]):+7.2f} bp | fees {float(r["saved_bp"]):+6.2f} bp'
+              f' ({float(r["saved_share_pct"]):.1f}%) | worst annual tail {float(r["worst_tail_bp"]):+.2f} bp')
+    print("Evidence levels and next research task: HANDOFF.md")
 
 
 def check_execution():
@@ -87,9 +58,41 @@ def check_execution():
             mean = sum(float(r[col]) * int(r["books"]) for r in series) / 77500
             assert isclose(mean, float(result[f"{mode}_{col}"]), abs_tol=2e-8)
         if rule != "daily":
-            count = sum(float(r["tail_gain_bp"]) >= 0 for r in series)
+            count = sum(float(r["tail_gain_bp"]) > 0 for r in series)
             assert count == float(result[f"{mode}_passed"])
     print(f"Verified {len(annual)} execution rows and {len(summary)} portfolio/rule summaries.")
+
+
+def check_strict():
+    annual = rows(STRICT / "annual.csv")
+    summaries = rows(STRICT / "summary.csv")
+    decisions = rows(STRICT / "decisions.csv")
+    assert len(annual) == 10 * 19 * 13 and len(summaries) == 190 and len(decisions) == 10
+    ledger = defaultdict(list)
+    for r in annual:
+        expected = 5500 if int(r["year"]) == 2025 else 6000
+        assert int(r["books"]) == expected and int(r["tail_books"]) == expected // 20
+        diff = (float(r["tail_cny"]) - float(r["daily_tail_cny"])) / (int(r["names"]) * 300)
+        assert abs(diff - float(r["tail_gain_bp"])) < 1e-7
+        ledger[r["group"], r["rule"]].append(r)
+    qualified = defaultdict(dict)
+    for r in summaries:
+        group, rule = r["group"], r["rule"]
+        a = ledger[group, rule]
+        assert len(a) == 13 and {int(v["year"]) for v in a} == set(range(2013,2026))
+        margins = [float(v["tail_gain_bp"]) for v in a]
+        assert int(r["passed"]) == sum(x > 0 for x in margins) and min(margins) == float(r["worst_tail_bp"])
+        mean = sum(float(v["gain_bp"]) * int(v["books"]) for v in a) / 77500
+        assert abs(mean - float(r["gain_bp"])) < 2e-9
+        if rule != "daily" and min(margins) > 0:
+            qualified[group][rule] = mean
+    assert len({r["group"] for r in decisions}) == 10
+    for r in decisions:
+        ok = qualified[r["group"]]
+        assert int(r["eligible"]) == len(ok)
+        assert r["status"] == ("qualified" if ok else "no_qualifying_alternative")
+        assert r["rule"] == (min(ok, key=lambda k: (-ok[k], k)) if ok else "daily")
+    print(f"Verified {len(annual)} annual board-lot rows and all ten strict selections.")
 
 
 def check_rolling():
@@ -128,10 +131,12 @@ def check(local, books=False):
         qualifies = all(int(row[f"{g}_passed"]) == 13 and float(row[f"{g}_gain_share"]) >= 0.8
                         and float(row[f"{g}_stress_sd_share"]) <= 0.7 for g in ("r50", "r100"))
         assert qualifies == (row["replaces_week05"] == "True")
+    check_strict()
     check_execution()
     check_rolling()
     if books:
         subprocess.run([sys.executable, str(RECHECK / "verify_ledgers.py")], check=True)
+        subprocess.run([sys.executable, str(STRICT / "score.py"), "--check"], check=True)
     print(f"Verified {len(annual)} annual rows, {len(decisions)} picks and the registered frontier choice ({best}).")
     print(f"Verified {len(scored)} tail-objective rows and {len(verdicts)} second-round decisions.")
     status()
