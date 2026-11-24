@@ -1,6 +1,6 @@
 # A 股逐类组合的年度对冲推荐
 
-本目录记录首轮十二类股票组合与原七种对冲替代。低波动后续单独测试 LPR 切换，当前十类推荐另有独立目录。[本轮历史结果](results.md) · [最新十类推荐及 PDF](../20261123_cn_portfolio_rotation/README.md) · [低波动新增账](../20261123_cn_lowvol_rotation/results.md)
+本目录记录首轮十二类股票组合与原七种对冲替代。低波动后续单独测试 LPR 切换，当前十类推荐另有独立目录。[本轮历史结果](results.md) · [最新十类推荐及 PDF](../20261123_cn_book_risk/README.md) · [低波动新增账](../20261123_cn_lowvol_rotation/results.md)
 
 ## 复算
 

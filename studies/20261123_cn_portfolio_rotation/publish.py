@@ -11,7 +11,7 @@ from reportlab.pdfgen.canvas import Canvas
 
 HERE = Path(__file__).resolve().parent
 LOW = HERE.parent / "20261123_cn_lowvol_rotation"
-OUTPUT = HERE.parents[1] / "deliverables/04_cn_annual_portfolios.pdf"
+OUTPUT = HERE.parents[1] / "outputs" / HERE.name / "historical_portfolio_rotation.pdf"
 LABELS = {
     "r50": "随机 50 股",
     "r100": "随机 100 股",
@@ -110,6 +110,7 @@ def decisions():
 def render(out, font, bold):
     pdfmetrics.registerFont(TTFont("Body", str(font)))
     pdfmetrics.registerFont(TTFont("Bold", str(bold)))
+    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     c = Canvas(str(OUTPUT), pagesize=A4, invariant=1)
     c.setTitle("A 股十类组合对冲推荐")
     w, h = A4
