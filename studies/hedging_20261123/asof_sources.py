@@ -201,7 +201,7 @@ def load_etf_limits():
 
 
 def main():
-    from paired_theory_test import load_panels
+    from portfolio_methods.paired_theory_test import load_panels
     stock, traded, _, _ = load_panels(wrds_etf=True)
     first = stock.index.searchsorted("2016-01-01")
     starts = np.arange(first, len(stock)-9, 20)

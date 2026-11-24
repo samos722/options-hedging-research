@@ -8,7 +8,7 @@ const { applyTheme } = require("/Users/yrx/Library/Application Support/Claude/lo
 
 const D = JSON.parse(fs.readFileSync(path.join(__dirname, "final_deck_data.json"), "utf8"));
 const H = D.head;
-const OUTFILE = path.join(__dirname, "雪球对冲方法比较_汇报初稿.pptx");
+const OUTFILE = path.join(__dirname, "exports", "雪球对冲方法比较_汇报初稿.pptx");
 
 const THEME = {
   name: "Ink and Vermilion",
@@ -362,7 +362,7 @@ lim.forEach(([h, items], i) => {
 });
 txt(s, "下一步", { x: 0.8, y: 5.25, w: 11.7, h: 0.45, fontSize: 18, bold: true, color: "FFFFFF" });
 txt(s, "按带教的决定定稿；另起子任务独立核对报告和幻灯片里的数字、引用；答辩准备。", { x: 0.8, y: 5.75, w: 11.7, h: 0.6, fontSize: 15, color: "CADCFC" });
-s.addNotes("数字出处：研究日志第 147–164 步、M1–M3；报告 PDF 初稿 report/雪球对冲方法比较_最终报告_初稿.pdf。");
+s.addNotes("数字出处：研究日志第 147–164 步、M1–M3；报告 PDF 初稿 report/exports/雪球对冲方法比较_最终报告_初稿.pdf。");
 
 pres.writeFile({ fileName: OUTFILE }).then(async () => {
   await applyTheme(OUTFILE, THEME);

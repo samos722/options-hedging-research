@@ -9,7 +9,7 @@ from scipy.special import ndtr
 
 from conditional_tail_policy import top_mean
 from split_policy import HERE
-from us_delta_signal import METHODS, SIGNALS, surfaces, transport
+from us_market_data.us_delta_signal import METHODS, SIGNALS, surfaces, transport
 
 
 def check_transport():

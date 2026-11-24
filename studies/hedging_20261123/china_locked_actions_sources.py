@@ -7,7 +7,7 @@ import subprocess
 import time
 import numpy as np
 import pandas as pd
-from china_split_universe_sources import request,PUBLIC,clean,day_list,contextual_date,ratio_hits
+from china_market_data.china_split_universe_sources import request,PUBLIC,clean,day_list,contextual_date,ratio_hits
 from provider_audit import OUT
 from split_policy import HERE
 

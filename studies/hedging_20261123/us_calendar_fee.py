@@ -16,7 +16,7 @@ from us_band import decide
 from us_fixed_book import endpoint_valuations, read_bundle
 from us_joint_hedge import BP
 from us_joint_run import Account, replay
-from us_renewal import YEARS, source
+from us_risk.us_renewal import YEARS, source
 from us_tail_fee import StockExecutionMarket
 
 METHODS = ("daily", "band02")
@@ -230,7 +230,7 @@ def run_year(year):
 
 
 def recovered():
-    from us_calendar_source_recovery import DATES, source_book
+    from us_calendar.us_calendar_source_recovery import DATES, source_book
 
     rows = []
     with patch(
@@ -250,8 +250,8 @@ def recovered():
 
 
 def identified():
-    from us_calendar_source_terms import TERMS, ENDPOINT, load_special, load_endpoint
-    from us_calendar_source_endpoint import endpoint_book
+    from us_calendar.us_calendar_source_terms import TERMS, ENDPOINT, load_special, load_endpoint
+    from us_calendar.us_calendar_source_endpoint import endpoint_book
 
     frames = []
     with patch(

@@ -9,7 +9,7 @@ import pandas as pd
 import pyarrow.parquet as pq
 import requests
 
-from china_forward_source import CACHE
+from china_market_data.china_forward_source import CACHE
 from split_policy import HERE
 
 DAT = 'zzlmgg/Quant_DataLake'

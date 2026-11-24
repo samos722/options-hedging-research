@@ -10,11 +10,11 @@ import pandas as pd
 from conditional_tail_policy import top_mean
 from delta_bands import DATA
 from style_calendar_bounds import simultaneous
-from us_guard_study import risks
+from us_bands.us_guard_study import risks
 from us_joint_hedge import BP
 from us_joint_run import match_daily_inventory, replay
 from us_tail_fee import TOL, TicketMarket, fees, project, relaxation, rules, solve
-from us_tail_fee_study import path, records
+from us_risk.us_tail_fee_study import path, records
 
 METHODS = ("daily", "band02", "ticket_es", "ticket_etf")
 

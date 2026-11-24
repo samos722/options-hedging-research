@@ -11,7 +11,7 @@ from china_action_audit import sources,verify
 from china_historical import inputs
 from china_preclose_pilot import MissingObservations,intraday_window
 from china_split_terms import CAPITAL,DatedLots,check_contract
-from china_split_universe import TARGET,award
+from china_market_data.china_split_universe import TARGET,award
 from conditional_tail_policy import Selector,top_mean
 from provider_audit import OUT
 from order_walkforward import resamples

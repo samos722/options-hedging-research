@@ -12,7 +12,7 @@ from delta_bands import DATA
 from us_calendar_fee import customer
 from us_calendar_fee_summary import fee_segments
 from us_fixed_book_checks import write_example
-from us_missing_tail import envelope
+from us_risk.us_missing_tail import envelope
 
 
 def test_custom():

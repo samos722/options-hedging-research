@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 from scipy.special import ndtr
-from paired_theory_test import load_panels
+from portfolio_methods.paired_theory_test import load_panels
 from split_policy import HERE
 
 

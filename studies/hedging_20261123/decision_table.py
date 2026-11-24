@@ -1578,9 +1578,9 @@ def locked_china_rows():
 
 
 def main():
-    from fund_tail_decisions import rows as fund_tail_rows
-    from paired_budget_decisions import rows as paired_budget_rows
-    from calendar_fee_decisions import rows as calendar_fee_rows
+    from portfolio_methods.fund_tail_decisions import rows as fund_tail_rows
+    from portfolio_methods.paired_budget_decisions import rows as paired_budget_rows
+    from us_calendar.calendar_fee_decisions import rows as calendar_fee_rows
     legacy = china_rows() + us_rows()
     assert len(legacy) == 172
     table = pd.DataFrame(legacy + renewal_rows() + daily_clock_rows() + us_portfolio_rows() + china_transfer_rows() + additional_us_rows()

@@ -6,9 +6,9 @@ from unittest.mock import patch
 import numpy as np
 import pandas as pd
 import requests
-from china_forward_source import CACHE
+from china_market_data.china_forward_source import CACHE
 from china_forward_source_external import fetch, START
-from china_forward_source_tape import frozen, marks
+from china_market_data.china_forward_source_tape import frozen, marks
 from etf_source_check import fetch as old_funds
 from provider_audit import OUT
 from size_execution import FUNDS,MarketPath

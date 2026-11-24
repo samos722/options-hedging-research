@@ -216,7 +216,7 @@ def summarize(windows):
 
 
 def main():
-    from us_joint_data import load, starts
+    from us_portfolios.us_joint_data import load, starts
     start_dates = starts() if callable(starts) else starts
     windows, journal, coverage = [], [], []
     for start in start_dates:

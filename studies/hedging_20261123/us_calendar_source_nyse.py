@@ -5,9 +5,9 @@ from unittest.mock import patch
 import numpy as np
 import pandas as pd
 from delta_bands import DATA
-from us_calendar_source_recovery import PRIVATE
+from us_calendar.us_calendar_source_recovery import PRIVATE
 from us_option_pilot import cached
-from us_tail_fee_source_2019 import load_book
+from us_risk.us_tail_fee_source_2019 import load_book
 
 ROOT = PRIVATE / "nyse2019"
 SYMBOLS = ["BAH", "ED"]

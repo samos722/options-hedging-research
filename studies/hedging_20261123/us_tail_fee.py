@@ -10,7 +10,7 @@ from scipy.sparse import csr_matrix, eye, hstack, vstack
 
 from conditional_tail_policy import top_mean
 from us_band import decide
-from us_industry_impact import past_volatility
+from us_portfolios.us_industry_impact import past_volatility
 from us_joint_hedge import BP, DEFAULT_COSTS, Market
 from us_joint_run import match_daily_inventory
 from us_two_session import forecast

@@ -1,4 +1,4 @@
-"""卖出个股雪球的对冲，每 30 分钟可以调一次：公式带、回归、机器学习——全部只跟每日 delta 比（照 report/卖出个股雪球对冲规则研究.pdf 11-05 版式；
+"""卖出个股雪球的对冲，每 30 分钟可以调一次：公式带、回归、机器学习——全部只跟每日 delta 比（照 report/exports/卖出个股雪球对冲规则研究.pdf 11-05 版式；
 研究日志"11-13 用户对报告的要求，和雪球每 30 分钟版报告的重写登记"）。
 数字读 p3/final_report30/（python -m src.final_report30 main / costs），图读 p3/final_report30/figs/（report/report30_figs.py）；
 敏感性读第 178b 步 sens_sb.csv、第 179 步 final_four179/sens.csv；多重检验读 final/mt152c/；网络判据读 final_four179/criteria_shape.csv、final_nn179/criteria_ns.csv。
@@ -19,7 +19,7 @@ P3 = ROOT / "outputs" / "stocks" / "grid711" / "p3"
 D = P3 / "final_report30"
 FIGD = D / "figs"
 MTD = ROOT / "outputs" / "stocks" / "grid711" / "final" / "mt152c"
-OUTFILE = ROOT / "report" / "卖出个股雪球对冲_每30分钟.pdf"
+OUTFILE = ROOT / "report" / "exports" / "卖出个股雪球对冲_每30分钟.pdf"
 if Path("/System/Library/Fonts/Hiragino Sans GB.ttc").exists():
     FONT_DIR, F_REG, F_BOLD = "/System/Library/Fonts", "Hiragino Sans GB.ttc", "STHeiti Medium.ttc"
 else:

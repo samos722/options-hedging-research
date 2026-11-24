@@ -5,10 +5,10 @@ import numpy as np
 import pandas as pd
 from numba import njit
 
-import anniversary as av
-import calendar_risk as cr
-import lagged_execution as engine
-import random50_anniversary as r50
+from portfolio_methods import anniversary as av
+from portfolio_methods import calendar_risk as cr
+from portfolio_methods import lagged_execution as engine
+from portfolio_methods import random50_anniversary as r50
 import split_policy as sp
 
 CASES = (("r50", "N5"), ("small", "split"), ("large", "split"),

@@ -80,12 +80,12 @@
 
 ## 6. 目前从哪里接着做
 
-主基准继续使用可执行的尾盘逐股每日账。隔日与逐股固定 delta 带作为简单对照；按预设额度分别评估收益和整账 ES，把逐情景财富追平列为压力对照。[基准与候选的验收](deliverables/portfolio_decisions.md#基准与候选的验收) [费用与风险实测](studies/hedging_20261123/us_band_results.md) [全日历核验](studies/hedging_20261123/us_band_recovery_2021_results.md)
+主基准继续使用可执行的尾盘逐股每日账。隔日与逐股固定 delta 带作为简单对照；按预设额度分别评估收益和整账 ES，把逐情景财富追平列为压力对照。[基准与候选的验收](deliverables/portfolio_decisions.md#基准与候选的验收) [费用与风险实测](studies/hedging_20261123/results/us/us_band_results.md) [全日历核验](studies/hedging_20261123/results/us/us_band_recovery_2021_results.md)
 
 最新版目标的[完整文本](deliverables/goal_prompt.txt)与[逐类决策表](deliverables/decision_table.csv)已归档。已有成果包括分类回测、费用拆分、周年日终止、报单时点和部分调仓试验，见[当前研究入口](studies/hedging_20261123/README.md)及[现状与证据边界](docs/CURRENT_STATE.md)。历史结果没有替代实际持仓、期权报价或成交回执。
 
-当前的[联合调仓研究](studies/hedging_20261123/conditional_tail_results.md)已覆盖核验数据、按时间报单的执行账、四档风险预算、真实美股期权的频率测试及融资敏感性。后续已在[2024 美国上市合约与 ETF](studies/hedging_20261123/us_joint_results.md)上按预定日期验证联合规则。进一步的证据需要跨更多互不重叠的市场期，并针对中国样本中出现的市值、成交额和权重条件构造真正可比的组合。
+当前的[联合调仓研究](studies/hedging_20261123/results/portfolio/conditional_tail_results.md)已覆盖核验数据、按时间报单的执行账、四档风险预算、真实美股期权的频率测试及融资敏感性。后续已在[2024 美国上市合约与 ETF](studies/hedging_20261123/results/us/us_joint_results.md)上按预定日期验证联合规则。进一步的证据需要跨更多互不重叠的市场期，并针对中国样本中出现的市值、成交额和权重条件构造真正可比的组合。
 
-[最新中美配对回放](studies/hedging_20261123/us_reentry_results.md)验证了次日补单的可达性、实际未补齐的处理和逐情景财富限制。每条历史路径财富均追平每日账的规则在两地均未偏离基准。按预计费用选单能进一步节费，但有年份仍出现净损失。独立比较仍以同一持仓、同一执行时钟和同一整账尾部预算为准。
+[最新中美配对回放](studies/hedging_20261123/results/us/us_reentry_results.md)验证了次日补单的可达性、实际未补齐的处理和逐情景财富限制。每条历史路径财富均追平每日账的规则在两地均未偏离基准。按预计费用选单能进一步节费，但有年份仍出现净损失。独立比较仍以同一持仓、同一执行时钟和同一整账尾部预算为准。
 
 本版依据本次用户请求及用户确认的 ETF 范围整理；由 AI 协助编写。[整理前目标原文](archive/before_organization_20261123/GOAL.md)保留历史承诺和设定。

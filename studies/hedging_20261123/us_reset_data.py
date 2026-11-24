@@ -7,7 +7,7 @@ import pandas as pd
 
 from provider_audit import OUT
 from us_option_pilot import cached
-from us_structural_data import books
+from us_risk.us_structural_data import books
 
 SQL = """SELECT permno, disexdt AS ex_date, dispaydt AS pay_date, disdeclaredt AS announced,
        disseqnbr AS seq, disdivamt AS amount, dispaymenttype AS payment, distype AS kind,
@@ -18,7 +18,7 @@ SQL = """SELECT permno, disexdt AS ex_date, dispaydt AS pay_date, disdeclaredt A
 
 def panels(cohort):
     if cohort == "complement":
-        from us_grid_complement_2023 import stream
+        from us_market_data.us_grid_complement_2023 import stream
 
         for start, n, z, lots, status in stream():
             if (

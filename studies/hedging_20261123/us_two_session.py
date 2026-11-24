@@ -8,11 +8,11 @@ import pandas as pd
 from conditional_tail_policy import top_mean
 from paired_orders import candidates, us_policy
 from split_policy import HERE
-from us_capacity_sizing import lots_for
+from us_portfolios.us_capacity_sizing import lots_for
 from us_joint_hedge import BP, EQUITY_SLIPPAGE, Market, commission, full_order
 from us_joint_run import Account, COST, replay
-from us_paired_style import prior_oi, synchronize
-from us_style_data import GROUPS, load_reconciled, starts
+from us_risk.us_paired_style import prior_oi, synchronize
+from us_market_data.us_style_data import GROUPS, load_reconciled, starts
 
 KEY = ["start","adv_band","cap_band","names","size_rule"]
 RULES = ["daily","paired_orders","forced_even","two_cost"]

@@ -9,7 +9,7 @@ import math
 import numpy as np
 import pandas as pd
 from numba import njit
-import calendar_risk
+from portfolio_methods import calendar_risk
 
 
 HERE = Path(__file__).resolve().parent

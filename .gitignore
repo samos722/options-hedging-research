@@ -274,3 +274,8 @@ data_ext2/
 /maintenance/.desktop-home.md
 /deliverables/02_historical_classification.pdf
 /deliverables/03_user_supplied_classification.pdf
+
+# Historical report exports are transferred with local data.
+/report/exports/*.pdf
+/report/exports/*.pptx
+/report/historical_editions/*.pdf

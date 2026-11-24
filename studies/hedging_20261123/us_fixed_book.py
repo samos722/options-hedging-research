@@ -13,8 +13,8 @@ import numpy as np
 import pandas as pd
 
 from us_band import WIDTHS, decide
-from us_guard_study import risks
-from us_industry_impact import price_orders
+from us_bands.us_guard_study import risks
+from us_portfolios.us_industry_impact import price_orders
 from us_joint_hedge import EquityCosts, Market, OpeningAccount
 from us_joint_run import Account, replay
 
@@ -528,7 +528,7 @@ def simulate(
         methods = dict(daily=0, band02=0)
         rules = {"band02": partial(decide, width=0.02)}
         if renewal_bands or daily_clock_bands:
-            from us_renewal import RenewalPolicy
+            from us_risk.us_renewal import RenewalPolicy
 
             policy = RenewalPolicy(
                 getattr(z, "gamma", np.full(m.contracts.shape, np.nan))
@@ -536,19 +536,19 @@ def simulate(
             methods["renew_four"] = 0
             rules["renew_four"] = partial(policy.order, tag="four", uniform=False)
             if daily_clock_bands:
-                from us_discrete_width import DiscretePolicy, TAGS
+                from us_risk.us_discrete_width import DiscretePolicy, TAGS
 
                 daily_policy = DiscretePolicy(policy.gamma)
                 for tag in TAGS:
                     methods["grid_" + tag] = 0
                     rules["grid_" + tag] = partial(daily_policy.order, tag=tag)
         if persistent_etf is not None:
-            from us_persistent_etf import make_rules
+            from us_portfolios.us_persistent_etf import make_rules
 
             rules = make_rules(m, persistent_etf)
             methods = dict.fromkeys(["daily", *rules], 0)
         if tail_etf is not None:
-            from us_fund_tail import TailPolicy
+            from us_portfolios.us_fund_tail import TailPolicy
 
             iv_file = Path(folder) / "market_iv.csv"
             iv = pd.read_csv(iv_file)
@@ -582,7 +582,7 @@ def simulate(
             rules["band02_etf"] = rules.pop("band02_spy")
             methods = dict.fromkeys(["daily", *rules], 0)
         if directional_bands:
-            from us_directional_bands import rules as directional_rules
+            from us_bands.us_directional_bands import rules as directional_rules
 
             rules = directional_rules()
             methods = dict.fromkeys(["daily", *rules], 0)

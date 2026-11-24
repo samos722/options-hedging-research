@@ -4,7 +4,7 @@ const path = require("path");
 const { applyTheme } = require("/Users/yrx/Library/Application Support/Claude/local-agent-mode-sessions/skills-plugin/d11063db-c603-46c7-ad3e-94b5887f4fbf/a667cfe3-6ff0-434f-8a47-0059555436a6/skills/pptx/scripts/apply_theme.js");
 
 const D = JSON.parse(fs.readFileSync(path.join(__dirname, "deck_data.json"), "utf8"));
-const OUTFILE = "/Users/yrx/GitHub/my_repo/cms/report/对冲规则研究.pptx";
+const OUTFILE = path.join(__dirname, "exports", "对冲规则研究.pptx");
 
 const THEME = {
   name: "Ink and Vermilion",

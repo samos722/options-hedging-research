@@ -1,16 +1,12 @@
-# 研究代码地图
+# 早期引擎与实验
 
-本目录保留历史模块名及路径。当前研究入口在 [studies/hedging_20261123](../studies/hedging_20261123/README.md)，现行目标见 [GOAL.md](../GOAL.md)。
+本目录属于早期股票、个股 call 和雪球研究。当前组合实验从仓库根目录的 `research.py` 进入。[研究交接](../HANDOFF.md)
 
-| 模块族 | 用途与阅读方式 |
+| 位置 | 内容 |
 |---|---|
-| `backtest.py`, `pricing.py` | 原回测与估值实现；以具体调用分支为准 |
-| `final_book*.py` | 组合账试验，编号对应研究日志 |
-| `final_intraday176.py`, `final_intraday178.py` | 历史盘中数据与执行试验 |
-| `final_*`, `p3_*` | 各阶段方法、归因、执行和稳健性研究；包含已不在当前主线的雪球工作 |
-| `fetch_*.py`, `data_fix.py` | 历史获取／修整数据脚本，整理未执行 |
-| 其他命名模块 | 单项研究，先核文件头部和日志，再决定是否复用 |
+| 本目录中的 `backtest.py`、`pricing.py` 及共用模块 | 原回测、估值和多个旧实验依赖的代码 |
+| `portfolio_books/`、`historical_rules/` | 旧组合账及编号规则实验 |
+| `phase3_early/`、`phase3_late/`、`phase3_models/` | 第三阶段的编号试验和模型 |
+| `stock_experiments/`、`data_tools/`、`replications/` | 个股实验、历史数据工具与论文复现 |
 
-代码保存进本地 Git 是为了追踪来源，不代表所有模块都已通过当前环境的运行验证。部分代码依赖原机器绝对路径、未随副本提供的模块或特定数据，不应从文件名含“final”推断其仍为推荐方案。
-
-检索示例：`rg -n '第 236 步|第 274 步' docs/第三阶段_研究日志.md`。请在项目根目录执行。
+从仓库根目录使用原来的 `python -m src.模块名`。历史日志和 Git 保留各研究步骤；部分旧实验缺原模块或数据，具体记录在交接清理清单。[历史研究日志](../docs/第三阶段_研究日志.md) · [清理记录](../maintenance/windows_cleanup.csv)

@@ -1,6 +1,6 @@
 """卖出 call 对冲规则：8 页报告（数字全部读 outputs/report_call/tables，图读 outputs/report_call/figs）。
 
-python report/call_report_data.py && python report/call_report_figs.py && python report/build_call_report.py [A|B]
+python -m report.call_report_data && python -m report.call_report_figs && python report/build_call_report.py [A|B]
 参数：推荐规则用 A（每日对冲 + 强收不追）还是 B（Zakamouline 不交易带 + 三类不追），默认 A。
 需要 PyMuPDF。字体：macOS 用冬青黑体 / 黑体，Linux 用 Noto Sans CJK SC（先从 ttc 里取出 SC 字面）。
 """
@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RC = ROOT / "outputs" / "report_call"
 TAB, FIG = RC / "tables", RC / "figs"
 REC_TAG = (sys.argv[1] if len(sys.argv) > 1 else "A").upper()
-OUTFILE = ROOT / "report" / "卖出个股call对冲规则研究.pdf"
+OUTFILE = ROOT / "report" / "exports" / "卖出个股call对冲规则研究.pdf"
 
 DAILY = "每日对冲"
 A = "现任：每日 + 强收不追"                                  # 程序里的规则名（报告里只显示 NAME）

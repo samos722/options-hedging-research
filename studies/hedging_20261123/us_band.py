@@ -9,14 +9,14 @@ import pandas as pd
 from conditional_tail_policy import etf_cover
 from delta_bands import DATA
 from split_policy import HERE
-from us_band_attribution import attribution, summarize_attribution
-from us_band_fees import commission_paths
-from us_guard_optimizer import TOL
-from us_guard_study import risks
-from us_industry_impact import price_orders
+from us_bands.us_band_attribution import attribution, summarize_attribution
+from us_bands.us_band_fees import commission_paths
+from us_bands.us_guard_optimizer import TOL
+from us_bands.us_guard_study import risks
+from us_portfolios.us_industry_impact import price_orders
 from us_joint_hedge import BP, Market, full_order
 from us_joint_run import match_daily_inventory, replay
-from us_reentry import COST_RULES, KEY, RecoveryMarket, entry_order, panels
+from us_market_data.us_reentry import COST_RULES, KEY, RecoveryMarket, entry_order, panels
 
 WIDTHS = {"band02": 0.02, "band05": 0.05, "band10": 0.10}
 GUARDS = ("band05_es", "band05_es_etf")
@@ -239,7 +239,7 @@ def study(year):
         index=False,
         compression={"method": "gzip", "mtime": 0},
     )
-    from us_band_qualification import verify_marks
+    from us_bands.us_band_qualification import verify_marks
 
     verify_marks(quote_records).to_csv(DATA / f"us_band_{year}_quotes.csv", index=False)
     trait_windows = pd.concat(traits, ignore_index=True)

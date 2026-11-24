@@ -228,9 +228,9 @@ def independent(folder, tables, *, center_band=False):
 
 
 def historical(folder, start="2021-01-04", n=100, subset=None):
-    from us_long_validation import load, sized
-    from us_band_contract_2021 import repair_contract
-    from us_band_close_2021 import repair_quotes
+    from us_market_data.us_long_validation import load, sized
+    from us_bands.us_band_contract_2021 import repair_contract
+    from us_bands.us_band_close_2021 import repair_quotes
 
     z, b = load(start, n, "preclose")
     flags = set(z.market_status.split("|")) - {"complete"}
@@ -244,8 +244,8 @@ def historical(folder, start="2021-01-04", n=100, subset=None):
     z.block_unknown_capacity = not z.history_complete
     qty = next(v for name, v, _ in sized(z, b) if name == "oi_10pct")
     if subset is not None:
-        from us_nested_study import ranking
-        from us_band_traits import subpanel
+        from us_portfolios.us_nested_study import ranking
+        from us_bands.us_band_traits import subpanel
 
         ix = np.sort(ranking(z.names)[:subset])
         z, qty, n = subpanel(z, ix), qty[ix], len(ix)

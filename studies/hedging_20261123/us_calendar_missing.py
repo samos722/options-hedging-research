@@ -5,7 +5,7 @@ import pandas as pd
 from delta_bands import DATA
 from split_policy import HERE
 from us_calendar_fee import save
-from us_missing_tail import envelope, upper_tail_sum
+from us_risk.us_missing_tail import envelope, upper_tail_sum
 
 LATE = (2019, 2021, 2023, 2025)
 
