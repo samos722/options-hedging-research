@@ -1,0 +1,14 @@
+rule,cells,cells_within_budget,stock_saved_bp,index_fee_bp,net_saved_bp,holding_bp,paired_tail_bp,worst_cell_tail_bp,daily_cost_bp,tradable,eligible,chosen
+every5,12,0,12.4566,0.0000,12.4566,0.3843,-111.6974,-264.7051,47.3913,False,False,False
+every10,12,0,16.1587,0.0000,16.1587,2.7764,-169.5962,-313.1216,47.3913,False,False,False
+week05,12,0,14.8782,0.0000,14.8782,-4.0363,-162.0011,-371.1854,47.3913,False,False,False
+band01,12,12,1.6911,0.0000,1.6911,-0.4803,-14.8336,-40.6652,47.3913,False,False,False
+every5+ew_long_short,12,11,12.4566,0.0000,12.4566,23.3466,-33.3284,-53.6311,47.3913,False,False,False
+every5+csi500_long_short,12,7,12.4566,4.7433,7.7133,13.1618,-51.3736,-87.7977,47.3913,True,False,False
+every5+csi500_long_only,12,1,12.4566,2.4511,10.0055,10.4940,-85.0911,-157.2480,47.3913,True,False,False
+every10+ew_long_short,12,6,16.1587,0.0000,16.1587,42.5423,-44.3847,-68.9371,47.3913,False,False,False
+every10+csi500_long_short,12,1,16.1587,5.0367,11.1220,24.4905,-69.6511,-90.5821,47.3913,True,False,False
+every10+csi500_long_only,12,0,16.1587,2.6684,13.4903,20.7300,-121.3373,-202.3124,47.3913,True,False,False
+week05+ew_long_short,12,8,14.8782,0.0000,14.8782,31.9107,-35.3096,-59.6032,47.3913,False,False,False
+week05+csi500_long_short,12,2,14.8782,5.8831,8.9951,15.2582,-62.4400,-78.9694,47.3913,True,False,False
+week05+csi500_long_only,12,0,14.8782,3.3532,11.5250,11.5857,-99.6929,-191.1376,47.3913,True,False,False
