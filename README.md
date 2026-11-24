@@ -17,6 +17,7 @@ Mac 和 Linux 把 `.venv/Scripts/python` 换成 `.venv/bin/python`。Windows 上
 |---|---|
 | `python research.py status` | 从已入库的表格打印当前结果，只用标准库 |
 | `python research.py check` | 核对全部文档链接和已入库的表格 |
+| `python research.py check --books` | 另外从本地逐本缓存重新核对 04、06 和 07 的年度结果及两种执行方式下的逐类排名 |
 | `python research.py check --local` | 另外要求仓库上一级目录里的导航副本是最新的 |
 | `python maintenance/workspace.py links` | 重写上一级目录里的导航副本 |
 

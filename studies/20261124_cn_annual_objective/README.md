@@ -1,6 +1,8 @@
 # 尾部不差于每日时，平均 P&L 最高的规则
 
-按用户 2026-11-24 给出的验收方式做的研究：每个起息年 6,000 本账，规则最差 300 本的均值不低于每日对冲最差 300 本的均值，在此前提下让平均净 P&L 最高。两轮共 25 条规则，在年度报告的十类组合、同一批账上回放，并在打乱路径和名册外股票上检验。[结果](results.md) · [报告 PDF](../../deliverables/06_cn_tail_constrained_rules.pdf) · [第一轮方案](protocol.md) · [第二轮方案](protocol_stage2.md) · [第三轮方案](protocol_stage3.md)
+按用户 2026-11-24 给出的验收方式做的研究：每个起息年 6,000 本账，规则最差 300 本的均值不低于每日对冲最差 300 本的均值，在此前提下让平均净 P&L 最高。两轮共 25 个替代方案，另含每日基准，在年度报告的十类组合、同一批账上回放，并在打乱路径和名册外股票上检验。[结果](results.md) · [报告 PDF](../../deliverables/06_cn_tail_constrained_rules.pdf) · [第一轮方案](protocol.md) · [第二轮方案](protocol_stage2.md) · [第三轮方案](protocol_stage3.md)
+
+原方案以起息年推断结清，2016–2018 年初的可用资料因此被高估。修订后的滚动选择以真实可平仓日期为准，13 期全样本得分沿用原定义。[复核记录](../20261124_cn_recheck/README.md)
 
 ## 文件
 
@@ -14,6 +16,7 @@
 | [annual.csv](annual.csv)、[second_annual.csv](second_annual.csv) | 每类组合、每条规则、每个起息年的净增、节费和尾部差 |
 | [ranking.csv](ranking.csv)、[second_ranking.csv](second_ranking.csv) | 全期汇总，含打乱路径的过关格数和尾部差分布 |
 | [stress.csv](stress.csv)、[second_stress.csv](second_stress.csv) | 打乱路径逐年逐次结果 |
+| [training_calendar.csv](training_calendar.csv) | 逐组合、逐起息年的保守可用日期。滚动选择只读取上年底前可结清的完整组年 |
 | [rolling.csv](rolling.csv) | 逐年滚动选每年选中的规则和它当年的结果 |
 | [decision_table.csv](decision_table.csv) | 十类组合的三种选法 |
 | [outside.csv](outside.csv)、[second_outside.csv](second_outside.csv) | 名册外股票 2019–2024 年起息的结果 |

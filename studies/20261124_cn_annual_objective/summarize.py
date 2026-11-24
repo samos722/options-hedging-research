@@ -10,6 +10,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from run import ANNUAL_BOOKS, CACHE, GROUPS, NOTIONAL, RULES, RULES2, SHUFFLES  # noqa: E402
 from replay_books import RULESET  # noqa: E402
+from settlements import training_calendar  # noqa: E402
 
 YEARS = list(range(2013, 2026))
 ROLLING = list(range(2016, 2026))
@@ -42,11 +43,19 @@ def load(group, year):
     return np.concatenate(real), np.concatenate(shuffled, axis=1)
 
 
+def read_months(group, paths):
+    real, shuffled = [], []
+    for path in paths:
+        with np.load(path) as z:
+            real.append(z[group])
+            shuffled.append(z[group + "_shuffled"].astype(float))
+    return np.concatenate(real), np.concatenate(shuffled, axis=1)
+
+
 def load_second(group, year):
     scale = 10000 / names_in(group)
-    parts = [np.load(CACHE / f"second_{month}.npz") for month in months(year)]
-    real = np.concatenate([z[group] for z in parts]) * np.array([scale, scale, 1.0])
-    return real, np.concatenate([z[group + "_shuffled"].astype(float) for z in parts], axis=1) * scale
+    real, shuffled = read_months(group, (CACHE / f"second_{month}.npz" for month in months(year)))
+    return real * np.array([scale, scale, 1.0]), shuffled * scale
 
 
 def score(net, cost=None):
@@ -85,9 +94,10 @@ def outside(tag="", rules=RULES):
     rows = []
     for group, names in (("r50", 50), ("r100", 100)):
         for year in OUTSIDE_YEARS:
-            parts = [np.load(CACHE / f"{tag}outside_{100 * year + m}.npz") for m in range(1, 13)]
-            real = np.concatenate([p[group] for p in parts]) * 10000 / names
-            shuffled = np.concatenate([p[group + "_shuffled"].astype(float) for p in parts], axis=1) * 10000 / names
+            paths = (CACHE / f"{tag}outside_{100 * year + m}.npz" for m in range(1, 13))
+            real, shuffled = read_months(group, paths)
+            real = real * 10000 / names
+            shuffled = shuffled * 10000 / names
             s, _ = score(real[:, :, 0], real[:, :, 1])
             free = [score(shuffled[p][:, :, 0])[0]["tail_gain_bp"] for p in range(SHUFFLES)]
             for j, rule in enumerate(rules):
@@ -124,17 +134,23 @@ def ranking(annual, stress):
     return pd.DataFrame(rows)
 
 
-def rolling(annual):
+def rolling(annual, settlements):
     rows = []
     for menu, rules in MENUS.items():
         for group in GROUPS:
+            dates = settlements[settlements.group == group].set_index("year").available_after_close
             a = annual[(annual.group == group) & annual.rule.isin(rules)]
             gain = a.pivot(index="rule", columns="year", values="gain_bp")
             tail = a.pivot(index="rule", columns="year", values="tail_gain_bp")
             for year in ROLLING:
-                known = [y for y in YEARS if y <= year - 2]
-                ok = (tail[known] > 0).all(axis=1) & (tail.index != "daily")
-                pick = gain.loc[ok, known].mean(axis=1).idxmax() if ok.any() else "daily"
+                known = dates.index[dates < year * 10000 + 101].tolist()
+                ok = (tail[known] > 0).all(axis=1) & (tail.index != "daily") & bool(known)
+                pick = "daily"
+                if ok.any():
+                    scores = gain.loc[ok, known].mean(axis=1)
+                    # The LPR rule can exactly duplicate a plain band before LPR observations.
+                    # Resolve numerical ties by name, independent of currency units or summation order.
+                    pick = min(scores.index[scores >= scores.max() - 1e-9])
                 rows.append(dict(menu=menu, group=group, year=year, known_years=len(known), eligible=int(ok.sum()), rule=pick,
                                  gain_bp=gain.loc[pick, year], tail_gain_bp=tail.loc[pick, year],
                                  week05_gain_bp=gain.loc["week05", year], week05_tail_gain_bp=tail.loc["week05", year]))
@@ -200,7 +216,9 @@ def save(frame, name):
 def main():
     annual, stress = yearly()
     ranks = ranking(annual, stress)
-    steps = rolling(annual)
+    settlements = training_calendar(max(ROLLING) - 2)
+    steps = rolling(annual, settlements)
+    save(settlements, "training_calendar.csv")
     save(annual, "annual.csv")
     save(stress, "stress.csv")
     save(ranks, "ranking.csv")

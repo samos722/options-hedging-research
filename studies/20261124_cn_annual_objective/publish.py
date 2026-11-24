@@ -57,7 +57,7 @@ class Report(layout.Report):
         pdfmetrics.registerFont(TTFont("Han", str(font)))
         pdfmetrics.registerFont(TTFont("HanBold", str(bold)))
         self.c = Canvas(str(OUTPUT), pagesize=layout.SIZE, invariant=1)
-        self.c.setTitle("A 股卖出看涨期权组合 · 尾部不差于每日时平均 P&L 最高的规则")
+        self.c.setTitle("A 股卖出看涨期权组合 · 年度尾部约束下的规则比较")
         self.page = 0
 
 
@@ -90,8 +90,8 @@ def render(t, font, bold):
     p = Report(font, bold)
     pick, both = t["pick"], t["both"]
     p.begin(
-        "十类 A 股组合：尾部不差于每日时，平均净 P&L 最高的规则",
-        f"推荐规则：{RULE[pick]}。一年期平值个股模型看涨期权，每份名义 300 万元，均相对每日逐股 Delta 对冲。单位为组合名义的 bp。",
+        "十类 A 股组合的年度对冲比较",
+        f"两组随机组合的第二轮比较参照：{RULE[pick]}。一年期平值个股模型看涨期权，每份名义 300 万元，均相对每日逐股 Delta 对冲。单位为组合名义的 bp。",
     )
     rows = []
     for g in GROUPS:
@@ -115,7 +115,7 @@ def render(t, font, bold):
 
     p.begin(
         "三种选法：全样本选、逐年滚动选、一直用周末带",
-        "滚动选：对 2016–2025 每个起息年，只用起息年不晚于前两年的账选规则。合并菜单含本研究 15 条和年度报告 25 条。",
+        "滚动选：对 2016–2025 每个起息年，只用上年底前全部样本可平仓的完整组年。合并菜单共 39 条，含每日。",
     )
     rows = []
     for v in t["decision_table"].itertuples():
@@ -133,7 +133,7 @@ def render(t, font, bold):
         y -= 19
     p.finish([
         "全样本入选：13 期尾部都严格高于每日的规则里取平均净 P&L 最高者，与年度报告同法。稳健入选另要求打乱路径 39 格的尾部差平均不低于零。",
-        "滚动过关：10 个样本外起息年里尾部不低于每日的年数。滚动选每年可能换规则，逐年选中的规则见 rolling.csv。",
+        "滚动过关：10 个历史滚动起息年里尾部不低于每日的年数。滚动选每年可能换规则，逐年选中的规则见 rolling.csv。",
     ])
 
     p.begin(
@@ -203,7 +203,7 @@ def render(t, font, bold):
         names = int(both.loc[(g, "daily")].names)
         p.begin(
             "附录　" + LABEL[g] + "　各规则对比",
-            f"每本 {names} 份合约，组合名义 {names * 0.03:.2f} 亿元，1 bp 为 {names * 0.03:.1f} 万元。下表列出两轮共 25 条规则，绿色行为推荐规则。",
+            f"每本 {names} 份合约，组合名义 {names * 0.03:.2f} 亿元，1 bp 为 {names * 0.03:.1f} 万元。列出每日和两轮 25 个替代方案，绿色标识比较参照，年度过关列给出该组合的结果。",
         )
         rows, flags = [], []
         for rule in ["daily"] + FIRST + SECOND:
@@ -241,26 +241,26 @@ def narrative(t):
     replaced = t["second_verdict"].replaces_week05.any()
     t["front"] = [
         f"{RULE[pick]}：每周最后一个交易日检查，持仓与前一日收盘 Delta 相差超过 0.05 才调回。每只股票一年成交约 {a.fills_per_name:.0f} 次，每日对冲约 233 次。",
-        f"十类组合平均每年多 {min(lows):.0f}–{max(lows):.0f} bp，其中节费约 {a.saved_bp:.0f} bp。{full} 类 13 期尾部全部不差于每日，其余各有 1–2 期落后。",
-        f"净增主要来自行情规律，不是节费。规律消失（打乱后）时净增只剩约 {a.stress_gain_bp:.0f} bp，尾部过关与否接近一半对一半，最差一格落后 {-a.stress_tail_min_bp:.0f} bp。",
+        f"十类组合各自平均每本一年期账多 {min(lows):.0f}–{max(lows):.0f} bp，其中节费约 {a.saved_bp:.0f} bp。{full} 类 13 期尾部全部不差于每日，其余各有 1–2 期落后。",
+        f"净增主要来自行情规律，不是节费。规律消失（打乱后）时净增只剩约 {a.stress_gain_bp:.0f} bp，39 个压力情景中有 {int(a.stress_cells-a.stress_passed)} 个尾部落后每日，最差一格落后 {-a.stress_tail_min_bp:.0f} bp。",
     ]
     t["second_page"] = [
-        f"逐年滚动选在 {better} 类组合上比一直用周末 0.05 带多赚 1 bp 以上，其余持平或更低。挑规则没有带来额外好处。",
+        f"逐年滚动选在 {better} 类组合上比一直用周末 0.05 带多赚 1 bp 以上，其余优势在 1 bp 以内或落后。",
         "全样本入选的 LPR 双条带、Gamma 双条带与周末 0.05 带只差约 1 bp，是同一类规则。稳健入选在多数组合是每日，说明没有规则能在规律消失时仍稳守尾部。",
-        "周末 0.05 带在 2016–2025 十个样本外起息年里，七类组合十年尾部全过，其余三类过八到九年。",
+        "周末 0.05 带在 2016–2025 十个历史起息年里，七类组合十年尾部全过，其余三类过八到九年。",
     ]
     t["weekday_page"] = [
         f"检查日越靠近周末越好：周一 {mon.gain_bp:.0f}、周四 {thu.gain_bp:.0f}、周末 {b.gain_bp:.0f} bp。名册外股票上周末和周四同样最好。",
         "原因在周一：周一的涨跌倾向于延续上一个交易日的方向（2013–2024 年年年如此），周末刚调过仓的账在周一最不滞后。",
         "这条规律在选规则之前的 2005–2012 年和之后的 2025–2026 年都成立：周一检查在三段里都明显最差。",
-        "周末检查自身的好处则不稳定：指数上 2013–2024 年为正，前后两段接近零或为负。能确定的只是“不要在周一检查”。",
+        "周末检查自身的好处则不稳定：指数上 2013–2024 年为正，前后两段接近零或为负。三个指数历史分段里，周一检查的表现均靠后。",
     ]
     t["second_round_page"] = [
         "带宽在 0–0.08 之间结果相近，周末带不依赖 0.05 这个取值。",
         f"保险带越紧，净增掉得越多：0.10 保险带把净增从 {b.gain_bp:.0f} 降到 {cap.gain_bp:.0f} bp，0.30 的也只剩 {wide.gain_bp:.0f} bp。净增来自不追大幅波动。",
         f"周三和周末各查一次是更稳的备选：净增 {twice.gain_bp:.0f} bp，{twice_full} 类组合 13 期全过，最弱一期尾增 {twice.worst_tail_bp:.0f} bp，"
         f"打乱后最差一格落后 {-twice.stress_tail_min_bp:.0f} bp（周末带为 {-b.stress_tail_min_bp:.0f} bp）。",
-        "有规则同时满足三条，已取代周末 0.05 带成为推荐。" if replaced else "没有规则同时满足三条，推荐仍是周末 0.05 带。",
+        "有邻近方案达到两组随机组合的替代条件。" if replaced else "十个邻近方案均未同时达到两组随机组合的替代条件。",
     ]
 
 
@@ -272,4 +272,4 @@ if __name__ == "__main__":
     t = tables()
     narrative(t)
     render(t, a.font, a.bold)
-    print("wrote", OUTPUT.name, "recommended", t["pick"])
+    print("wrote", OUTPUT.name, "reference", t["pick"])

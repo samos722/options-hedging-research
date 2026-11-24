@@ -4,7 +4,7 @@
 
 ## 复算
 
-此处 `make_pdf.py` 重建历史快照，保存至本地 `outputs/20261123_cn_portfolio_recommendations/historical_portfolios.pdf`。当前推荐 PDF 由[十类组合脚本](../20261123_cn_portfolio_rotation/publish.py)生成。
+此处 `make_pdf.py` 重建历史快照，保存至本地 `outputs/20261123_cn_portfolio_recommendations/historical_portfolios.pdf`。04 年度 PDF 由[年度账本报告脚本](../20261123_cn_book_risk/publish.py)生成。
 
 在完整桌面仓库中，使用 Python 3.12 以及项目已有的 NumPy、pandas、SciPy、Numba 依赖。从本目录依次执行以下命令。生成 PDF 另需 ReportLab 和支持中文的 TrueType 字体，可传入 `--font` 与 `--bold`。
 

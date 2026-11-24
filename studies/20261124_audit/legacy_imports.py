@@ -7,6 +7,10 @@ Writes legacy_missing_modules.csv here.
 
 import ast
 import csv
+import io
+import subprocess
+import tempfile
+import zipfile
 from collections import defaultdict
 from pathlib import Path
 
@@ -15,19 +19,19 @@ ROOT = HERE.parents[1]
 PACKAGES = ("src", "report")
 
 
-def present(package):
-    folder = ROOT / package
+def present(root, package):
+    folder = root / package
     return {p.stem for p in folder.rglob("*.py")} | {p.name for p in folder.iterdir() if p.is_dir()}
 
 
-def main():
-    have = {package: present(package) for package in PACKAGES}
+def scan(root):
+    have = {package: present(root, package) for package in PACKAGES}
     importers = defaultdict(set)
     scripts = 0
     for package in PACKAGES:
-        for path in sorted((ROOT / package).rglob("*.py")):
+        for path in sorted((root / package).rglob("*.py")):
             scripts += 1
-            name = path.relative_to(ROOT).as_posix()
+            name = path.relative_to(root).as_posix()
             for node in ast.walk(ast.parse(path.read_bytes())):
                 wanted = []
                 if isinstance(node, ast.ImportFrom):
@@ -55,4 +59,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    archive = subprocess.check_output(["git", "-C", str(ROOT), "archive", "--format=zip",
+                                       "pre-prune-20261124", *PACKAGES])
+    with tempfile.TemporaryDirectory() as folder, zipfile.ZipFile(io.BytesIO(archive)) as package:
+        package.extractall(folder)
+        scan(Path(folder))

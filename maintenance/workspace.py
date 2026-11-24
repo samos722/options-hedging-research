@@ -4,6 +4,7 @@ import argparse
 import os
 import re
 import subprocess
+import sys
 from pathlib import Path
 from urllib.parse import quote, unquote
 
@@ -114,6 +115,8 @@ def check(local=False):
 
 
 if __name__ == "__main__":
+    # A redirected Windows console may use a code page that cannot encode report names.
+    sys.stdout.reconfigure(errors="backslashreplace")
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
     check_command = commands.add_parser("check", help="Verify every Markdown link")

@@ -7,8 +7,10 @@ Read-only; prints a short report.
 
 import csv
 import gzip
+import io
 import math
 import random
+import subprocess
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -20,7 +22,10 @@ SELECTION_YEARS = ("2021", "2025")  # the years the 0.02 band was first formed o
 def windows(per_share=0.005, minimum=0.35):
     rows = []
     for tag in SOURCES:
-        with gzip.open(LEDGERS / f"us_calendar_fee_{tag}.csv.gz", "rt", encoding="utf-8") as stream:
+        root = HERE.parents[1]
+        path = (LEDGERS / f"us_calendar_fee_{tag}.csv.gz").relative_to(root)
+        archived = subprocess.check_output(["git", "-C", str(root), "show", f"pre-prune-20261124:{path.as_posix()}"])
+        with gzip.open(io.BytesIO(archived), "rt", encoding="utf-8") as stream:
             rows += [
                 r
                 for r in csv.DictReader(stream)
