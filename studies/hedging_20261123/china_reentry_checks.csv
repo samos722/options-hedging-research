@@ -1,5 +1,0 @@
-year,signal,names,adv_band,cap_band,actions,scenarios,action_scenario_cash_cases,max_mean_error,future_order_checks
-2024,2024-01-08,100,low,small,105,119,24990,1.6781628509239012e-17,2
-2024,2024-01-08,50,high,large,55,119,13090,1.629691390517274e-17,2
-2025,2025-01-20,100,low,small,101,119,24038,1.6813392244761048e-17,2
-2025,2025-01-20,50,high,large,54,119,12852,1.3237695597486223e-17,2

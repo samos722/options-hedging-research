@@ -1,9 +1,0 @@
-lower,upper,lower_included,upper_included,feasible,period,names,windows,per_share
-0.179678530388,0.35,False,True,True,training,50,23,0.005
-0,0.35,True,True,True,early,50,46,0.005
-0,0.35,True,True,True,late_original,50,73,0.005
-0,0.35,True,True,True,late_original,100,61,0.005
-0,0.35,True,True,True,late_supplement,50,75,0.005
-0,0.35,True,True,True,late_supplement,100,66,0.005
-0,0.35,True,True,True,late_identified,50,77,0.005
-0,0.35,True,True,True,late_identified,100,70,0.005

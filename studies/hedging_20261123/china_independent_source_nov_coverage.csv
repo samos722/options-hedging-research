@@ -1,5 +1,0 @@
-start,end,assets,role,asset_dates,verified_trade_minute,positive_bao_half_hour,identical_half_hour_mark,another_before_cutoff,first_seen_in_1430_labelled_minute,legal_close_verified,bao_half_hour_close_matches_legal,historical_scenarios
-2026-11-02,2026-11-16,ETF,inception,2,2,2,2,0,0,2,2,119
-2026-11-02,2026-11-16,ETF,order,20,20,20,14,4,2,20,19,119
-2026-11-02,2026-11-16,stock,inception,50,50,50,29,20,1,50,50,119
-2026-11-02,2026-11-16,stock,order,500,500,500,258,193,49,500,500,119

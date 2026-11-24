@@ -1,3 +1,0 @@
-date,ticker,crsp_crossed,mapping,mapping_valid,usable,quote_time_et,age_sec,taq_crossed,taq_matches_crsp_both_sides,regular_quote,positive_sizes,records,states,qu_cond,nbbo_qu_cond,status,start,names,matched_close,use
-2020-03-17,SPY,True,master_and_link,True,False,15:59:59.995135027,0.004864973,True,True,True,True,1,1,R,,latest_nbbo_crossed,2020-03-16,50,True,reject_etf_and_use_verified_close
-2020-03-17,SPY,True,master_and_link,True,False,15:59:59.995135027,0.004864973,True,True,True,True,1,1,R,,latest_nbbo_crossed,2020-03-16,100,True,reject_etf_and_use_verified_close

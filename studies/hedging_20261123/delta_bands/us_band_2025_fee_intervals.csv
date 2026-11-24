@@ -1,9 +1,0 @@
-year,adv_band,cap_band,names,size_rule,method,windows,intervals,piece,lower,upper,lower_included,upper_included
-2025,high,large,50,oi_10pct,alternate,11,0,0,,,False,False
-2025,high,large,50,oi_10pct,band02,11,1,1,0.0,4.0,True,True
-2025,high,large,50,oi_10pct,band05,11,0,0,,,False,False
-2025,high,large,50,oi_10pct,band10,11,0,0,,,False,False
-2025,high,large,100,oi_10pct,alternate,7,1,1,0.0,4.0,True,True
-2025,high,large,100,oi_10pct,band02,7,1,1,0.0,4.0,True,True
-2025,high,large,100,oi_10pct,band05,7,0,0,,,False,False
-2025,high,large,100,oi_10pct,band10,7,1,1,0.0,4.0,True,True

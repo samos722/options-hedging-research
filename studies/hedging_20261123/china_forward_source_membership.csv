@@ -1,9 +1,0 @@
-adv_band,cap_band,names,changed_if_late_share_notices,order_identical
-low,small,50,0,True
-low,small,100,0,True
-low,large,50,0,True
-low,large,100,0,True
-high,small,50,0,True
-high,small,100,0,True
-high,large,50,2,False
-high,large,100,2,False

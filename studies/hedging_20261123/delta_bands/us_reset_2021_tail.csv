@@ -1,5 +1,0 @@
-names,portfolio,size_rule,funds,scope,cohort,method,reference,windows,realized_es_change_bp,daily_tail_fee_term_bp,daily_tail_holding_term_bp,tail_reselection_bp,tail_weight_turnover
-50,high_large,oi_10pct,SPY_QQQ,verified,2021,reset,daily,25,0.65452130658,-0.0167215615416,0.67124286812,0,0
-50,high_large,oi_10pct,SPY_QQQ,verified,2021,reset,band02,25,1.3755726157,0.117385650371,1.25818696533,0,0
-100,high_large,oi_10pct,SPY_QQQ,verified,2021,reset,daily,24,0,-0,-0,0,0
-100,high_large,oi_10pct,SPY_QQQ,verified,2021,reset,band02,24,0.52483470785,0.20948452503,0.315350182833,0,0

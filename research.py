@@ -1,97 +1,70 @@
-"""Run the current hedging study from any checkout or working directory."""
+"""Show where the A-share hedging research stands and check the published tables, from any working directory."""
+
 import argparse
 import csv
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-STUDY = ROOT / "studies" / "hedging_20261123"
-DATA = STUDY / "delta_bands"
+STUDIES = ROOT / "studies"
+ANNUAL = STUDIES / "20261123_cn_book_risk"
+FRONTIER = STUDIES / "20261124_cn_frequency_frontier"
 
 
-def rows(name):
-    with (DATA / name).open(encoding="utf-8", newline="") as source:
+def rows(path):
+    with path.open(encoding="utf-8", newline="") as source:
         return list(csv.DictReader(source))
 
 
 def status():
-    calendar = rows("us_calendar_fee_calendar.csv")
-    summary = rows("us_calendar_fee_summary.csv")
-    for size in ("50", "100"):
-        stats, = (row for row in summary if row["names"] == size
-                  and row["period"] == "late_identified" and row["mark"] == "mid"
-                  and float(row["per_share"]) == 0.005 and float(row["minimum"]) == 0.35)
-        formed = [row for row in calendar if row["names"] == size and row["formation"] == "formed"]
-        gaps = [row for row in formed if row["endpoint_evidence"] == "unresolved"]
-        if len(formed) - len(gaps) != int(stats["windows"]):
-            raise ValueError(f"Calendar and fee ledger disagree for {size} names")
-        print(f'US {size} names | valued {stats["windows"]}/{len(formed)} formed | '
-              f'10-day mean net gain {float(stats["net_gain_bp"]):+.3f} bp | '
-              f'whole-book ES95 change {float(stats["es_diff_bp"]):+.3f} bp')
-        for row in gaps:
-            print(f'  {row["start"]} to {row["terminal"]}  {row["status"]}')
-        unseen = sum(row["names"] == size and row["formation"] == "outside_source_dates"
-                     for row in calendar)
-        print(f'  Additional dates with unknown formation: {unseen}')
-    china_status()
-    print('Evidence levels and next research task: HANDOFF.md')
+    """Annual report picks with their fee and holding split, then the reversal-free frequency frontier."""
+    paired = rows(ANNUAL / "paired_tail.csv")
+    print("A-share annual report, in-sample picks (bp of book notional a year, against daily hedging)")
+    for row in rows(ANNUAL / "decision_table.csv"):
+        if row["rule"] == "daily":
+            print(f'  {row["group"]:9s} | daily (no rule passed all 13 annual tails)')
+            continue
+        passed = sum(r["within_budget"] == "True" for r in paired if r["group"] == row["group"] and r["rule"] == row["rule"])
+        print(f'  {row["group"]:9s} | {row["rule"]:13s} | gain {float(row["gain_bp"]):+6.1f} = fees {float(row["saved_bp"]):+5.1f}'
+              f' + holdings {float(row["other_bp"]):+6.1f} | 2025 holdings {float(row["recent_other_bp"]):+5.1f}'
+              f' | paired tail within cost in {passed}/4 segments')
+    print("Hedge frequency without serial dependence (shuffled paths, 50-name books, 711-name roster)")
+    for row in rows(FRONTIER / "selection.csv"):
+        mark = "  <- registered choice" if row["chosen"] == "True" else ""
+        print(f'  {row["rule"]:8s} | fees saved {float(row["saved_bp"]):5.1f} | paired worst 5% {float(row["paired_tail_bp"]):7.1f}'
+              f' | within budget in {row["cells_within_budget"]}/{row["cells"]} cells{mark}')
+    print("Evidence levels and the next research task: HANDOFF.md")
 
 
-def china_status():
-    """One line per A-share portfolio type: the annual-test pick, what the gain is made of, and the paired test."""
-    study = ROOT / "studies" / "20261123_cn_book_risk"
-    with (study / "paired_tail.csv").open(encoding="utf-8", newline="") as source:
-        paired = list(csv.DictReader(source))
-    with (study / "decision_table.csv").open(encoding="utf-8", newline="") as source:
-        for row in csv.DictReader(source):
-            if row["rule"] == "daily":
-                print(f'CN {row["group"]:9s} | daily (no rule passed all 13 annual tails)')
-                continue
-            passed = sum(r["within_budget"] == "True" for r in paired
-                         if r["group"] == row["group"] and r["rule"] == row["rule"])
-            print(f'CN {row["group"]:9s} | in-sample pick {row["rule"]:13s} | gain {float(row["gain_bp"]):+6.1f} bp a year = '
-                  f'fees {float(row["saved_bp"]):+5.1f} + holdings {float(row["other_bp"]):+6.1f} | '
-                  f'2025 holdings {float(row["recent_other_bp"]):+5.1f} | paired tail within cost in {passed}/4 segments')
-
-
-def run_study(name, arguments=()):
-    if not name.isidentifier():
-        raise SystemExit("Supply a study script name without an extension")
-    matches = [p for p in (STUDY / (name + ".py"), *STUDY.glob("*/" + name + ".py")) if p.is_file()]
-    if len(matches) != 1:
-        raise SystemExit(f"Expected one study module named {name}, found {len(matches)}")
-    module = ".".join(matches[0].relative_to(STUDY).with_suffix("").parts)
-    subprocess.run([sys.executable, "-m", module, *arguments], cwd=STUDY, check=True)
+def check(local):
+    extra = ["--local"] if local else []
+    subprocess.run([sys.executable, str(ROOT / "maintenance/workspace.py"), "check", *extra], check=True)
+    decisions = rows(ANNUAL / "decision_table.csv")
+    annual = rows(ANNUAL / "annual.csv")
+    assert len(decisions) == 10 and len(annual) == 10 * 25 * 13, "annual report tables changed shape"
+    for row in annual:  # net gain is fee saving plus everything else, row by row
+        assert abs(float(row["gain_cny"]) - float(row["saved_cny"]) - float(row["other_cny"])) < 1e-3
+    menu = rows(FRONTIER / "selection.csv")
+    chosen = [r["rule"] for r in menu if r["chosen"] == "True"]
+    eligible = [r for r in menu if r["eligible"] == "True"]
+    best = max(eligible, key=lambda r: float(r["saved_bp"]))["rule"] if eligible else "daily"
+    assert chosen == ([best] if eligible else []), "frontier choice no longer follows the registered rule"
+    print(f"Verified {len(annual)} annual rows, {len(decisions)} picks and the registered frontier choice ({best}).")
+    status()
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest="action", required=True)
-    actions.add_parser("status", help="Read the published fee results and list missing windows")
-    actions.add_parser("wrds-check", help="Check the live read-only WRDS connection")
-    check = actions.add_parser("check", help="Verify the published reports and cash/risk ledgers offline")
-    check.add_argument("--local", action="store_true", help="Also require the USB workspace and its local reports")
-    actions.add_parser("reproduce", help="Rebuild fee summaries, missing-window bounds and the decision table")
-    run = actions.add_parser("run", help="Run one dated study by its historical module name")
-    run.add_argument("name")
-    run.add_argument("arguments", nargs=argparse.REMAINDER)
+    actions.add_parser("status", help="Print the current results from the committed tables")
+    command = actions.add_parser("check", help="Verify links and the committed tables offline")
+    command.add_argument("--local", action="store_true", help="Also require current navigation copies beside the repository")
     args = parser.parse_args()
     if args.action == "status":
         status()
-    elif args.action == "wrds-check":
-        run_study("provider_audit", ["--check-connection"])
-    elif args.action == "run":
-        run_study(args.name, args.arguments)
-    elif args.action == "check":
-        extra = ["--local"] if args.local else []
-        subprocess.run([sys.executable, str(ROOT / "maintenance/workspace.py"), "check", *extra], check=True)
-        run_study("us_calendar_fee_checks")
-        status()
     else:
-        for name in ("us_calendar_fee_summary", "us_calendar_missing", "decision_table", "us_calendar_fee_checks"):
-            run_study(name)
-        status()
+        check(args.local)
 
 
 if __name__ == "__main__":

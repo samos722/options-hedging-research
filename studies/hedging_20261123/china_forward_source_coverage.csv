@@ -1,9 +1,0 @@
-adv_band,cap_band,names,eligible,start,end,status,expected_stock_dates,actual_stock_closes,verified_stock_auction,unresolved_stock_auctions,documented_halt_stock_dates,fund_auctions,stock_decisions,decision_direct_1430,recent_restored,recent_max_age_minutes,still_no_stock_order,verified_fund_1430,complete_prior_scenarios,actual_stock_distributions,actual_etf_distributions,blocked_upper_stock_sides,blocked_lower_stock_sides
-low,small,50,2853,2026-01-05,2026-01-19,documented_halt_and_strict_other_marks,550,545,545,0,5,22,500,486,9,9.0,0,20,119,2,1,12,1
-low,small,100,2853,2026-01-05,2026-01-19,documented_halt_and_strict_other_marks,1100,1095,1095,0,5,22,1000,974,19,9.0,2,20,119,2,1,30,9
-low,large,50,2853,2026-01-05,2026-01-19,strict_prices,550,550,550,0,0,22,500,494,6,3.0,0,20,119,2,1,5,0
-low,large,100,2853,2026-01-05,2026-01-19,strict_prices,1100,1100,1100,0,0,22,1000,979,21,7.0,0,20,119,3,1,12,0
-high,small,50,2853,2026-01-05,2026-01-19,strict_prices,550,550,550,0,0,22,500,496,3,3.0,1,20,119,0,1,40,14
-high,small,100,2853,2026-01-05,2026-01-19,documented_halt_and_strict_other_marks,1100,1099,1099,0,1,22,1000,995,3,3.0,1,20,119,0,1,52,17
-high,large,50,2853,2026-01-05,2026-01-19,strict_prices,550,550,550,0,0,22,500,499,1,2.0,0,20,119,0,1,19,5
-high,large,100,2853,2026-01-05,2026-01-19,strict_prices,1100,1100,1100,0,0,22,1000,999,1,2.0,0,20,119,2,1,44,10
