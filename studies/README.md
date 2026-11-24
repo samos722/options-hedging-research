@@ -2,7 +2,7 @@
 
 | 研究 | 内容 | 继续入口 |
 |---|---|---|
-| [A 股年度尾部与 WW 条带](20261123_cn_annual_tail/README.md) | 每月 500 本、年度最差 300 本的整账净 P&L；与同账每日对冲比较 | [年度验收方案](20261123_cn_annual_tail/protocol.md) |
+| [A 股年度尾部与 WW 条带](20261123_cn_annual_tail/README.md) | 每月 500 本、年度最差 300 本的整账净 P&L，与同账每日对冲比较 | [五个完整年度的结果](20261123_cn_annual_tail/results.md) · [年度验收方案](20261123_cn_annual_tail/protocol.md) |
 | [A 股场内期权历史日行情](20261123_cn_listed_option_daily/README.md) | 上交所与深交所 ETF 期权、中金所股指期权的逐合约日数据、来源归档和成交量核对 | [实际覆盖与缺口](20261123_cn_listed_option_daily/results.md) · [逐品种计数](20261123_cn_listed_option_daily/coverage.csv) |
 | [A 股期权数据覆盖](20261123_cn_option_sources/README.md) | 15 个原估值日的三个股指、九只 ETF 期权及八份合约的日线抽查 | [逐品种结果与个股数据缺口](20261123_cn_option_sources/results.md) |
 | [hedging_20261123](hedging_20261123/README.md) | 中美 50–100 股卖出 call 账，策略、费用、完整日历与尾险 | [交接和下一窗口](../HANDOFF.md) · [美股费率结果](hedging_20261123/results/us/us_calendar_fee_results.md) · [深市组合对照](hedging_20261123/results/china/china_mirror_results.md) |

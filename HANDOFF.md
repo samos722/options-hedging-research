@@ -1,12 +1,12 @@
 # 研究交接 · 2026-11-23
 
-**当前 A 股尾部规则。** 每月 500 本，一年 6,000 本，按策略和每日对冲各自最差 300 本的整账净 P&L 均值严格比较。每份期权名义本金 300 万元。既有 PDF 的行业排名使用旧口径。[目标与年度验收](GOAL.md#A-股年度尾部验收) · [WW 行业账年度复核](studies/20261123_cn_annual_tail/README.md)
+**当前 A 股尾部规则。** 每月 500 本，一年 6,000 本，按策略和每日对冲各自最差 300 本的整账净 P&L 均值严格比较。每份期权名义本金 300 万元。既有 PDF 的行业排名使用旧口径。[目标与年度验收](GOAL.md#a-股年度尾部验收) · [WW 行业账年度复核](studies/20261123_cn_annual_tail/README.md)
 
 **A 股场内期权日行情。** 桌面仓库的 `outputs/20261123_cn_listed_option_daily/` 中已有沪深 ETF 期权及中金所股指期权历史数据。继续 A 股研究时先查实际价格覆盖与逐日成交量对账，深交所风险表和合约日线覆盖不同。此次交付为数据采集。[三所覆盖和缺口](studies/20261123_cn_listed_option_daily/results.md) · [字段和本地路径](studies/20261123_cn_listed_option_daily/README.md)
 
 **A 股数据进展。** 原深市 50 股研究的 15 个估值日已核实三个股指与九只 ETF 的期权日表或风险指标。新增八份 ETF 合约的单日价量抽查。继续国内研究时可从[逐品种覆盖及数据来源](studies/20261123_cn_option_sources/results.md)进入；当期个股场外报价、权利金和成交回执仍缺。
 
-打开 Git 仓库根目录（U 盘副本里的 `cms`）。接到“继续”时，先运行 `python research.py status`，再按下文核对 **2025-05-14 的美股 50 股窗口**。完整 U 盘带源缓存；仅从 GitHub 克隆也能复算下表及缺窗界。[Mac 设置](README.md) · [Windows 设置](WINDOWS.md)
+打开 Git 仓库根目录（U 盘副本里的 `cms`），用 `python research.py status` 核对旧账。当前 A 股行业 WW 年度复核已覆盖 2017、2021–2024 年，后续待补缺月，并在同一年度标准下核对周年日和实际可报单时点。下方美股窗口属于先前交接。[A 股逐年结果和覆盖](studies/20261123_cn_annual_tail/results.md) · [Mac 设置](README.md) · [Windows 设置](WINDOWS.md)
 
 ## 已经做到哪里
 
