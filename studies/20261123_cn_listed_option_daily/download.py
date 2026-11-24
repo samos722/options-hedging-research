@@ -293,10 +293,11 @@ def main():
                      for kind in kinds if kind.startswith("sh") or day >= date(2019, 12, 23)]
         else:
             with (OUT / "contracts.csv").open(encoding="utf-8-sig") as f:
-                tasks = [(r["venue"].lower() + "_bar", r["contract_id"]) for r in csv.DictReader(f)]
+                contracts = sorted(csv.DictReader(f), key=lambda r: (r["last_risk_date"], r["contract_id"]), reverse=True)
+                tasks = [(r["venue"].lower() + "_bar", r["contract_id"]) for r in contracts]
         if args.venue:
             tasks = [t for t in tasks if t[0].startswith(args.venue + "_")]
-        if args.venue == "sz":
+        if args.venue == "sz" and args.stage != "bars":
             tasks.sort(key=lambda x: x[1], reverse=True)
         run_jobs(db, tasks, args.workers)
 
