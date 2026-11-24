@@ -1,6 +1,6 @@
 # 报告入口
 
-当前 A 股年度报告将 2025 年已结清 5,500 本纳入选择，含交易成本归因和十页附录，每类组合一页比较 25 条规则。[逐类推荐 PDF](04_cn_annual_portfolios.pdf) · [变化与费用](../studies/20261123_cn_book_risk/results.md) · [十类决策表](../studies/20261123_cn_book_risk/decision_table.csv)
+A 股年度报告比较十类组合的 25 条规则，2025 年已结清的 5,500 本参与选择。入选规则是样本内研究候选：净增里省下的交易费只占一成多，其余来自慢对冲的持仓差，按逐本配对口径多数不过关。[逐类结果 PDF](04_cn_annual_portfolios.pdf) · [结果与读法](../studies/20261123_cn_book_risk/results.md) · [核查结果](../studies/20261124_audit/results.md) · [十类入选表](../studies/20261123_cn_book_risk/decision_table.csv)
 
 接手研究先读[当前交接](../HANDOFF.md)。最新费率与完整日历的讨论见[美股缺窗报告](../studies/hedging_20261123/results/us/us_calendar_fee_results.md)。
 

@@ -2,7 +2,7 @@
 
 这个项目比较 50–100 个不同股票标的的卖出 call 如何对冲。基准是每日尾盘逐股调回 delta 中性。目标是在卖方整本账的尾部约束内，提高扣除交易和资金费用后的 P&L。深市使用真实股票行情与模型 call。[研究目标](GOAL.md)
 
-接续 A 股研究时，先读交接文档。每月 500 本、每年 6,000 本，各取最差 300 本比较策略与每日的平均净 P&L，每份期权 300 万元。2025 年按已结清 5,500 本的最差 275 本纳入选规则。推荐报告附每类一页对比与交易成本归因。[研究交接](HANDOFF.md) · [当前十类组合推荐](studies/20261123_cn_book_risk/results.md) · [推荐表 PDF](deliverables/04_cn_annual_portfolios.pdf)
+接续 A 股研究时，先读交接文档。每月 500 本、每年 6,000 本，各取最差 300 本比较策略与每日的平均净 P&L，每份期权 300 万元。2025 年按已结清 5,500 本的最差 275 本纳入选规则。入选规则是样本内研究候选，报告附每类一页对比、交易成本归因和逐本配对诊断。[研究交接](HANDOFF.md) · [十类组合结果](studies/20261123_cn_book_risk/results.md) · [结果 PDF](deliverables/04_cn_annual_portfolios.pdf) · [2026-11-24 核查](studies/20261124_audit/results.md)
 
 ## 在 Mac 从 GitHub 开始
 
@@ -24,7 +24,7 @@ git pull --ff-only origin main
 
 | 命令（使用上述环境的 Python） | 能得到什么 |
 |---|---|
-| `python research.py status` | 从账本读取当前收益、ES95 和每个尚缺的已形成窗口，只需标准库 |
+| `python research.py status` | 从账本读取美股当前收益、ES95、每个尚缺的已形成窗口，以及 A 股十类的入选规则、节费与持仓差拆分，只需标准库 |
 | `python research.py check` | 离线核对报告、决策表的基础账、佣金重算和缺窗风险界 |
 | `python research.py reproduce` | 重建已登记的费率汇总、缺窗风险界和组合决策表，再复核现金账 |
 | `python research.py run us_fixed_book --help` | 查看自有美国存量组合的输入和计算入口 |

@@ -37,6 +37,10 @@ python3 maintenance/workspace.py check --local
 
 第一条在仓库内为已有报告建立相对快捷方式。第二条还会在专用父目录创建 `README.md`、`GOAL.md` 和 `reports/`，并按当前克隆目录名生成桌面首页。脚本保留已有文件，只迁移它识别的旧版首页链接。第三条适用于已恢复两份本机 PDF 和桌面导航的完整工作区，会核对两项原件的移动记录和全部快捷方式。只有第一份研究 PDF 随 Git 分发。
 
+Windows 上这些快捷方式是文件副本。改动 `HANDOFF.md`、`GOAL.md`、`WINDOWS.md` 或 `deliverables/` 后，运行 `python maintenance/workspace.py links --workspace --refresh` 重写父目录的副本，再运行 `check --local`。
+
+`python research.py reproduce` 会改写 `deliverables/decision_table.csv` 和两个美股缺窗账本，与已入库版本的差异在 1e-12 以内，属浮点噪声。复算后用 `git diff --stat` 确认，再用 `git restore` 还原这三个文件。
+
 `python3 maintenance/workspace.py inventory` 会按当前机器的文件元数据重新写入 `docs/FILE_INVENTORY.md` 和本地的 `maintenance/inventory.json`。日常检查使用 `check` 即可。
 
 ## 2026-11-23 整理记录

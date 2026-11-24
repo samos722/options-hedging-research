@@ -34,7 +34,25 @@ def status():
         unseen = sum(row["names"] == size and row["formation"] == "outside_source_dates"
                      for row in calendar)
         print(f'  Additional dates with unknown formation: {unseen}')
-    print('Next research task and Shenzhen evidence: HANDOFF.md')
+    china_status()
+    print('Evidence levels and next research task: HANDOFF.md')
+
+
+def china_status():
+    """One line per A-share portfolio type: the annual-test pick, what the gain is made of, and the paired test."""
+    study = ROOT / "studies" / "20261123_cn_book_risk"
+    with (study / "paired_tail.csv").open(encoding="utf-8", newline="") as source:
+        paired = list(csv.DictReader(source))
+    with (study / "decision_table.csv").open(encoding="utf-8", newline="") as source:
+        for row in csv.DictReader(source):
+            if row["rule"] == "daily":
+                print(f'CN {row["group"]:9s} | daily (no rule passed all 13 annual tails)')
+                continue
+            passed = sum(r["within_budget"] == "True" for r in paired
+                         if r["group"] == row["group"] and r["rule"] == row["rule"])
+            print(f'CN {row["group"]:9s} | in-sample pick {row["rule"]:13s} | gain {float(row["gain_bp"]):+6.1f} bp a year = '
+                  f'fees {float(row["saved_bp"]):+5.1f} + holdings {float(row["other_bp"]):+6.1f} | '
+                  f'2025 holdings {float(row["recent_other_bp"]):+5.1f} | paired tail within cost in {passed}/4 segments')
 
 
 def run_study(name, arguments=()):
