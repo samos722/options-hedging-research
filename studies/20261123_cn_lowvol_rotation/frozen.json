@@ -1,0 +1,7 @@
+{
+  "choice": "policy_switch",
+  "eligible": [
+    "policy_switch"
+  ],
+  "last_training_settlement": 20181210
+}
