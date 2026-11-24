@@ -2,6 +2,7 @@
 
 | 研究 | 内容 | 继续入口 |
 |---|---|---|
+| [A 股十类组合动态对冲](20261123_cn_portfolio_rotation/README.md) | 原费率重测九类，对照旧推荐并核验 2025 年已结清账 | [推荐变化](20261123_cn_portfolio_rotation/results.md) · [十类决策表](20261123_cn_portfolio_rotation/decision_table.csv) |
 | [A 股低波动组合动态调仓](20261123_cn_lowvol_rotation/README.md) | 相关性、Gamma、三组轮换、每日风险排序与 LPR 切换，含 2025 年 1–11 月起息账 | [结果与原费率](20261123_cn_lowvol_rotation/results.md) · [2025 逐月](20261123_cn_lowvol_rotation/interim2025.csv) |
 | [A 股低波动组合的小额调仓](20261123_cn_lowvol_daily/README.md) | 八项接近每日的调仓方法与 2012 年独立复算 | [十五项固定规则的边界](20261123_cn_lowvol_daily/results.md) |
 | [A 股十二类组合年度推荐](20261123_cn_portfolio_recommendations/README.md) | 2013–2024 年每月 500 本，七种个股调仓替代与每日同账比较 | [逐类推荐](20261123_cn_portfolio_recommendations/results.md) · [PDF](../deliverables/04_cn_annual_portfolios.pdf) |

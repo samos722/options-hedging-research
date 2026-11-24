@@ -2,7 +2,7 @@
 
 这个项目比较 50–100 个不同股票标的的卖出 call 如何对冲。基准是每日尾盘逐股调回 delta 中性。目标是在卖方整本账的尾部约束内，提高扣除交易和资金费用后的 P&L。深市使用真实股票行情与模型 call。[研究目标](GOAL.md)
 
-接续当前 A 股研究时，先读交接文档。每月 500 本、每年 6,000 本，各取最差 300 本比较策略与每日的平均净 P&L，每份期权 300 万元。[研究交接](HANDOFF.md) · [十二类组合推荐](studies/20261123_cn_portfolio_recommendations/results.md) · [推荐表 PDF](deliverables/04_cn_annual_portfolios.pdf)
+接续 A 股研究时，先读交接文档。每月 500 本、每年 6,000 本，各取最差 300 本比较策略与每日的平均净 P&L，每份期权 300 万元。[研究交接](HANDOFF.md) · [当前十类组合推荐](studies/20261123_cn_portfolio_rotation/results.md) · [推荐表 PDF](deliverables/04_cn_annual_portfolios.pdf)
 
 ## 在 Mac 从 GitHub 开始
 

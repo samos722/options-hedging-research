@@ -11,7 +11,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen.canvas import Canvas
 
 HERE = Path(__file__).resolve().parent
-OUTPUT = HERE.parents[1] / "deliverables/04_cn_annual_portfolios.pdf"
+OUTPUT = HERE.parents[1] / "outputs" / HERE.name / "historical_portfolios.pdf"
 GROUPS = {
     "r50": "随机 50 只",
     "r100": "随机 100 只",
@@ -44,6 +44,7 @@ def read_csv(name):
 
 
 def report(font, bold):
+    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     pdfmetrics.registerFont(TTFont("Body", str(font)))
     pdfmetrics.registerFont(TTFont("Bold", str(bold)))
     c = Canvas(str(OUTPUT), pagesize=A4, invariant=1)

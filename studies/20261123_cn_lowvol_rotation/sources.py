@@ -185,7 +185,7 @@ def extend_november(z, selected, q26, market):
 
         flag = flags(rate)
         ambiguous = extra.st.notna().to_numpy() & (rate == 0.1) & (flags(0.05) != flag)
-        if np.any(ambiguous & (extra.index <= 20261103)):
+        if np.any(ambiguous):
             raise ValueError(f"Official limit check needed for {code}")
         take = min(len(extra), len(dates) - n)
         newdates = extra.index.to_numpy()[:take]

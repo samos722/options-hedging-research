@@ -1,8 +1,10 @@
 # A 股逐类组合的年度对冲推荐
 
-随机 50／100 只、六行业分散、五个单一行业、成交额高低和波动率高低组合，以同账每日 Delta 为基准。此目录的 CSV 保存原七种替代的比较。当前推荐表已合入低波动组的 LPR 切换结果。[逐组合推荐](results.md) · [两页 PDF](../../deliverables/04_cn_annual_portfolios.pdf) · [低波动新增账](../20261123_cn_lowvol_rotation/results.md)
+本目录记录首轮十二类股票组合与原七种对冲替代。低波动后续单独测试 LPR 切换，当前十类推荐另有独立目录。[本轮历史结果](results.md) · [最新十类推荐及 PDF](../20261123_cn_portfolio_rotation/README.md) · [低波动新增账](../20261123_cn_lowvol_rotation/results.md)
 
 ## 复算
+
+此处 `make_pdf.py` 重建历史快照，保存至本地 `outputs/20261123_cn_portfolio_recommendations/historical_portfolios.pdf`。当前推荐 PDF 由[十类组合脚本](../20261123_cn_portfolio_rotation/publish.py)生成。
 
 在完整桌面仓库中，使用 Python 3.12 以及项目已有的 NumPy、pandas、SciPy、Numba 依赖。从本目录依次执行以下命令。生成 PDF 另需 ReportLab 和支持中文的 TrueType 字体，可传入 `--font` 与 `--bold`。
 

@@ -1,6 +1,6 @@
 # 报告入口
 
-当前 A 股年度尾部报告覆盖十二类组合、2013–2024 起息年，以及低波动 100 股的 2025 年 1–11 月阶段验证。[逐类推荐 PDF](04_cn_annual_portfolios.pdf) · [低波动逐年与费用](../studies/20261123_cn_lowvol_rotation/results.md) · [原七项方法逐年金额](../studies/20261123_cn_portfolio_recommendations/annual.csv)
+当前 A 股年度报告覆盖十类组合、2013–2024 起息年和 2025 年 1–11 月逐组阶段验证。[逐类推荐 PDF](04_cn_annual_portfolios.pdf) · [变化与费用](../studies/20261123_cn_portfolio_rotation/results.md) · [十类决策表](../studies/20261123_cn_portfolio_rotation/decision_table.csv)
 
 接手研究先读[当前交接](../HANDOFF.md)。最新费率与完整日历的讨论见[美股缺窗报告](../studies/hedging_20261123/results/us/us_calendar_fee_results.md)。
 
