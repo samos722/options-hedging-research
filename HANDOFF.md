@@ -1,5 +1,7 @@
 # 研究交接 · 2026-11-23
 
+**A 股场内期权日行情。** 桌面仓库的 `outputs/20261123_cn_listed_option_daily/` 中已有沪深 ETF 期权及中金所股指期权历史数据。继续 A 股研究时先查实际价格覆盖与逐日成交量对账，深交所风险表和合约日线覆盖不同。此次交付为数据采集。[三所覆盖和缺口](studies/20261123_cn_listed_option_daily/results.md) · [字段和本地路径](studies/20261123_cn_listed_option_daily/README.md)
+
 **A 股数据进展。** 原深市 50 股研究的 15 个估值日已核实三个股指与九只 ETF 的期权日表或风险指标。新增八份 ETF 合约的单日价量抽查。继续国内研究时可从[逐品种覆盖及数据来源](studies/20261123_cn_option_sources/results.md)进入；当期个股场外报价、权利金和成交回执仍缺。
 
 打开 Git 仓库根目录（U 盘副本里的 `cms`）。接到“继续”时，先运行 `python research.py status`，再按下文核对 **2025-05-14 的美股 50 股窗口**。完整 U 盘带源缓存；仅从 GitHub 克隆也能复算下表及缺窗界。[Mac 设置](README.md) · [Windows 设置](WINDOWS.md)
