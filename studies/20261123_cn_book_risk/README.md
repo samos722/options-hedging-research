@@ -2,6 +2,14 @@
 
 每类组合比较 25 条规则，沿用原始费率、起息日名册和 300 万元单份期权名义。2025 年已经结清的 5,500 本参与选择。推荐报告含十页附录，每类各一页；完整年度与不足全年的 2025 年均有单独账本统计。[推荐及归因](results.md) · [逐组合 PDF](../../deliverables/04_cn_annual_portfolios.pdf) · [研究登记](protocol.md)
 
+## 平均净 P&L 的来源
+
+追加复算使用已选的规则，在每一笔价格变化前读取两个策略各自实际持有的股数。两边期权的权利金和到期支付完全相同。净改善等于持仓差乘以随后价格变化，再加少付的交易费用（含冲击）和少付的持仓融资。155 个起息月、十类合计 775,000 本与原账逐本核对。每类组合的均值按账本等权。
+
+以随机 50 股为例，每本比每日多 162.50 万元，持股价差贡献 137.56 万元，少付交易成本 23.88 万元，少付融资 1.06 万元。把每只股票的下一段涨跌按方向分组，与此前五个有效报价区间累计涨跌反向时累计贡献 +924.81 万元，同向时 −787.63 万元，其余 +0.38 万元。这三项是每本账一年内逐股逐段的贡献之和。方向使用事后实现的价格变化，仅用来解释历史。在 2025 年已结清的高波动组，持股贡献为 −6.98 万元，交易节费 +42.75 万元，融资节省 +4.04 万元，合计净增 +39.81 万元。
+
+[逐类逐年人民币归因](gain_attribution.csv)含全样本和十三个起息期间。stock_cny、trading_saved_cny、financing_saved_cny 三项相加为 gain_cny。reversal_5_cny、continuation_5_cny 和 unclassified_5_cny 三项相加为 stock_cny。未分类包括前序区间不足和前期或当期价格净变动为零。more_stock_cny 与 less_stock_cny 从相对每日多持或少持的角度拆分同一持股价差。可在原逐本缓存上运行 [explain_gain.py](explain_gain.py) 复算。
+
 ## 复算
 
 在含原始本地行情缓存的仓库安装 maintenance/requirements-research.txt，然后依次运行本目录的 replay_books.py、summarize.py、verify.py。最后运行 publish.py 生成报告，需要 pandas、reportlab 和可嵌入的中文正体、粗体字体。默认字体为 Windows 等线，其他系统可传 --font 和 --bold。replay_books.py 支持 --start YYYYMM、--end YYYYMM 和 --threads，每月全部结清并校验后才写缓存，可断点续跑。

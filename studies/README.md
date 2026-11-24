@@ -2,7 +2,7 @@
 
 | 研究 | 内容 | 继续入口 |
 |---|---|---|
-| [A 股整本风险与交易成本归因](20261123_cn_book_risk/README.md) | 十类各比 25 条规则，2025 年 5,500 本纳入选择，每类一页附录 | [净损益及成本拆分](20261123_cn_book_risk/results.md) · [决策表](20261123_cn_book_risk/decision_table.csv) |
+| [A 股整本风险与交易成本归因](20261123_cn_book_risk/README.md) | 十类各比 25 条规则，2025 年 5,500 本纳入选择，每类一页附录 | [净损益及成本拆分](20261123_cn_book_risk/results.md) · [持股与融资归因](20261123_cn_book_risk/gain_attribution.csv) · [决策表](20261123_cn_book_risk/decision_table.csv) |
 | [A 股十类组合动态对冲](20261123_cn_portfolio_rotation/README.md) | 原费率重测九类，对照旧推荐并核验 2025 年已结清账 | [推荐变化](20261123_cn_portfolio_rotation/results.md) · [十类决策表](20261123_cn_portfolio_rotation/decision_table.csv) |
 | [A 股低波动组合动态调仓](20261123_cn_lowvol_rotation/README.md) | 相关性、Gamma、三组轮换、每日风险排序与 LPR 切换，含 2025 年 1–11 月起息账 | [结果与原费率](20261123_cn_lowvol_rotation/results.md) · [2025 逐月](20261123_cn_lowvol_rotation/interim2025.csv) |
 | [A 股低波动组合的小额调仓](20261123_cn_lowvol_daily/README.md) | 八项接近每日的调仓方法与 2012 年独立复算 | [十五项固定规则的边界](20261123_cn_lowvol_daily/results.md) |
