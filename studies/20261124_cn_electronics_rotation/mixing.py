@@ -5,6 +5,7 @@ import numpy as np
 from numba import njit
 
 from electronics import CACHE, CONTROL, MIX, SETTINGS, ex, prepare, run_months, stock_path
+from dynamic import linear_fee
 
 MIX_CACHE = CACHE / "mix"
 SHARES = (0., 1/3, .5, 2/3, 1.)
@@ -23,13 +24,14 @@ def intent(position, weight, target, band, opened, expiry, prev_units, live_unit
 
 
 @njit(cache=True)
-def split_contracts(spot, sd, adv, lim, delta, fix, option, day, raw, weights):
-    out = np.zeros((len(spot), len(weights), 2, 3))
+def split_contracts(spot, sd, adv, lim, delta, fix, option, day, raw, weights, split_fees=False):
+    out = np.zeros((len(spot), len(weights), 2, 4 if split_fees else 3))
     for i in range(len(spot)):
         for j, w in enumerate(weights):
             for high in range(2):
                 band_b = .0125 if high else .025
                 qa, qb, fees, fills = 0., 0., 0., 0
+                linear = 0.0
                 net = option[i]
                 open_a, open_b = False, False
                 closed = False
@@ -53,13 +55,17 @@ def split_contracts(spot, sd, adv, lim, delta, fix, option, day, raw, weights):
                             fee = ex.fee(external,s1,sd[i,t],adv[i,t])
                             net -= fee
                             fees += fee
+                            if split_fees:
+                                linear += linear_fee(external,s1)
                             fills += 1
                     if expiry and qa == 0 and qb == 0:
                         closed = True
                         break
                 if not closed:
                     raise ValueError("Unclosed sleeve in fixed-weight replay")
-                out[i,j,high] = np.array([net*ex.NOTIONAL,fees*ex.NOTIONAL,fills])
+                out[i,j,high,:3] = np.array([net*ex.NOTIONAL,fees*ex.NOTIONAL,fills])
+                if split_fees:
+                    out[i,j,high,3] = linear*ex.NOTIONAL
     return out
 
 

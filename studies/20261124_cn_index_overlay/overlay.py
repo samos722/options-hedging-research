@@ -16,6 +16,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent / "20261124_cn_frequency_frontier"))
 import frontier as base  # noqa: E402
+from dynamic import lot_order, linear_fee
 from frontier import DAILY, EVERY, BAND, WEEKEND, SHUFFLES, calendar_inputs, fee, market_inputs, reorder  # noqa: E402
 from simulator import contract_terms  # noqa: E402
 
@@ -31,13 +32,14 @@ BOOKS = 500
 
 
 @njit(cache=True, parallel=True)
-def positions(spot, sd, adv, limit, weekly, delta, fix, option, day, kinds, params, phase):
+def positions(spot, sd, adv, limit, weekly, delta, fix, option, day, kinds, params, phase, units=None):
     """Holdings after each quote's trade, plus net P&L, cost and fills, per contract and stock rule."""
     n, width = spot.shape
     held = np.zeros((len(kinds), n, width))
-    out = np.zeros((n, len(kinds), 3))
+    out = np.zeros((n, len(kinds), 3 if units is None else 4))
     for i in prange(n):
         for r in range(len(kinds)):
+            linear = 0.0
             kind, p = kinds[r], params[r]
             q, pnl, cost, count, pending = 0.0, option[i], 0.0, 0, False
             for t in range(1, width):
@@ -58,18 +60,26 @@ def positions(spot, sd, adv, limit, weekly, delta, fix, option, day, kinds, para
                     elif kind == WEEKEND:
                         dest = target if weekly[i, t] and abs(gap) > p else q
                 order = dest - q
-                if (limit[i, t] > 0 and order > 0) or (limit[i, t] < 0 and order < 0):
+                if units is not None:
+                    order = lot_order(order,q,expiry,units[i,t-1],units[i,t])
+                    dest = q + order
+                blocked = (limit[i,t] > 0 and order > 0) or (limit[i,t] < 0 and order < 0)
+                if blocked:
                     dest, order = q, 0.0
-                pending = due and dest != target
+                pending = due and blocked
                 if order != 0.0:
                     c = fee(order, price, sd[i, t], adv[i, t])
                     pnl -= c
                     cost += c
+                    if units is not None:
+                        linear += linear_fee(order,price)
                     count += 1
                 q = dest
                 held[r, i, t] = q
                 if expiry and q == 0.0:
                     break
+            if units is not None:
+                out[i,r,3] = linear
             out[i, r, 0], out[i, r, 1], out[i, r, 2] = pnl, cost, count
     return held, out
 

@@ -1,6 +1,6 @@
 # 卖出个股 call 的组合对冲研究
 
-研究 50–100 只不同 A 股的卖出一年期平值看涨期权怎样对冲。基准是每日收盘逐股调回 delta 中性。目标是在卖方整本账的尾部约束内，提高扣除交易和资金费用后的 P&L。使用真实深市股票行情、模型期权和模拟成交。[2014 与 2017 起息年的入选规则对每日](deliverables/13_cn_2014_2017.pdf) · [十类现行规则的可视化收益归因及过拟合检查](deliverables/12_cn_winner_attribution.pdf) · [组合风险触发、累计 Gamma 与现行逐本比较](deliverables/11_cn_book_triggers.pdf) · [10 号十类规则、对旧规增量和逐年尾差](deliverables/10_cn_portfolio_uplift.pdf) · [电子信息上一轮候选](deliverables/09_cn_electronics_rotation.pdf) · [原 19 条整手规则与十类年度表](deliverables/08_cn_strict_annual.pdf) · [研究目标](docs/GOAL.md) · [当前进度与下一步](HANDOFF.md) · [研究索引](studies/README.md)
+研究 50–100 只不同 A 股的卖出一年期平值看涨期权怎样对冲。基准是每日收盘逐股调回 delta 中性。在相同的逐年尾部约束下，10 号按净 P&L 排名，14 号按交易费用节省额排名。使用真实深市股票行情、模型期权和模拟成交。[14 号逐年保尾的节费规则](deliverables/14_cn_fee_objective.pdf) · [2014 与 2017 起息年的入选规则对每日](deliverables/13_cn_2014_2017.pdf) · [十类现行规则的可视化收益归因及过拟合检查](deliverables/12_cn_winner_attribution.pdf) · [组合风险触发、累计 Gamma 与现行逐本比较](deliverables/11_cn_book_triggers.pdf) · [10 号十类规则、对旧规增量和逐年尾差](deliverables/10_cn_portfolio_uplift.pdf) · [电子信息上一轮候选](deliverables/09_cn_electronics_rotation.pdf) · [原 19 条整手规则与十类年度表](deliverables/08_cn_strict_annual.pdf) · [研究目标](docs/GOAL.md) · [当前进度与下一步](HANDOFF.md) · [研究索引](studies/README.md)
 
 ## 运行
 
@@ -17,7 +17,7 @@ Mac 和 Linux 把 `.venv/Scripts/python` 换成 `.venv/bin/python`。Windows 上
 |---|---|
 | `python research.py status` | 从已入库的表格打印当前结果，只用标准库 |
 | `python research.py check` | 核对全部文档链接和已入库的表格 |
-| `python research.py check --books` | 另外从本地逐本缓存重新核对 04、06、07、08、09、10、11、12 的年度结果及归因、13 的两年对比，以及两种执行方式下的逐类排名 |
+| `python research.py check --books` | 另外从本地逐本缓存重新核对 04、06、07、08、09、10、11、12 的年度结果及归因、13 的两年对比、14 的逐类节费入选账，以及两种执行方式下的逐类排名 |
 | `python research.py check --local` | 另外要求仓库上一级目录里的导航副本是最新的 |
 | `python maintenance/workspace.py links` | 重写上一级目录里的导航副本 |
 

@@ -12,6 +12,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "20261124_cn_annual_objective"))
 import run as objective
 from sources import verified_table
+from dynamic import linear_fee
 
 RULES = ["daily", "week05", "wedfri05", "band03_slow_sells"]
 MENU = [
@@ -47,12 +48,13 @@ SCHEDULED_BAND = 10  # width[i,t] is the pre-order threshold for that market ses
 
 @njit(cache=True)
 def replay_menu(spot, sd, adv, limit, week, wed, delta, fix, option, day, raw, close5,
-                kinds, bands, width, gamma, easing):
-    out = np.zeros((len(spot), 2, len(kinds), 4))
+                kinds, bands, width, gamma, easing, split_fees=False):
+    out = np.zeros((len(spot), 2, len(kinds), 5 if split_fees else 4))
     stats = np.zeros((len(spot), len(kinds), len(STATS)))
     for i in range(len(spot)):
         for rounded in range(2):
             for r in range(len(kinds)):
+                linear = 0.0
                 kind, band = kinds[r], bands[r]
                 q, net, cost, count = 0.0, option[i], 0.0, 0
                 for t in range(1, spot.shape[1]):
@@ -113,6 +115,8 @@ def replay_menu(spot, sd, adv, limit, week, wed, delta, fix, option, day, raw, c
                         charge = fee(order, price, sd[i, t], adv[i, t])
                         net -= charge
                         cost += charge
+                        if split_fees:
+                            linear += linear_fee(order, price)
                         count += 1
                         q = want
                         if rounded and not initial and not expiry:
@@ -135,6 +139,8 @@ def replay_menu(spot, sd, adv, limit, week, wed, delta, fix, option, day, raw, c
                 out[i, rounded, r, 0] = net * NOTIONAL
                 out[i, rounded, r, 1] = cost * NOTIONAL
                 out[i, rounded, r, 2] = count
+                if split_fees:
+                    out[i, rounded, r, 4] = linear * NOTIONAL
     return out, stats
 
 

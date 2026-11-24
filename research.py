@@ -22,6 +22,7 @@ UPLIFT = STUDIES / "20261124_cn_portfolio_uplift"
 TRIGGER = STUDIES / "20261124_cn_book_trigger"
 ATTRIBUTION = STUDIES / "20261124_cn_winner_attribution"
 COHORTS = STUDIES / "20261124_cn_2014_2017"
+FEES = STUDIES / "20261124_cn_fee_objective"
 
 
 def rows(path):
@@ -48,6 +49,10 @@ def status():
         print(f'  {r["group"]} | {r["rule"]} | incremental {float(r["uplift_bp"]):+.2f} bp'
               f' | extra fee saving {float(r["incremental_saved_bp"]):+.2f} bp | bootstrap joint {float(r["joint_rate"]):.1%}')
     print("Frozen rules, report 12 cash attribution and selection risk: studies/20261124_cn_winner_attribution/results.md")
+    print("Report 14, maximum trading-cost saving under the same annual tail constraint:")
+    for r in rows(FEES / "decisions.csv"):
+        print(f'  {r["group"]:9s} | {r["rule"]:22s} | saved {float(r["saved_bp"]):.2f} bp'
+              f' | weakest tail {float(r["worst_tail_bp"]):+.2f} bp | month bootstrap {float(r["all13_rate"]):.1%}')
     print("Evidence levels and next research task: HANDOFF.md")
 
 
@@ -221,6 +226,7 @@ def check(local, books=False):
         assert r["prior_rule"] == base["rule"]
         for col,increment in (("gain_bp","uplift_bp"),("saved_bp","incremental_saved_bp"),("other_bp","incremental_other_bp")):
             assert abs(float(r[col])-float(base[col])-float(r[increment]))<2e-8
+    subprocess.run([sys.executable, str(FEES / "verify.py")] + (["--books"] if books else []), check=True)
     check_cohorts()
     check_attribution()
     check_triggers()
@@ -247,7 +253,7 @@ def main():
     actions.add_parser("status", help="Print the current results from the committed tables")
     command = actions.add_parser("check", help="Verify links and the committed tables offline")
     command.add_argument("--local", action="store_true", help="Also require current navigation copies beside the repository")
-    command.add_argument("--books", action="store_true", help="Recompute joint rankings from local 04/06/07/08/09/10/11/12/13 book ledgers")
+    command.add_argument("--books", action="store_true", help="Recompute joint rankings from local 04/06/07/08/09/10/11/12/13/14 book ledgers")
     args = parser.parse_args()
     if args.action == "status":
         status()

@@ -35,6 +35,20 @@ def fee(order, price, sd, adv):
 
 
 @njit(cache=True)
+def lot_order(gap, holding, expiry, prior_units, live_units):
+    if expiry or gap == 0.0:
+        return gap
+    lots = np.sign(gap) * np.floor(abs(gap) * prior_units / 100 + .5)
+    lots = max(lots, -np.floor(holding * live_units / 100 + 1e-9))
+    return 100 * lots / live_units
+
+
+@njit(cache=True)
+def linear_fee(order, price):
+    return abs(order) * price * (.0002 if order > 0 else .0007)
+
+
+@njit(cache=True)
 def weekday_target(q, target, half, weekly):
     return min(max(q, target - half), target + half) if weekly else q
 
@@ -55,13 +69,15 @@ def separate(
     stress,
     easing,
     band_mix=False,
+    units=None,
 ):
     slots = 23 if band_mix else 17
-    out = np.zeros((len(spot), slots, 4))
+    out = np.zeros((len(spot), slots, 4 if units is None else 5))
     for i in range(len(spot)):
         life = np.sum(trade_day[i] >= 0)
         for slot in range(slots):
             q, pnl, cost, count = 0.0, option[i], 0.0, 0
+            linear = 0.0
             for t in range(1, life):
                 day = trade_day[i, t]
                 price, prior = spot[i, t], spot[i, t - 1]
@@ -117,12 +133,17 @@ def separate(
                             threshold = 0.02 if (high or gamma[i, t - 1]) else 0.05
                             dest = target if rotate or abs(gap) > threshold else q
                 order = dest - q
+                if units is not None:
+                    order = lot_order(order, q, t >= fix[i], units[i,t-1], units[i,t])
+                    dest = q + order
                 if (limit[i, t] > 0 and order > 0) or (limit[i, t] < 0 and order < 0):
                     dest, order = q, 0.0
                 if order:
                     c = fee(order, price, sd[i, t], adv[i, t])
                     pnl -= c
                     cost += c
+                    if units is not None:
+                        linear += linear_fee(order, price)
                     count += 1
                 q = dest
                 if t >= fix[i] and q == 0:
@@ -131,16 +152,18 @@ def separate(
             out[i, slot, 0] = pnl * NOTIONAL
             out[i, slot, 1] = cost * NOTIONAL
             out[i, slot, 2] = count
+            if units is not None:
+                out[i, slot, 4] = linear * NOTIONAL
     return out
 
 
 @njit(cache=True, parallel=True)
-def priority(ids, high, tick, spot, sd, adv, limit, delta, fix, option, day0):
+def priority(ids, high, tick, spot, sd, adv, limit, delta, fix, option, day0, units=None):
     # The rank uses holdings and quotes available before the current close.
     # A missing quote can consume a slot but can never fill an order.
     books, names = ids.shape
     quota = (names + 3) // 4
-    out = np.zeros((books, 4))
+    out = np.zeros((books, 4 if units is None else 5))
     for b in prange(books):
         q = np.zeros(names)
         last = np.zeros(names, np.int32)
@@ -148,6 +171,7 @@ def priority(ids, high, tick, spot, sd, adv, limit, delta, fix, option, day0):
         opened = np.zeros(names, np.bool_)
         score = np.zeros(names)
         risk = np.zeros(names)
+        linear = 0.0
         pnl = option[ids[b]].sum()
         costs, trades, ends = 0.0, 0, 0
         for d in range(1, tick.shape[1]):
@@ -185,6 +209,10 @@ def priority(ids, high, tick, spot, sd, adv, limit, delta, fix, option, day0):
                 if (expiry or not opened[j] or ranked or abs(gap) > 0.05) and not (
                     (limit[i, t] > 0 and gap > 0) or (limit[i, t] < 0 and gap < 0)
                 ):
+                    if units is not None:
+                        gap = lot_order(gap, q[j], expiry, units[i,p], units[i,t])
+                        target = q[j] + gap
+                        linear += linear_fee(gap, price)
                     if gap:
                         c = fee(gap, price, sd[i, t], adv[i, t])
                         pnl -= c
@@ -202,6 +230,8 @@ def priority(ids, high, tick, spot, sd, adv, limit, delta, fix, option, day0):
         out[b, 0] = pnl * NOTIONAL
         out[b, 1] = costs * NOTIONAL
         out[b, 2] = trades
+        if units is not None:
+            out[b, 4] = linear * NOTIONAL
     return out
 
 

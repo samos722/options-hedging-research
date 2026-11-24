@@ -19,6 +19,7 @@ import one_sided  # noqa: E402
 import overlay as shared  # noqa: E402
 from evaluate import memberships  # noqa: E402
 from frontier import NOTIONAL, SHUFFLES, calendar_inputs, fee, market_inputs, reorder  # noqa: E402
+from dynamic import lot_order, linear_fee
 from inputs import date_table  # noqa: E402
 from simulator import contract_terms  # noqa: E402
 
@@ -73,11 +74,12 @@ def phi(x):
 
 
 @njit(cache=True, parallel=True)
-def ledger(spot, sd, adv, limit, flags, delta, d1, scale, cum, beta, fix, option, day, kinds, first, second, flag, phase):
+def ledger(spot, sd, adv, limit, flags, delta, d1, scale, cum, beta, fix, option, day, kinds, first, second, flag, phase, units=None):
     """Net P&L, trading cost, fills and a settled marker per contract and rule, in units of one contract's notional."""
-    out = np.zeros((len(spot), len(kinds), 4))
+    out = np.zeros((len(spot), len(kinds), 4 if units is None else 5))
     for i in prange(len(spot)):
         for r in range(len(kinds)):
+            linear = 0.0
             kind, a, b, f = kinds[r], first[r], second[r], flag[r]
             q, pnl, cost, count, pending, anchor = 0.0, option[i], 0.0, 0, False, 0
             for t in range(1, spot.shape[1]):
@@ -118,13 +120,19 @@ def ledger(spot, sd, adv, limit, flags, delta, d1, scale, cum, beta, fix, option
                             own -= beta[i] * (cum[i, t - 1] - cum[i, s])
                         dest = phi(d1[i, t - 1] - own / scale[i, t - 1])
                 order = dest - q
-                if (limit[i, t] > 0 and order > 0) or (limit[i, t] < 0 and order < 0):
+                if units is not None:
+                    order = lot_order(order, q, expiry, units[i,t-1], units[i,t])
+                    dest = q + order
+                blocked = (limit[i, t] > 0 and order > 0) or (limit[i, t] < 0 and order < 0)
+                if blocked:
                     dest, order = q, 0.0
-                pending = due and dest != target
+                pending = due and blocked
                 if order != 0.0:
                     c = fee(order, price, sd[i, t], adv[i, t])
                     pnl -= c
                     cost += c
+                    if units is not None:
+                        linear += linear_fee(order, price)
                     count += 1
                     if full:
                         anchor = t - 1
@@ -132,6 +140,8 @@ def ledger(spot, sd, adv, limit, flags, delta, d1, scale, cum, beta, fix, option
                 if expiry and q == 0.0:
                     out[i, r, 3] = 1.0
                     break
+            if units is not None:
+                out[i, r, 4] = linear
             out[i, r, 0], out[i, r, 1], out[i, r, 2] = pnl, cost, count
     return out
 

@@ -22,7 +22,7 @@ CONTROLS = ["daily", "week05", "wedfri05", "band02"]
 assert len(set(NEW)) == 49 and not set(NEW).intersection(previous.ALL)
 
 
-def contract_paths(args, raw, market):
+def contract_paths(args, raw, market, split_fees=False):
     spot, sd, adv, limit, weekly, delta, width, gamma, fix, option, day = args
     flags = obj.check_days(market, weekly, day, fix)
     wed, bi = flags[obj.WED], flags[obj.BIWEEK]
@@ -32,9 +32,9 @@ def contract_paths(args, raw, market):
     def run(mask, kinds, bands, widths=width):
         out, _ = ex.replay_menu(spot,sd,adv,limit,mask,wed,delta,fix,option,day,raw,
                                 np.full_like(raw,np.nan),np.array(kinds),np.array(bands),
-                                widths,gamma,np.empty(0,dtype=bool))
+                                widths,gamma,np.empty(0,dtype=bool),split_fees)
         assert (out[:, 1, :, 3] == 1).all()
-        return out[:, 1, :, :2]
+        return out[:, 1][:,:,[0,1,4]] if split_fees else out[:, 1, :, :2]
     full = run(weekly, [ex.DAILY,ex.WEEK,ex.TWICE,ex.BAND,ex.WEEK,ex.WEEK,ex.WEEK,ex.EDGE,ex.EDGE],
                [0,.05,.05,.02,.03,.08,.12,.03,.08])
     result = dict(zip(CONTROLS + CORE[:5], full.transpose(1,0,2), strict=True))

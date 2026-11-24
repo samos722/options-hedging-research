@@ -11,6 +11,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "20261124_cn_portfolio_uplift"))
 from portfolio_paths import ex, obj, old
 from inputs import P3
+from dynamic import linear_fee
 
 CACHE = obj.ROOT / "outputs" / HERE.name
 RULES = ["branch_final", "branch_g025", "cum_gamma"]
@@ -119,9 +120,9 @@ def select_risk(ids, hist, x, available, trigger, chosen):
 
 
 @njit(cache=True,parallel=True)
-def replay(ids, phase, period, tick, data, wk, hists, short, fix, option, mode, trigger):
+def replay(ids, phase, period, tick, data, wk, hists, short, fix, option, mode, trigger, split_fees=False):
     # Modes 0/1 are branch final/G025, 2 is literal cumulative gamma, 3/4 are cash controls.
-    out = np.empty((len(ids),4))
+    out = np.empty((len(ids),5 if split_fees else 4))
     for b in prange(len(ids)):
         members = ids[b]
         n = len(members)
@@ -134,6 +135,7 @@ def replay(ids, phase, period, tick, data, wk, hists, short, fix, option, mode, 
         last_x = np.zeros(n)
         accumulated = np.zeros(n)
         last_fill = np.full(n,-1)
+        linear = 0.0
         risk_orders = 0
         want = np.zeros(n,np.bool_)
         due = np.zeros(n,np.bool_)
@@ -197,6 +199,8 @@ def replay(ids, phase, period, tick, data, wk, hists, short, fix, option, mode, 
                         q[i] = target if expiry else q[i]+order
                         net[i] -= cost
                         costs[i] += cost
+                        if split_fees:
+                            linear += linear_fee(order,price)
                         opened[i] = True
                         accumulated[i] = 0.
                         last_fill[i] = t
@@ -207,6 +211,8 @@ def replay(ids, phase, period, tick, data, wk, hists, short, fix, option, mode, 
         out[b,1] = costs.sum()*NOTIONAL
         out[b,2] = done.sum()
         out[b,3] = risk_orders
+        if split_fees:
+            out[b,4] = linear*NOTIONAL
     return out
 
 

@@ -4,6 +4,7 @@
 
 | 研究 | 回答什么 | 结论入口 |
 |---|---|---|
+| [原费率下逐年保尾的节费排名](20261124_cn_fee_objective/results.md) | 每类可节省的费税及冲击、与 P&L 入选者的取舍，实券 ETF 和整月重抽 | [逐组选择](20261124_cn_fee_objective/decisions.csv) · [14 报告](../deliverables/14_cn_fee_objective.pdf) |
 | [2014 与 2017 起息账的差异](20261124_cn_2014_2017/results.md) | 两批账相对每日的差距来自哪些成交、哪些实际月份 | [逐类现金账](20261124_cn_2014_2017/annual.csv) · [13 报告](../deliverables/13_cn_2014_2017.pdf) |
 | [现行规则的逐笔归因与选样风险](20261124_cn_winner_attribution/results.md) | 买卖方向、时间和费用从何处产生改善，计入候选数量后哪些增量仍有证据 | [归因汇总](20261124_cn_winner_attribution/summary.csv) · [12 报告](../deliverables/12_cn_winner_attribution.pdf) |
 | [组合风险触发与累计 Gamma](20261124_cn_book_trigger/results.md) | 低成交额在内的十类，三条规则对每日年度尾部、10 号均值和整月重抽的结果 | [费用归因与重抽](20261124_cn_book_trigger/summary.csv) · [11 报告](../deliverables/11_cn_book_triggers.pdf) |

@@ -10,7 +10,7 @@ from scipy.special import ndtr, ndtri
 sys.path.insert(
     0, str(Path(__file__).resolve().parents[1] / "20261123_cn_lowvol_rotation")
 )
-from dynamic import fee, pd_anniversary_session, weekday_target
+from dynamic import fee, linear_fee, lot_order, pd_anniversary_session, weekday_target
 from inputs import date_table
 from simulator import NOTIONAL, contract_terms
 
@@ -99,7 +99,8 @@ def book_beta(history, ids):
 @njit(cache=True, parallel=True)
 def portfolio(ids, betas, sectors, data, week, due, option, modes):
     books, names = ids.shape
-    out = np.zeros((books, len(modes), 4))
+    rounded = data.shape[2] == 13
+    out = np.zeros((books, len(modes), 5 if rounded else 4))
     for b in prange(books):
         ix = ids[b]
         sec = sectors[ix]
@@ -117,6 +118,7 @@ def portfolio(ids, betas, sectors, data, week, due, option, modes):
             positive = np.zeros(buckets)
             negative = np.zeros(buckets)
             unit_cost = np.zeros(names)
+            linear = 0.0
             costs, trades, closed = 0.0, 0, 0
             hedge, equity, peak, stressed = 0.0, 0.0, 0.0, False
             for day in range(1, len(week)):
@@ -180,11 +182,16 @@ def portfolio(ids, betas, sectors, data, week, due, option, modes):
                     hedge += carry
                     change += carry - f[10]
                     order = dest[j] - q[j]
+                    if rounded:
+                        order = lot_order(order, q[j], expiry, f[11], f[12])
+                        dest[j] = q[j] + order
                     if order != 0 and not (
                         (f[8] > 0 and order > 0) or (f[8] < 0 and order < 0)
                     ):
                         c = fee(order, f[5], f[6], f[7])
                         costs += c
+                        if rounded:
+                            linear += linear_fee(order, f[5])
                         change -= c
                         q[j] = dest[j]
                         trades += 1
@@ -209,4 +216,6 @@ def portfolio(ids, betas, sectors, data, week, due, option, modes):
             out[b, k, 0] = net * NOTIONAL
             out[b, k, 1] = costs * NOTIONAL
             out[b, k, 2] = trades
+            if rounded:
+                out[b, k, 4] = linear * NOTIONAL
     return out
