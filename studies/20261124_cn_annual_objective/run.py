@@ -1,4 +1,4 @@
-"""Replay the fifteen registered rules on the annual report's books, on real and order-shuffled paths.
+"""Replay the registered rules of both rounds on the annual report's books, on real and order-shuffled paths.
 
 Book ledgers go to the ignored outputs folder; summarize.py scores them and applies the registered choices.
 """
@@ -27,8 +27,8 @@ CACHE = ROOT / "outputs" / HERE.name
 ANNUAL_BOOKS = ROOT / "outputs" / "20261123_cn_book_risk"
 GROUPS = base.GROUPS
 KEEP = ("S", "sd", "adv", "mk", "lim", "dm", "history")
-DAILY, EVERY, SLOW_SELLS, CHECK, PARTIAL, IDIO, LAG = range(7)
-FRI, MON, TUE, WED, THU, BIWEEK = range(6)
+DAILY, EVERY, SLOW_SELLS, CHECK, PARTIAL, IDIO, LAG, BUY_CAP, SELL_CAP, EDGE = range(10)
+FRI, MON, TUE, WED, THU, BIWEEK, WEDFRI = range(7)
 NEVER = 9.0
 MENU = [  # name, kind, first parameter, second parameter, check-day flag
     ("daily", DAILY, 0.0, 0.0, FRI),
@@ -48,9 +48,23 @@ MENU = [  # name, kind, first parameter, second parameter, check-day flag
     ("lag10_idio", LAG, 10.0, 1.0, FRI),
     ("lag5", LAG, 5.0, 0.0, FRI),
 ]
+SECOND_ROUND = [  # neighbours of the week-end band, registered after the first round
+    ("daily", DAILY, 0.0, 0.0, FRI),
+    ("week05", CHECK, 0.05, NEVER, FRI),
+    ("week00", CHECK, 0.0, NEVER, FRI),
+    ("week03", CHECK, 0.03, NEVER, FRI),
+    ("week08", CHECK, 0.08, NEVER, FRI),
+    ("week05_cap15", CHECK, 0.05, 0.15, FRI),
+    ("week05_cap20", CHECK, 0.05, 0.20, FRI),
+    ("week05_cap30", CHECK, 0.05, 0.30, FRI),
+    ("week05_buycap10", BUY_CAP, 0.05, 0.10, FRI),
+    ("week05_sellcap10", SELL_CAP, 0.05, 0.10, FRI),
+    ("wedfri05", CHECK, 0.05, NEVER, WEDFRI),
+    ("week05_edge", EDGE, 0.05, 0.0, FRI),
+]
 RULES = [m[0] for m in MENU]
+RULES2 = [m[0] for m in SECOND_ROUND]
 PROBE = [("lag0", LAG, 0.0, 0.0, FRI)]  # must reproduce the daily ledger; dropped before saving
-KINDS, FIRST, SECOND, FLAG = (np.array([m[i] for m in MENU + PROBE]) for i in (1, 2, 3, 4))
 
 
 @njit(cache=True)
@@ -83,6 +97,14 @@ def ledger(spot, sd, adv, limit, flags, delta, d1, scale, cum, beta, fix, option
                         dest = target if gap > 0 or -gap > a else q
                     elif kind == CHECK:
                         dest = target if (flags[f, i, t] and abs(gap) > a) or abs(gap) > b else q
+                    elif kind == BUY_CAP:
+                        dest = target if (flags[f, i, t] and abs(gap) > a) or gap > b else q
+                    elif kind == SELL_CAP:
+                        dest = target if (flags[f, i, t] and abs(gap) > a) or -gap > b else q
+                    elif kind == EDGE:
+                        dest = q
+                        if flags[f, i, t] and abs(gap) > a:
+                            dest = target - a if gap > 0 else target + a
                     elif kind == PARTIAL:
                         dest = q + a * gap
                     elif kind == IDIO and not (flags[f, i, t] and abs(gap) > a):
@@ -148,15 +170,16 @@ def check_days(market, weekly, day, fix):
     at = np.maximum(day, 0)
     alive = valid & (np.arange(day.shape[1]) <= fix[:, None])  # the source marks its final session as a week end
     np.testing.assert_array_equal(weekly[alive], last[at][alive])
-    flags = np.zeros((6,) + day.shape, bool)
+    flags = np.zeros((7,) + day.shape, bool)
     flags[FRI] = weekly
     for j, f in enumerate((MON, TUE, WED, THU)):
         flags[f] = valid & (weekday[at] == j)
     flags[BIWEEK] = weekly & (before[at] % 2 == 0)
+    flags[WEDFRI] = weekly | flags[WED]
     return flags
 
 
-def replay(z, month, market):
+def replay(z, month, market, menu=MENU):
     """All rules on the real path and the three shuffled paths: (path, contract, rule, 4)."""
     real = calendar_inputs({k: z[k] for k in KEEP[:6]}, market)[4]
     spot, sd, adv, limit, weekly, delta, _width, _gamma, fix, option, day = real
@@ -164,6 +187,7 @@ def replay(z, month, market):
     tau, active = tenor(z["dm"])
     beta = shared.betas(z["history"], z["history"].mean(axis=0))
     phase = np.random.default_rng([9100, month]).integers(0, 420, size=len(spot))
+    kinds, first, second, flag = (np.array([m[i] for m in menu + PROBE]) for i in (1, 2, 3, 4))
     out = []
     for path in ["real", *range(SHUFFLES)]:
         s, lim, d = spot, limit, delta
@@ -177,13 +201,13 @@ def replay(z, month, market):
         d1, scale = moneyness(s, sd, tau, active)
         np.testing.assert_allclose(ndtr(d1)[active], d[active], rtol=0, atol=1e-12)
         got = ledger(s, sd, adv, lim, flags, d, d1, scale, factor(s, day, len(market)), beta, fix, option, day,
-                     KINDS, FIRST, SECOND, FLAG, phase)
+                     kinds, first, second, flag, phase)
         np.testing.assert_allclose(got[:, -1, :2], got[:, 0, :2], rtol=0, atol=1e-9)  # zero lag is the daily rule
         out.append(got[:, :-1])
     return np.stack(out)
 
 
-def reconcile(out, sample, month):
+def reconcile(out, sample, month, shared_rules=("daily", "every5", "week05"), names=RULES):
     """Rows the frequency study kept, after checking the shared rules against both earlier contract ledgers."""
     with np.load(base.CACHE / f"{sample}_{month}.npz") as saved:
         earlier = [saved["real"], *saved["shuffled"]]
@@ -199,12 +223,13 @@ def reconcile(out, sample, month):
                 j += 1
         assert j == len(earlier[0])
     for k in range(len(out)):
-        for rule in ("daily", "every5", "week05"):
-            np.testing.assert_allclose(out[k][mask][:, RULES.index(rule), :3], earlier[k][:, base.RULES.index(rule)],
+        for rule in shared_rules:
+            np.testing.assert_allclose(out[k][mask][:, names.index(rule), :3], earlier[k][:, base.RULES.index(rule)],
                                        rtol=0, atol=1e-9)
         rule = "band03_slow_sells"
-        np.testing.assert_allclose(out[k][mask][:, RULES.index(rule), :3], sided[k][:, one_sided.RULES.index(rule), :3],
-                                   rtol=0, atol=1e-9)
+        if rule in names:
+            np.testing.assert_allclose(out[k][mask][:, names.index(rule), :3], sided[k][:, one_sided.RULES.index(rule), :3],
+                                       rtol=0, atol=1e-9)
     return mask
 
 
@@ -254,24 +279,60 @@ def save(payload, name):
     print("settled", name, flush=True)
 
 
-def main():
+def second_roster(z, month, market, sample):
+    valid = np.flatnonzero(z["dm"][:, 0] == z["first_session"])
+    out = replay({k: z[k][valid] for k in KEEP}, month, market, SECOND_ROUND)
+    payload = {}
+    with np.load(CACHE / f"{month}.npz") as first:
+        for group, ids in memberships(z, month):
+            if group not in GROUPS:
+                continue
+            picked = out[:, np.searchsorted(valid, ids)]
+            assert (picked[..., 3] > 0).all(), (group, month)
+            books = picked[..., :3].sum(axis=2)
+            np.testing.assert_allclose(books[0][:, :2], first[group][:, :2], rtol=0, atol=1e-9)  # daily and week05
+            payload[group] = books[0]
+            payload[group + "_shuffled"] = books[1:, :, :, :2].astype(np.float32)
+    return payload
+
+
+def second_outside(z, month, market):
+    out = replay(z, month, market, SECOND_ROUND)
+    mask = reconcile(out, "outside", month, ("daily", "week05"), RULES2)
+    kept = out[:, mask]
+    assert (kept[..., 3] > 0).all(), month
+    payload = {}
+    with np.load(CACHE / f"outside_{month}.npz") as first:
+        for j, (group, names) in enumerate((("r50", 50), ("r100", 100))):
+            rng = np.random.default_rng([9300, month, j, 1])
+            ids = np.argsort(rng.random((500, kept.shape[1])), axis=1)[:, :names]
+            books = kept[:, ids][..., :3].sum(axis=2)
+            np.testing.assert_allclose(books[0][:, :2], first[group][:, :2], rtol=0, atol=1e-9)
+            payload[group] = books[0]
+            payload[group + "_shuffled"] = books[1:, :, :, :2].astype(np.float32)
+    return payload
+
+
+def main(second):
     market = market_inputs()
+    tag = "second_" if second else ""
+    roster, outside = (second_roster, second_outside) if second else (roster_month, outside_month)
     for path in sorted(base.MONTHS.glob("*.npz")):
         month = int(path.stem.replace("-", ""))
-        if not (CACHE / f"{month}.npz").exists():
+        if not (CACHE / f"{tag}{month}.npz").exists():
             with np.load(path, allow_pickle=True) as source:
-                save(roster_month(dict(source), month, market, "roster"), month)
+                save(roster(dict(source), month, market, "roster"), f"{tag}{month}")
     for month, z in base.prepare_2025(market, GROUPS):
-        if not (CACHE / f"{month}.npz").exists():
-            save(roster_month(z, month, market, "y2025"), month)
+        if not (CACHE / f"{tag}{month}.npz").exists():
+            save(roster(z, month, market, "y2025"), f"{tag}{month}")
         if month == 202511:
             break
-    pending = [m for m in base.universe.MAIN if not (CACHE / f"outside_{m}.npz").exists()]
+    pending = [m for m in base.universe.MAIN if not (CACHE / f"{tag}outside_{m}.npz").exists()]
     if pending:
         for sample, month, z in shared.cohorts(market):
             if sample == "outside" and month in pending:
-                save(outside_month(z, month, market), f"outside_{month}")
+                save(outside(z, month, market), f"{tag}outside_{month}")
 
 
 if __name__ == "__main__":
-    main()
+    main("--second" in sys.argv)

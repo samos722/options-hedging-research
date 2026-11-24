@@ -11,6 +11,7 @@ STUDIES = ROOT / "studies"
 ANNUAL = STUDIES / "20261123_cn_book_risk"
 FRONTIER = STUDIES / "20261124_cn_frequency_frontier"
 ONE_SIDED = STUDIES / "20261124_cn_one_sided"
+OBJECTIVE = STUDIES / "20261124_cn_annual_objective"
 
 
 def rows(path):
@@ -41,6 +42,13 @@ def status():
             mark = "  <- registered choice" if row["chosen"] == "True" else ""
             print(f'  {row["rule"]:18s} | fees saved {float(row["saved_bp"]):5.1f} | paired worst 5% {float(row["paired_tail_bp"]):7.1f}'
                   f' | within budget in {row["cells_within_budget"]}/{row["cells"]} cells{mark}')
+    print("Annual tail objective: the week-end 0.05 band by portfolio (13 issuance periods; 39 shuffled cells)")
+    for row in rows(OBJECTIVE / "ranking.csv"):
+        if row["rule"] == "week05":
+            print(f'  {row["group"]:9s} | gain {float(row["gain_bp"]):6.1f} = fees {float(row["saved_bp"]):5.1f} + holdings'
+                  f' {float(row["other_bp"]):6.1f} | annual tail above daily in {row["passed"]}/{row["periods"]}'
+                  f' | shuffled: {int(float(row["stress_passed"]))}/{int(float(row["stress_cells"]))},'
+                  f' worst {float(row["stress_tail_min_bp"]):7.1f}')
     print("Evidence levels and the next research task: HANDOFF.md")
 
 
@@ -57,7 +65,14 @@ def check(local):
     eligible = [r for r in menu if r["eligible"] == "True"]
     best = max(eligible, key=lambda r: float(r["saved_bp"]))["rule"] if eligible else "daily"
     assert chosen == ([best] if eligible else []), "frontier choice no longer follows the registered rule"
+    scored = rows(OBJECTIVE / "annual.csv")
+    assert len(scored) == 10 * 39 * 13, "tail-objective table changed shape"
+    for row in scored:
+        assert abs(float(row["gain_bp"]) - float(row["saved_bp"]) - float(row["other_bp"])) < 2e-4
+    assert not any(r["replaces_week05"] == "True" for r in rows(OBJECTIVE / "second_verdict.csv")), \
+        "a second-round rule now meets the registered test; the recommendation must be revisited"
     print(f"Verified {len(annual)} annual rows, {len(decisions)} picks and the registered frontier choice ({best}).")
+    print(f"Verified {len(scored)} tail-objective rows; no second-round rule replaces the week-end 0.05 band.")
     status()
 
 

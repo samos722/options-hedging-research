@@ -8,7 +8,7 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from run import ANNUAL_BOOKS, CACHE, GROUPS, NOTIONAL, RULES, SHUFFLES  # noqa: E402
+from run import ANNUAL_BOOKS, CACHE, GROUPS, NOTIONAL, RULES, RULES2, SHUFFLES  # noqa: E402
 from replay_books import RULESET  # noqa: E402
 
 YEARS = list(range(2013, 2026))
@@ -42,6 +42,13 @@ def load(group, year):
     return np.concatenate(real), np.concatenate(shuffled, axis=1)
 
 
+def load_second(group, year):
+    scale = 10000 / names_in(group)
+    parts = [np.load(CACHE / f"second_{month}.npz") for month in months(year)]
+    real = np.concatenate([z[group] for z in parts]) * np.array([scale, scale, 1.0])
+    return real, np.concatenate([z[group + "_shuffled"].astype(float) for z in parts], axis=1) * scale
+
+
 def score(net, cost=None):
     """Mean gain and separately sorted worst-5% gain against column 0."""
     k = len(net) // 20
@@ -52,13 +59,13 @@ def score(net, cost=None):
     return out, k
 
 
-def yearly():
+def yearly(loader=load, real_rules=MERGED, stress_rules=RULES):
     annual, stress = [], []
     for group in GROUPS:
         for year in YEARS:
-            real, shuffled = load(group, year)
+            real, shuffled = loader(group, year)
             s, k = score(real[:, :, 0], real[:, :, 1])
-            for j, rule in enumerate(MERGED):
+            for j, rule in enumerate(real_rules):
                 annual.append(dict(
                     group=group, rule=rule, year=year, books=len(real), tail_books=k, names=names_in(group),
                     mean_bp=s["mean_bp"][j], gain_bp=s["gain_bp"][j], saved_bp=s["saved_bp"][j],
@@ -67,23 +74,23 @@ def yearly():
                 ))
             for path in range(SHUFFLES):
                 s, _ = score(shuffled[path][:, :, 0], shuffled[path][:, :, 1])
-                for j, rule in enumerate(RULES):
+                for j, rule in enumerate(stress_rules):
                     stress.append(dict(group=group, rule=rule, path=path, year=year, gain_bp=s["gain_bp"][j],
                                        saved_bp=s["saved_bp"][j], tail_gain_bp=s["tail_gain_bp"][j]))
         print("scored", group, flush=True)
     return pd.DataFrame(annual), pd.DataFrame(stress)
 
 
-def outside():
+def outside(tag="", rules=RULES):
     rows = []
     for group, names in (("r50", 50), ("r100", 100)):
         for year in OUTSIDE_YEARS:
-            parts = [np.load(CACHE / f"outside_{100 * year + m}.npz") for m in range(1, 13)]
+            parts = [np.load(CACHE / f"{tag}outside_{100 * year + m}.npz") for m in range(1, 13)]
             real = np.concatenate([p[group] for p in parts]) * 10000 / names
             shuffled = np.concatenate([p[group + "_shuffled"].astype(float) for p in parts], axis=1) * 10000 / names
             s, _ = score(real[:, :, 0], real[:, :, 1])
             free = [score(shuffled[p][:, :, 0])[0]["tail_gain_bp"] for p in range(SHUFFLES)]
-            for j, rule in enumerate(RULES):
+            for j, rule in enumerate(rules):
                 rows.append(dict(group=group, rule=rule, year=year, gain_bp=s["gain_bp"][j], saved_bp=s["saved_bp"][j],
                                  tail_gain_bp=s["tail_gain_bp"][j], shuffled_tail_gain_bp=np.mean([f[j] for f in free])))
     return pd.DataFrame(rows)
@@ -163,6 +170,29 @@ def decide(ranks, steps):
     return pd.DataFrame(rows)
 
 
+def second_round():
+    """Neighbours of the week-end band, and the registered test for replacing it."""
+    annual, stress = yearly(load_second, RULES2, RULES2)
+    ranks = ranking(annual, stress)
+    wide = ranks[ranks.group.isin(["r50", "r100"])].set_index(["group", "rule"])
+    rows = []
+    for rule in RULES2[2:]:
+        row = dict(rule=rule)
+        for group in ("r50", "r100"):
+            mine, plain = wide.loc[(group, rule)], wide.loc[(group, "week05")]
+            row[f"{group}_passed"] = int(mine.passed)
+            row[f"{group}_gain_share"] = mine.gain_bp / plain.gain_bp
+            row[f"{group}_stress_sd_share"] = mine.stress_tail_sd_bp / plain.stress_tail_sd_bp
+        row["replaces_week05"] = all(row[f"{g}_passed"] == 13 and row[f"{g}_gain_share"] >= 0.8
+                                     and row[f"{g}_stress_sd_share"] <= 0.7 for g in ("r50", "r100"))
+        rows.append(row)
+    save(annual, "second_annual.csv")
+    save(stress, "second_stress.csv")
+    save(ranks, "second_ranking.csv")
+    save(pd.DataFrame(rows), "second_verdict.csv")
+    save(outside("second_", RULES2), "second_outside.csv")
+
+
 def save(frame, name):
     frame.to_csv(HERE / name, index=False, lineterminator="\n", float_format="%.4f")
 
@@ -177,6 +207,7 @@ def main():
     save(steps, "rolling.csv")
     save(decide(ranks, steps), "decision_table.csv")
     save(outside(), "outside.csv")
+    second_round()
 
 
 if __name__ == "__main__":

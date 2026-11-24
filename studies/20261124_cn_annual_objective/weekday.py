@@ -21,9 +21,11 @@ def year_table(year):
         z = dict(source)
     live = z["dm"][:, 0] == z["first_session"]
     dm, spot = z["dm"][live], z["S"][live].astype(float)
-    full = (dm > 0).all(axis=1) & (dm == dm[0]).all(axis=1)  # names quoted on every session of the window
+    rows, counts = np.unique(dm[(dm > 0).all(axis=1)], axis=0, return_counts=True)
+    reference = rows[counts.argmax()]
+    full = (dm == reference).all(axis=1)  # names quoted on every session of the window
     r = np.diff(np.log(spot[full]), axis=1)
-    weekday = pd.to_datetime(dm[0, 1:].astype(str)).dayofweek.to_numpy()
+    weekday = pd.to_datetime(reference[1:].astype(str)).dayofweek.to_numpy()
     common = np.broadcast_to(r.mean(axis=0), r.shape)
     rows = []
     for part, x in (("total", r), ("market", common), ("own", r - common)):
@@ -34,6 +36,26 @@ def year_table(year):
                 at = weekday[lag:] == day
                 rows.append(dict(year=year, part=part, lag=lag, weekday=day, sessions=int(at.sum()), names=len(r),
                                  share_of_daily_variance=product[:, at].mean() / scale))
+    return rows
+
+
+def variance_ratios(year):
+    """Variance of K-session returns over K times the daily variance, for total, market and own returns."""
+    with np.load(base.MONTHS / f"{year}-01.npz", allow_pickle=True) as source:
+        z = dict(source)
+    live = z["dm"][:, 0] == z["first_session"]
+    dm, spot = z["dm"][live], z["S"][live].astype(float)
+    rows, counts = np.unique(dm[(dm > 0).all(axis=1)], axis=0, return_counts=True)
+    reference = rows[counts.argmax()]
+    full = (dm == reference).all(axis=1)  # names quoted on every session of the window
+    r = np.diff(np.log(spot[full]), axis=1)[:, :240]
+    common = np.broadcast_to(r.mean(axis=0), r.shape)
+    rows = []
+    for part, x in (("total", r), ("market", common), ("own", r - common)):
+        daily = (x**2).mean()
+        for k in (5, 10, 20, 60, 240):
+            block = x.reshape(len(x), -1, k).sum(axis=2)
+            rows.append(dict(year=year, part=part, sessions=k, variance_ratio=(block**2).mean() / (k * daily)))
     return rows
 
 
@@ -75,6 +97,9 @@ def main():
     index.to_csv(HERE / "weekday_index.csv", index=False, lineterminator="\n", float_format="%.5f")
     print(index.pivot(index="check_day", columns="period", values="share_of_daily_variance").mul(100).round(1).to_string())
     print(index.pivot(index="check_day", columns="period", values="years_positive").to_string())
+    ratios = pd.DataFrame([row for year in range(2013, 2025) for row in variance_ratios(year)])
+    ratios.to_csv(HERE / "variance_ratio.csv", index=False, lineterminator="\n", float_format="%.4f")
+    print(ratios.groupby(["part", "sessions"]).variance_ratio.mean().unstack().round(2).to_string())
     rows = []
     for year in range(2013, 2025):
         rows += year_table(year)

@@ -1,0 +1,11 @@
+rule,r50_passed,r50_gain_share,r50_stress_sd_share,r100_passed,r100_gain_share,r100_stress_sd_share,replaces_week05
+week00,12,0.9520,0.9809,12,0.9514,0.9761,False
+week03,12,0.9765,0.9849,12,0.9760,0.9836,False
+week08,13,0.9844,1.1027,12,0.9841,1.1089,False
+week05_cap15,13,0.4669,0.8191,12,0.4675,0.8231,False
+week05_cap20,13,0.5671,0.9016,13,0.5670,0.9108,False
+week05_cap30,13,0.6980,0.9646,13,0.6981,0.9737,False
+week05_buycap10,11,0.7167,0.9665,11,0.7167,0.9529,False
+week05_sellcap10,13,0.5938,0.8885,12,0.5938,0.8906,False
+wedfri05,13,0.7250,0.7380,13,0.7260,0.7391,False
+week05_edge,12,0.9686,1.3212,12,0.9684,1.3265,False
