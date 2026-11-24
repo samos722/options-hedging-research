@@ -2,6 +2,7 @@
 
 | 文件 | 内容 |
 |---|---|
+| [11_cn_book_triggers.pdf](11_cn_book_triggers.pdf) | 低成交额与其余九类。两条分支组合风险规则和逐股累计 Gamma 对 10 号现行，含额外节费、整月重抽及十类逐年附录 |
 | [10_cn_portfolio_uplift.pdf](10_cn_portfolio_uplift.pdf) | 十类当前研究结果。八类均值进一步提高，含新旧节费归因、逐年尾差、滚动检验及十类各一页完整附录 |
 | [09_cn_electronics_rotation.pdf](09_cn_electronics_rotation.pdf) | 电子信息 50 股扩展至 72 条。三条逐年通过，含节费归因、删月敏感性和全部规则的附录 |
 | [08_cn_strict_annual.pdf](08_cn_strict_annual.pdf) | 原 19 条整手规则。首页列九类 13/13 合格规则，逐年表和十类各一页附录可核对其余规则 |

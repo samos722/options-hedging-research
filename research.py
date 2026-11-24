@@ -19,6 +19,7 @@ RECHECK = STUDIES / "20261124_cn_recheck"
 STRICT = STUDIES / "20261124_cn_strict_annual"
 ELECTRONICS = STUDIES / "20261124_cn_electronics_rotation"
 UPLIFT = STUDIES / "20261124_cn_portfolio_uplift"
+TRIGGER = STUDIES / "20261124_cn_book_trigger"
 
 
 def rows(path):
@@ -38,7 +39,37 @@ def status():
               f' | gain {float(r["gain_bp"]):+7.2f} bp | fees {float(r["saved_bp"]):+6.2f} bp'
               f' ({float(r["saved_share_pct"]):.1f}%) | worst annual tail {float(r["worst_tail_bp"]):+.4f} bp'
               f' | vs incumbent {float(r["uplift_bp"]):+.2f} bp')
+    challengers = [r for r in rows(TRIGGER/"summary.csv") if r["rule"] not in ("daily","current")]
+    qualified = [r for r in challengers if r["replacement_candidate"]=="True"]
+    print(f"Report 11 book triggers: {len(qualified)} of {len(challengers)} matched challengers beat report 10 mean and pass every annual tail.")
+    for r in qualified:
+        print(f'  {r["group"]} | {r["rule"]} | incremental {float(r["uplift_bp"]):+.2f} bp'
+              f' | extra fee saving {float(r["incremental_saved_bp"]):+.2f} bp | bootstrap joint {float(r["joint_rate"]):.1%}')
     print("Evidence levels and next research task: HANDOFF.md")
+
+
+def check_triggers():
+    by_rule = defaultdict(list)
+    for r in rows(TRIGGER/"annual.csv"):
+        by_rule[r["group"],r["rule"]].append(r)
+    summary = rows(TRIGGER/"summary.csv")
+    assert len(summary)==len(by_rule)==50
+    for r in summary:
+        series = by_rule[r["group"],r["rule"]]
+        assert sorted(int(a["year"]) for a in series)==list(range(2013,2026))
+        for a in series:
+            n = 5500 if a["year"]=="2025" else 6000
+            assert n==int(a["books"]) and n//20==int(a["tail_books"])
+        for col in ("gain_bp","saved_bp","uplift_bp","incremental_saved_bp","incremental_other_bp"):
+            avg = sum(float(a[col])*int(a["books"]) for a in series)/77500
+            assert isclose(avg,float(r[col]),abs_tol=2e-8)
+        passed = sum(float(a["tail_gain_bp"])>0 for a in series)
+        assert int(r["passed"])==passed
+        eligible = r["rule"] not in ("daily","current") and passed==13 and float(r["uplift_bp"])>0
+        assert eligible==(r["replacement_candidate"]=="True")
+        assert 0<=float(r["joint_rate"])<=min(float(r["mean_win_rate"]),float(r["tail_all_rate"]))<=1
+        assert abs(float(r["uplift_bp"])-float(r["incremental_saved_bp"])-float(r["incremental_other_bp"]))<2e-8
+    print("Verified report 11 matched annual tails, eligibility, bootstrap bounds and incremental cost attribution.")
 
 
 def check_execution():
@@ -149,6 +180,7 @@ def check(local, books=False):
         assert r["prior_rule"] == base["rule"]
         for col,increment in (("gain_bp","uplift_bp"),("saved_bp","incremental_saved_bp"),("other_bp","incremental_other_bp")):
             assert abs(float(r[col])-float(base[col])-float(r[increment]))<2e-8
+    check_triggers()
     check_execution()
     check_rolling()
     if books:
@@ -156,6 +188,8 @@ def check(local, books=False):
         subprocess.run([sys.executable, str(STRICT / "score.py"), "--check"], check=True)
         subprocess.run([sys.executable, str(ELECTRONICS / "summarize.py"), "--check"], check=True)
         subprocess.run([sys.executable, str(UPLIFT / "evaluate_uplift.py"), "--check"], check=True)
+        subprocess.run([sys.executable, str(TRIGGER / "score_trigger.py"), "--check"], check=True)
+        subprocess.run([sys.executable, str(TRIGGER / "verify_trigger.py")], check=True)
     print(f"Verified {len(annual)} annual rows, {len(decisions)} picks and the registered frontier choice ({best}).")
     print(f"Verified {len(scored)} tail-objective rows and {len(verdicts)} second-round decisions.")
     status()
@@ -167,7 +201,7 @@ def main():
     actions.add_parser("status", help="Print the current results from the committed tables")
     command = actions.add_parser("check", help="Verify links and the committed tables offline")
     command.add_argument("--local", action="store_true", help="Also require current navigation copies beside the repository")
-    command.add_argument("--books", action="store_true", help="Recompute joint rankings from local 04/06/07/08/09/10 book ledgers")
+    command.add_argument("--books", action="store_true", help="Recompute joint rankings from local 04/06/07/08/09/10/11 book ledgers")
     args = parser.parse_args()
     if args.action == "status":
         status()

@@ -4,6 +4,7 @@
 
 | 研究 | 回答什么 | 结论入口 |
 |---|---|---|
+| [组合风险触发与累计 Gamma](20261124_cn_book_trigger/results.md) | 低成交额在内的十类，三条规则对每日年度尾部、10 号均值和整月重抽的结果 | [费用归因与重抽](20261124_cn_book_trigger/summary.csv) · [11 报告](../deliverables/11_cn_book_triggers.pdf) |
 | [逐年尾部约束下十类组合再提高均值](20261124_cn_portfolio_uplift/results.md) | 每类新增 62 条，八类改善，披露相对旧规的额外节费、删月与逐年滚动检验 | [逐年现金账](20261124_cn_portfolio_uplift/annual.csv) · [10 报告](../deliverables/10_cn_portfolio_uplift.pdf) |
 | [电子信息 50 股的条带、相关性与轮换](20261124_cn_electronics_rotation/results.md) | 72 条整手规则，三条逐年通过，均值最高者最弱年仅领先 125 元 | [逐年人民币账](20261124_cn_electronics_rotation/annual.csv) · [09 报告](../deliverables/09_cn_electronics_rotation.pdf) |
 | [整手规则的严格逐年验收](20261124_cn_strict_annual/results.md) | 每类 19 条规则，逐年严格通过后比较均值，九类找到合格替代 | [逐年现金账](20261124_cn_strict_annual/annual.csv) · [08 报告](../deliverables/08_cn_strict_annual.pdf) |
