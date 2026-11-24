@@ -1,0 +1,8 @@
+date,ticker,crsp_crossed,mapping,mapping_valid,usable,quote_time_et,age_sec,taq_crossed,taq_matches_crsp_both_sides,regular_quote,positive_sizes,records,states,qu_cond,nbbo_qu_cond,status,start,names,matched_close,use,cutoff_valid,cutoff_mapping,cutoff_age_sec,cutoff_prior_greek_update
+2025-02-28,UHS,True,unique_master,True,False,15:59:59.999952896,4.7104e-05,True,True,True,True,1,1,R,,latest_nbbo_crossed,2025-02-18,100,True,blocked_verified_mark,True,True,7.36291072,True
+2025-03-10,MTB,True,unique_master,True,False,15:59:59.999863808,0.000136192,True,True,True,True,1,1,R,,latest_nbbo_crossed,2025-03-04,100,True,blocked_verified_mark,True,True,1.022922496,True
+2025-03-19,AXP,True,unique_master,True,False,15:59:59.999565056,0.000434944,True,True,True,True,1,1,R,,latest_nbbo_crossed,2025-03-18,100,True,blocked_verified_mark,True,True,2.104731392,True
+2025-06-05,IOT,True,unique_master,True,False,15:59:59.999331507,0.000668493,True,True,True,True,1,1,R,,latest_nbbo_crossed,2025-05-29,50,True,blocked_verified_mark,True,True,1.033099013,True
+2025-06-05,IOT,True,unique_master,True,False,15:59:59.999331507,0.000668493,True,True,True,True,1,1,R,,latest_nbbo_crossed,2025-05-29,100,True,blocked_verified_mark,True,True,1.033099013,True
+2025-06-30,BSX,True,unique_master,True,False,15:59:59.999986543,1.3457e-05,True,True,True,True,1,1,R,,latest_nbbo_crossed,2025-06-27,50,True,blocked_verified_mark,True,True,0.181178082,True
+2025-06-30,BSX,True,unique_master,True,False,15:59:59.999986543,1.3457e-05,True,True,True,True,1,1,R,,latest_nbbo_crossed,2025-06-27,100,True,blocked_verified_mark,True,True,0.181178082,True

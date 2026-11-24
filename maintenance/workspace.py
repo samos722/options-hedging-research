@@ -27,9 +27,10 @@ DESKTOP_HOME = ROOT / "maintenance/.desktop-home.md"
 DESKTOP_LINKS = {
     ROOT.parent / "README.md": DESKTOP_HOME,
     ROOT.parent / "GOAL.md": ROOT / "GOAL.md",
+    ROOT.parent / "WINDOWS.md": ROOT / "WINDOWS.md",
     ROOT.parent / "reports": ROOT / "deliverables",
 }
-PAGES = ["GOAL.md", "README.md", "WORKSPACE.md", "docs/README.md",
+PAGES = ["GOAL.md", "README.md", "WORKSPACE.md", "WINDOWS.md", "docs/README.md",
          "docs/CURRENT_STATE.md", "deliverables/README.md", "deliverables/portfolio_decisions.md",
          "studies/hedging_20261123/README.md", "studies/hedging_20261123/us_delta_results.md",
          "studies/hedging_20261123/us_delta_signal_protocol.md",
@@ -46,11 +47,36 @@ PAGES = ["GOAL.md", "README.md", "WORKSPACE.md", "docs/README.md",
          "studies/hedging_20261123/reset_depth_results.md", "studies/hedging_20261123/us_grid_complement_2023.md",
          "maintenance/README.md", "src/README.md", "report/README.md"]
 MARKDOWN_LINK = re.compile(r"\]\(([^)]+)\)")
-EXCLUDE = {".git", "__pycache__", ".venv", "node_modules", ".DS_Store"}
+EXCLUDE = {".git", "__pycache__", ".ruff_cache", ".mypy_cache", ".pytest_cache",
+           ".ipynb_checkpoints", ".venv", "node_modules", ".DS_Store"}
 
 
 def relative_target(path, target):
     return Path(os.path.relpath(target, path.parent)).as_posix()
+
+
+def portable_alias_content(path, target):
+    """Copy a document alias with links resolved from its new parent."""
+    if target.suffix.lower() != ".md" or target == DESKTOP_HOME:
+        return target.read_bytes()
+    def rebase(match):
+        ref = match.group(1)
+        if ref.startswith(("#", "/", "mailto:")) or "://" in ref:
+            return match.group(0)
+        url, sep, anchor = ref.partition("#")
+        relative = relative_target(path, target.parent / unquote(url.strip("<>")))
+        return "](" + quote(relative, safe="/.%_-") + sep + anchor + ")"
+    return MARKDOWN_LINK.sub(rebase, target.read_text(encoding="utf-8")).encode("utf-8")
+
+
+def matches_alias(path, target):
+    if path.is_symlink():
+        return path.exists() and os.readlink(path) == relative_target(path, target)
+    if target.is_dir():
+        return path.is_dir() and all(matches_alias(path / item.name, item) for item in target.iterdir() if not item.name.startswith("."))
+    if not path.is_file():
+        return False
+    return path.read_bytes() == portable_alias_content(path, target)
 
 
 def links(workspace=False):
@@ -69,7 +95,7 @@ def links(workspace=False):
     for path, target in shortcuts.items():
         if path == desktop_link and old_desktop_link:
             continue
-        if path.is_symlink() and os.readlink(path) == relative_target(path, target):
+        if matches_alias(path, target):
             continue
         if path.exists() or path.is_symlink():
             raise ValueError(f"Will not replace existing file or shortcut: {path}")
@@ -81,8 +107,16 @@ def links(workspace=False):
     for path, target in shortcuts.items():
         if path == desktop_link and old_desktop_link:
             path.unlink()
-        if not path.is_symlink():
-            path.symlink_to(relative_target(path, target), target_is_directory=target.is_dir())
+        if not path.exists():
+            if os.name == "nt" and target.is_dir():
+                path.mkdir()
+                for item in target.iterdir():
+                    if item.is_file() and not item.name.startswith("."):
+                        (path / item.name).write_bytes(portable_alias_content(path / item.name, item))
+            elif os.name == "nt" or path == REPORT_SHORTCUT:
+                path.write_bytes(portable_alias_content(path, target))
+            else:
+                path.symlink_to(relative_target(path, target), target_is_directory=target.is_dir())
     print(f"Navigation links ready: {len(shortcuts)}")
 
 
@@ -951,11 +985,8 @@ def check(local=False):
     with REPORT.open("rb") as report:
         if report.read(5) != b"%PDF-":
             raise ValueError(f"Invalid PDF: {REPORT}")
-    # A Git checkout with core.symlinks=false materializes the target path as text.
-    expected = relative_target(REPORT_SHORTCUT, REPORT)
-    actual = os.readlink(REPORT_SHORTCUT) if REPORT_SHORTCUT.is_symlink() else REPORT_SHORTCUT.read_text().strip()
-    if actual != expected:
-        raise ValueError(f"Unexpected report shortcut: {REPORT_SHORTCUT}")
+    if not matches_alias(REPORT_SHORTCUT, REPORT):
+        raise ValueError(f"Unexpected report copy: {REPORT_SHORTCUT}")
     manifest = json.loads((ROOT / "maintenance/organization_moves.json").read_text(encoding="utf-8"))
     for row in manifest["moves"]:
         p = ROOT / row["new_path"]
@@ -966,7 +997,7 @@ def check(local=False):
     pages = [(ROOT / page, (ROOT / page).parent) for page in PAGES]
     if local:
         for path, target in {**LOCAL_REPORTS, **DESKTOP_LINKS}.items():
-            if not path.is_symlink() or os.readlink(path) != relative_target(path, target) or not path.exists():
+            if not matches_alias(path, target):
                 raise ValueError(f"Broken or unexpected local link: {path}")
         pages.append((DESKTOP_HOME, ROOT.parent))
     count = 0

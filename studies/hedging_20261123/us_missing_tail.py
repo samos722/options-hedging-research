@@ -13,15 +13,15 @@ def upper_tail_sum(x, mass):
 
 def envelope(base, alt, missing, m, mass):
     """Maximize candidate ES minus baseline ES. Known losses are paired. Missing true levels are free."""
-    if not missing < mass < len(base) or len(alt) != len(base) or m < 0:
+    if not 0 < mass < len(base) or int(missing) != missing or missing < 0 or len(alt) != len(base) or m < 0:
         raise ValueError(
-            "expected a partial missing tail and nonnegative paired loss cap"
+            "expected a positive tail smaller than known sample, a missing count and a nonnegative loss cap"
         )
     # t counts how much of the unnormalized candidate tail may come from missing observations.
     splits = np.unique(
         np.r_[np.arange(missing + 1), mass - np.arange(np.ceil(mass) + 1)]
     )
-    t = splits[(splits >= 0) & (splits <= missing)]
+    t = splits[(splits >= 0) & (splits <= min(missing, mass))]
     lines = np.array(
         [
             upper_tail_sum(alt, mass - v) - upper_tail_sum(base, mass - v) + m * v
@@ -35,7 +35,10 @@ def envelope(base, alt, missing, m, mass):
     x = np.full(missing, low)
     whole = int(v)
     x[:whole] = high
-    if v % 1:
+    if np.isclose(v, mass, rtol=0, atol=1e-12):
+        # All of the tail can be unknown; a single fractionally weighted atom completes the tail.
+        x[: int(np.ceil(mass))] = high
+    elif v % 1:
         k = int(round(mass - v))
         b, a = np.sort(base)[::-1], np.sort(alt)[::-1]
         floor, ceil = max(b[k], a[k] - m), min(b[k - 1], a[k - 1] - m)
@@ -118,7 +121,7 @@ def study():
 
 def checks():
     rng = np.random.default_rng(20261123)
-    for size, n_missing, mass in ((7, 1, 2.5), (9, 3, 3.7), (12, 3, 5.0)):
+    for size, n_missing, mass in ((7, 1, 2.5), (9, 3, 3.7), (12, 3, 5.0), (8, 4, 2.5), (7, 2, 2.0), (7, 0, 0.9)):
         for m in (0.0, 0.1, 1.0, 10.0):
             for _ in range(25):
                 b = rng.normal(size=size)

@@ -5,6 +5,7 @@ Licensed observations and their manifest stay in gitignored outputs.
 """
 import hashlib
 import json
+import os
 import sys
 import warnings
 from datetime import datetime, timezone
@@ -23,7 +24,10 @@ TARGETS = ["000009", "000155", "000938", "002131", "002349", "300180", "000333",
 
 def connect():
     entries = []
-    for line in (Path.home()/".pgpass").read_text().splitlines():
+    default = (Path(os.environ.get("APPDATA", Path.home())) / "postgresql" / "pgpass.conf"
+               if os.name == "nt" else Path.home() / ".pgpass")
+    passfile = Path(os.environ.get("PGPASSFILE", str(default))).expanduser()
+    for line in passfile.read_text(encoding="utf-8").splitlines():
         if line and not line.startswith("#"):
             fields = line.split(":")
             if "wrds" in fields[0].lower():
@@ -32,7 +36,7 @@ def connect():
         raise RuntimeError("No existing WRDS entry in local libpq configuration")
     host, port, db, user = entries[0][:4]
     c = psycopg2.connect(host=host, port=port if port != "*" else 9737,
-        dbname=db if db != "*" else "wrds", user=user, sslmode="require", connect_timeout=15)
+        dbname=db if db != "*" else "wrds", user=user, passfile=str(passfile), sslmode="require", connect_timeout=15)
     c.set_session(readonly=True)
     return c
 

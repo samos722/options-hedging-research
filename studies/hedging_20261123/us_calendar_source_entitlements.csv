@@ -1,0 +1,13 @@
+schema,relation,kind,schema_usage,table_select,actual_select,nonempty_sample,alias_of_canonical,first,last
+cboe,ivlisted_2025,v,t,t,42501,False,False,,
+cboe,optprice_2025,v,t,t,42501,False,False,,
+cboe_eod,ivlisted_2025,r,f,t,42501,False,False,,
+cboe_eod,optprice_2025,r,f,t,42501,False,False,,
+cboe_eod_old,ivlisted_2025,r,f,t,42501,False,False,,
+cboe_eod_old,optprice_2025,r,f,t,42501,False,False,,
+optionm,opprcd2025,v,t,t,readable,True,True,2025-01-02,2025-08-29
+optionm,secprd2025,v,t,t,readable,True,True,2025-01-02,2025-08-29
+optionm_all,opprcd2025,r,t,t,readable,True,False,2025-01-02,2025-08-29
+optionm_all,secprd2025,r,t,t,readable,True,False,2025-01-02,2025-08-29
+optionm_all_old,opprcd2025,r,f,t,42501,False,False,,
+optionm_all_old,secprd2025,r,f,t,42501,False,False,,

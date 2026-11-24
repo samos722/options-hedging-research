@@ -1,7 +1,7 @@
 """One identical 15:45 TAQ scan for registered style and industry portfolios."""
 from argparse import ArgumentParser
 from concurrent.futures import ThreadPoolExecutor
-import fcntl
+from filelock import FileLock
 import hashlib
 import json
 from pathlib import Path
@@ -88,8 +88,7 @@ def _shared(start):
 def shared(start):
     lock_dir=TAPE/start
     lock_dir.mkdir(parents=True,exist_ok=True)
-    with (lock_dir/"snapshot.lock").open("a") as lock:
-        fcntl.flock(lock,fcntl.LOCK_EX)
+    with FileLock(str(lock_dir/"snapshot.lock")):
         for attempt in range(4):
             try:
                 _shared(start)

@@ -2,7 +2,7 @@
 from argparse import ArgumentParser
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
-import fcntl
+from filelock import FileLock
 import hashlib
 import json
 from pathlib import Path
@@ -76,8 +76,7 @@ def obtain(start):
         return
     root=TAPE/start
     root.mkdir(parents=True,exist_ok=True)
-    with (root/"industry_query.lock").open("a") as lock:
-        fcntl.flock(lock,fcntl.LOCK_EX)
+    with FileLock(str(root/"industry_query.lock")):
         if read_snapshot(start,TAPE) is not None:
             return
         p,sector,controls,_,_,funds,market,_=raw(start)

@@ -1,5 +1,7 @@
 # WRDS／Yahoo 独立行情核验
 
+2026-11-23 交接时重新检验两份原件，删除全文件 NUL 的输入，修复有可核目标的机器绝对路径。此前记录的缺损数量和抽样结果描述清理前状态。[逐项处置记录](../../maintenance/windows_cleanup.csv)
+
 后续已从 WRDS 的基金交易日行情表单独取得 10 只 ETF 的日线，详见[逐只 ETF 核验与来源敏感性](paired_results.md)。原始文件损坏与替代来源可用是两项分别核实的事实。
 
 2026-11-23。结论：**原项目大范围不复权价格与成交额有独立来源支持；这不等于全部文件、复权现金流或执行标志都正确。** 现有证据不支持将已核验行情描述为 AI 随机生成的数据。研究模拟可继续；真实期权与成交结果尚未得到验证。
@@ -63,4 +65,4 @@ Yahoo 由 yfinance 1.2.0 获取，明确 `auto_adjust=False, back_adjust=False, 
 
 从本目录运行；已有下载按 hash 检查后复用，不需要重新请求全部数据。研究代码：[WRDS 核验](provider_audit.py)、[Yahoo 留档](yahoo_crosscheck.py)、[执行与近期对账](provider_followup.py)。汇总：[711 只逐股结果](provider_universe_summary.csv)、[争议标志](provider_limit_summary.csv)、[2026 次级核验](provider_yahoo_summary.csv)。
 
-原始数据仍保持原样。现阶段可以继续独立模拟、理论推导和研究原型；实证策略排名应等公司行动与执行账本完成后重新评价。
+本次行情审计记录的是交接清理前的原件。公司行动和执行账本决定这些行情可用于哪些策略比较，后续独立复算见[研究索引](README.md)。

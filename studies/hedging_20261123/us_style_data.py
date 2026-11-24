@@ -2,7 +2,7 @@
 from argparse import ArgumentParser
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
-import fcntl
+from filelock import FileLock
 import time
 
 import pandas as pd
@@ -77,8 +77,7 @@ def acquire(start):
     # One bounded scan gets the target, all controls, and both ETFs together.
     target=TAPE/start
     target.mkdir(parents=True,exist_ok=True)
-    with (target/"snapshot.lock").open("a") as lock:
-        fcntl.flock(lock,fcntl.LOCK_EX)
+    with FileLock(str(target/"snapshot.lock")):
         if read_snapshot(start,TAPE) is not None:
             return
         pool,draws,_,_,funds,dc,_=raw(start)

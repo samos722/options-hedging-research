@@ -1,5 +1,7 @@
 # 报告入口
 
+将 13 本原定组合补回后，美股 50 股可估样本在股票免佣条件下每十日平均净增 0.134 bp；100 股免佣的净增下界仍跨零。不同账户可以直接带入每股、每单费用重算。[费率和全日历风险](../studies/hedging_20261123/us_calendar_fee_results.md)
+
 [同一个十日尾险预算下应选哪条规则](../studies/hedging_20261123/us_paired_tv_results.md)提供五条规则的目标函数、两种估值和日期权重压力结果。[深市对照](../studies/hedging_20261123/china_mirror_results.md)给出 112 个组合逐项核对的持仓方向及失效样本。
 
 [同一股票账上是否应增加 ETF](../studies/hedging_20261123/us_fund_tail_results.md)记录了美国尾部实测、真实 2017 尾盘留出和行业 ETF 的直接对照。[自有组合入口](../studies/hedging_20261123/us_fixed_book.md)可以复算同一测试。
