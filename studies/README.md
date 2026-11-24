@@ -4,6 +4,7 @@
 
 | 研究 | 回答什么 | 结论入口 |
 |---|---|---|
+| [普通订单取整与周末收盘容量](20261124_cn_execution/README.md) | 同一批 775,000 本按整手成交，核对交易节费、两种尾部和单笔流动性 | [结果](20261124_cn_execution/results.md) · [07 报告与逐组附录](../deliverables/07_cn_lots_and_liquidity.pdf) |
 | [尾部不差于每日时平均 P&L 最高的规则](20261124_cn_annual_objective/README.md) | 按“每年最差 300 本不低于每日”的验收方式，哪条规则平均最高、靠不靠得住 | [结果](20261124_cn_annual_objective/results.md) · [三种选法](20261124_cn_annual_objective/decision_table.csv) |
 | [只放慢一个方向的对冲](20261124_cn_one_sided/README.md) | 只放慢卖出或只放慢买入能否守住尾部界限 | [结果](20261124_cn_one_sided/results.md) · [选择表](20261124_cn_one_sided/selection.csv) |
 | [共同部分用指数对冲、个股部分放慢](20261124_cn_index_overlay/README.md) | 指数头寸能否把慢对冲的尾部压回界限内 | [结果](20261124_cn_index_overlay/results.md) · [选择表](20261124_cn_index_overlay/selection.csv) |

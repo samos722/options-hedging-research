@@ -49,6 +49,12 @@ def status():
                   f' {float(row["other_bp"]):6.1f} | annual tail above daily in {row["passed"]}/{row["periods"]}'
                   f' | shuffled: {int(float(row["stress_passed"]))}/{int(float(row["stress_cells"]))},'
                   f' worst {float(row["stress_tail_min_bp"]):7.1f}')
+    execution = STUDIES / "20261124_cn_execution"
+    recent = next(r for r in rows(execution / "annual.csv")
+                  if (r["group"], r["rule"], r["mode"], r["year"]) == ("r50", "week05", "lots", "2025"))
+    print("Board-lot replay, random 50, week-end band, 2025 settled books"
+          f' | books {recent["books"]} | tail gain {float(recent["tail_gain_bp"]):+.2f} bp'
+          f' | paired worst 5% {float(recent["paired_tail_bp"]):+.2f} bp')
     print("Evidence levels and the next research task: HANDOFF.md")
 
 
