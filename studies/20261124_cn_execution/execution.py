@@ -41,6 +41,7 @@ def replay(spot, sd, adv, limit, week, wed, delta, fix, option, day, raw, close5
 
 
 DAILY, WEEK, TWICE, SLOW_SELL, WW, LPR, GAMMA, EDGE, BAND, SLOW_BUY = range(10)
+SCHEDULED_BAND = 10  # width[i,t] is the pre-order threshold for that market session.
 
 
 @njit(cache=True)
@@ -66,6 +67,8 @@ def replay_menu(spot, sd, adv, limit, week, wed, delta, fix, option, day, raw, c
                     want = target if expiry or initial else q
                     if not expiry and not initial:
                         if kind == DAILY or (kind == BAND and abs(gap) > band):
+                            want = target
+                        elif kind == SCHEDULED_BAND and abs(gap) > width[i, t]:
                             want = target
                         elif kind == SLOW_SELL and (gap > 0 or gap < -band):
                             want = target

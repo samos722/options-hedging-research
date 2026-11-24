@@ -1,0 +1,2 @@
+group,rule,periods,passed,books,worst_year,worst_tail_bp,mean_cny,gain_bp,saved_bp,other_bp,tail_cny,tail_gain_bp,saved_share_pct,saved_cny,eligible,status
+ind_elec,daily,13,0,77500,2013,0.000000000,-3074114.037930407,0.000000000,0.000000000,0.000000000,-13870320.945421999,0.000000000,,0.000000000,0,no_qualifying_alternative
