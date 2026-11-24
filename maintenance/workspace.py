@@ -47,7 +47,13 @@ PAGES = ["HANDOFF.md", "studies/README.md", "report/exports/README.md", "GOAL.md
          "studies/hedging_20261123/results/us/us_structural_results.md", "studies/hedging_20261123/results/china/china_structural_results.md",
          "studies/hedging_20261123/results/portfolio/structural_tail_attribution.md", "studies/hedging_20261123/results/us/us_later_source_2023.md",
          "studies/hedging_20261123/results/portfolio/reset_depth_results.md", "studies/hedging_20261123/results/us/us_grid_complement_2023.md",
-         "maintenance/README.md", "src/README.md", "report/README.md"]
+         "maintenance/README.md", "src/README.md", "report/README.md",
+         "studies/20261124_audit/README.md", "studies/20261124_audit/results.md",
+         "studies/20261123_cn_book_risk/README.md", "studies/20261123_cn_book_risk/results.md",
+         "studies/20261124_cn_full_universe/README.md", "studies/20261124_cn_full_universe/results.md",
+         "studies/20261124_cn_full_universe/protocol.md",
+         "studies/20261124_cn_2025_breakdown/README.md", "studies/20261124_cn_2025_breakdown/results.md",
+         "studies/20261124_cn_2025_breakdown/protocol.md"]
 MARKDOWN_LINK = re.compile(r"\]\(([^)]+)\)")
 EXCLUDE = {".git", "__pycache__", ".ruff_cache", ".mypy_cache", ".pytest_cache",
            ".ipynb_checkpoints", ".venv", "node_modules", ".DS_Store"}
@@ -81,7 +87,7 @@ def matches_alias(path, target):
     return path.read_bytes() == portable_alias_content(path, target)
 
 
-def links(workspace=False):
+def links(workspace=False, refresh=False):
     shortcuts = {REPORT_SHORTCUT: REPORT}
     for path, target in LOCAL_REPORTS.items():
         if target.is_file():
@@ -99,13 +105,26 @@ def links(workspace=False):
             continue
         if matches_alias(path, target):
             continue
+        # A copied alias goes stale whenever its source page changes. Only regular copies are rewritten.
+        if refresh and not path.is_symlink() and (path.is_file() or path.is_dir()):
+            for item, source in ([(path, target)] if target.is_file() else
+                                 [(path / s.name, s) for s in target.iterdir() if s.is_file() and not s.name.startswith(".")]):
+                if not matches_alias(item, source):
+                    item.write_bytes(portable_alias_content(item, source))
+                    print(f"Refreshed copy: {item}")
+            continue
         if path.exists() or path.is_symlink():
-            raise ValueError(f"Will not replace existing file or shortcut: {path}")
+            raise ValueError(f"Will not replace existing file or shortcut: {path}; rerun with --refresh to rewrite copies")
     if workspace:
         source = (ROOT / "WORKSPACE.md").read_text(encoding="utf-8")
         # Links in the desktop copy are interpreted from the parent directory.
         prefix = quote(ROOT.name) + "/"
-        DESKTOP_HOME.write_text(MARKDOWN_LINK.sub(r"](" + prefix + r"\1)", source), encoding="utf-8")
+        home = MARKDOWN_LINK.sub(r"](" + prefix + r"\1)", source)
+        if not DESKTOP_HOME.is_file() or DESKTOP_HOME.read_text(encoding="utf-8") != home:
+            # Windows refuses to truncate a hidden file opened for writing; update it in place.
+            with DESKTOP_HOME.open("r+" if DESKTOP_HOME.is_file() else "w", encoding="utf-8", newline="") as stream:
+                stream.write(home)
+                stream.truncate()
     for path, target in shortcuts.items():
         if path == desktop_link and old_desktop_link:
             path.unlink()
@@ -1077,11 +1096,12 @@ if __name__ == "__main__":
     check_command.add_argument("--local", action="store_true", help="Also require original local reports and desktop shortcuts")
     links_command = commands.add_parser("links", help="Restore available report shortcuts")
     links_command.add_argument("--workspace", action="store_true", help="Also create shortcuts in the checkout's parent directory")
+    links_command.add_argument("--refresh", action="store_true", help="Rewrite copied shortcuts whose source page has changed")
     commands.add_parser("inventory", help="Regenerate the inventory for this machine")
     args = parser.parse_args()
     if args.action == "check":
         check(local=args.local)
     elif args.action == "links":
-        links(workspace=args.workspace)
+        links(workspace=args.workspace, refresh=args.refresh)
     else:
         inventory()

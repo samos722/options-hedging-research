@@ -1,0 +1,5 @@
+signal,rank_correlation_2013_24,holding_bp_tercile1_2013_24,holding_bp_tercile2_2013_24,holding_bp_tercile3_2013_24,rank_correlation_2025_26,months_tercile1_2025_26,months_tercile2_2025_26,months_tercile3_2025_26
+reversal_60d,0.1991,1.7735,5.6756,17.9925,0.0652,5,8,10
+index_return_60d,-0.0265,13.4647,3.8845,8.0544,0.0375,6,11,6
+abs_index_return_60d,0.1984,3.9585,3.3120,18.1209,0.0613,13,5,5
+limit_share_20d,0.3376,-1.3137,7.9934,18.8113,0.3735,2,12,9
