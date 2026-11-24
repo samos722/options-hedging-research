@@ -114,6 +114,15 @@ def quote_history(code):
             q = pd.read_csv(path, usecols=["date", "close", "amount"])
             q["date"] = q.date.str.replace("-", "").astype(int)
             return q.set_index("date").sort_index()
+    for base in ("data", "data_ext", "data_ext2", "data_ext3"):
+        adjusted = ROOT / base / "stocks_ohlc" / f"{code}.csv"
+        raw = ROOT / base / "stocks_raw" / f"{code}.csv"
+        if adjusted.is_file() and raw.is_file():
+            close = pd.read_csv(adjusted, usecols=["date", "close"])
+            volume = pd.read_csv(raw, usecols=["date", "amount"])
+            q = close.merge(volume, on="date", validate="one_to_one")
+            q["date"] = q.date.str.replace("-", "").astype(int)
+            return q.set_index("date").sort_index()
     raise ValueError(f"Missing adjusted history for {code}")
 
 
@@ -199,7 +208,7 @@ def extend_november(z, selected, q26, market):
     )
 
 
-def prepare_2025(market):
+def prepare_2025(market, groups=("lowvol",)):
     feat, paths, cal, rc, all_codes, first = load_archive("late")
     # July has no dedicated archive label. Rebase the June rows, using their actual quotes.
     for m in range(1, 13):
@@ -252,6 +261,8 @@ def prepare_2025(market):
                     z[k][i].fill(0)
                     z[k][i, : len(joined)] = joined / a[0] if k == "S" else joined
         if m == 11:
-            ids = next(v for k, v in memberships(z, month) if k == "lowvol")
-            extend_november(z, np.unique(ids), november_quotes(), market)
+            selected = [v.ravel() for k, v in memberships(z, month) if k in groups]
+            extend_november(
+                z, np.unique(np.concatenate(selected)), november_quotes(), market
+            )
         yield month, z

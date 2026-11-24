@@ -54,11 +54,13 @@ def separate(
     trade_day,
     stress,
     easing,
+    band_mix=False,
 ):
-    out = np.zeros((len(spot), 17, 4))
+    slots = 23 if band_mix else 17
+    out = np.zeros((len(spot), slots, 4))
     for i in range(len(spot)):
         life = np.sum(trade_day[i] >= 0)
-        for slot in range(17):
+        for slot in range(slots):
             q, pnl, cost, count = 0.0, option[i], 0.0, 0
             for t in range(1, life):
                 day = trade_day[i, t]
@@ -69,7 +71,29 @@ def separate(
                 dest = target
                 if count and t < fix[i]:
                     rotate = (day + (slot - 3)) % 3 == 0
-                    if (
+                    if slot >= 17:
+                        use_ww = (
+                            (slot == 18 and stress[day - 1])
+                            or (slot == 19 and easing[day - 1])
+                            or (slot == 20 and gamma[i, t - 1])
+                            or (
+                                slot >= 21
+                                and (
+                                    easing[day - 1]
+                                    or (
+                                        stress[day - 1]
+                                        and (slot == 22 or gamma[i, t - 1])
+                                    )
+                                )
+                            )
+                        )
+                        if use_ww:
+                            dest = weekday_target(
+                                q, target, width[i, t - 1], weekly[i, t]
+                            )
+                        else:
+                            dest = target if weekly[i, t] and abs(gap) > 0.05 else q
+                    elif (
                         slot == 1
                         or (slot == 9 and not stress[day - 1])
                         or (slot == 10 and easing[day - 1])
@@ -115,6 +139,7 @@ def priority(ids, high, tick, spot, sd, adv, limit, delta, fix, option, day0):
     # The rank uses holdings and quotes available before the current close.
     # A missing quote can consume a slot but can never fill an order.
     books, names = ids.shape
+    quota = (names + 3) // 4
     out = np.zeros((books, 4))
     for b in prange(books):
         q = np.zeros(names)
@@ -140,8 +165,8 @@ def priority(ids, high, tick, spot, sd, adv, limit, delta, fix, option, day0):
                         * (1.5 if high[b, j] else 1.0)
                     )
                 risk[j] = score[j]
-            threshold = np.partition(risk, names - 25)[names - 25]
-            free_ties = 25 - np.sum(score > threshold)
+            threshold = np.partition(risk, names - quota)[names - quota]
+            free_ties = quota - np.sum(score > threshold)
             for j in range(names):
                 ranked = score[j] > threshold
                 if score[j] == threshold and free_ties > 0:
@@ -190,13 +215,14 @@ def book_risk(history, ids):
     corr = np.divide(abs(dot), denom, out=np.zeros_like(dot), where=denom > 0)
     order = np.argsort(-corr, axis=1, kind="stable")
     high = np.zeros_like(corr, dtype=bool)
-    np.put_along_axis(high, order[:, :50], True, axis=1)
+    np.put_along_axis(high, order[:, : ids.shape[1] // 2], True, axis=1)
     return high
 
 
-def score(z, month, market):
-    ids = next(ids for k, ids in memberships(z, month) if k == "lowvol")
-    assert ids.shape == (500, 100) and (np.diff(np.sort(ids, axis=1), axis=1) > 0).all()
+def score(z, month, market, ids=None, band_mix=False):
+    if ids is None:
+        ids = next(ids for k, ids in memberships(z, month) if k == "lowvol")
+    assert ids.shape[0] == 500 and (np.diff(np.sort(ids, axis=1), axis=1) > 0).all()
     high = book_risk(z["history"], ids)
     unique, loc = np.unique(ids, return_inverse=True)
     loc = loc.reshape(ids.shape)
@@ -239,10 +265,11 @@ def score(z, month, market):
         day,
         market.stress.to_numpy(),
         market.easing.to_numpy(),
+        band_mix,
     )
     if not (out[:, :, 3] > 0).all():
         raise ValueError(f"Unsettled rotating sleeve {month}")
-    phase = np.broadcast_to(np.arange(100) % 3, loc.shape)
+    phase = np.broadcast_to(np.arange(ids.shape[1]) % 3, loc.shape)
     slots = [
         0,
         1,
@@ -254,7 +281,7 @@ def score(z, month, market):
         10,
         np.where(high, 14 + phase, 11 + phase),
     ]
-    result = np.empty((500, len(NAMES), 3))
+    result = np.empty((500, len(NAMES) + (6 if band_mix else 0), 3))
     ends = []
     for j, s in enumerate(slots):
         array = out[loc, s]
@@ -264,7 +291,15 @@ def score(z, month, market):
         loc, high, tick, spot, sd, adv, limit, delta, known_due, option, day0
     )
     assert (rank[:, 3] > 0).all()
-    result[:, -1] = rank[:, :3]
+    result[:, len(NAMES) - 1] = rank[:, :3]
+    if band_mix:
+        # Fixed band control, then market, LPR, correlation, gamma and joint switches.
+        for j, s in enumerate(
+            (17, 18, 19, np.where(high, 1, 17), 20, np.where(high, 22, 21)), len(NAMES)
+        ):
+            array = out[loc, s]
+            result[:, j] = array[:, :, :3].sum(axis=1)
+            ends.append(array[:, :, 3].max())
     assert np.isfinite(result).all()
     return result, int(ds[int(max(max(ends), rank[:, 3].max()))])
 

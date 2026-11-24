@@ -1,0 +1,10 @@
+group,rule
+div,week05
+highvol,gamma_band
+ind_elec,gamma_band
+ind_equip,week05
+ind_mat,gamma_band
+large,gamma_band
+r100,week05
+r50,week05
+small,ww300
