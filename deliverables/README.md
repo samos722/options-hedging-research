@@ -2,6 +2,7 @@
 
 | 文件 | 内容 |
 |---|---|
+| [12_cn_winner_attribution.pdf](12_cn_winner_attribution.pdf) | 现行规则的收益来源、年度热图、选样风险和十类附录。[交易归因图](12_cn_winner_attribution.png) |
 | [11_cn_book_triggers.pdf](11_cn_book_triggers.pdf) | 低成交额与其余九类。两条分支组合风险规则和逐股累计 Gamma 对 10 号现行，含额外节费、整月重抽及十类逐年附录 |
 | [10_cn_portfolio_uplift.pdf](10_cn_portfolio_uplift.pdf) | 十类当前研究结果。八类均值进一步提高，含新旧节费归因、逐年尾差、滚动检验及十类各一页完整附录 |
 | [09_cn_electronics_rotation.pdf](09_cn_electronics_rotation.pdf) | 电子信息 50 股扩展至 72 条。三条逐年通过，含节费归因、删月敏感性和全部规则的附录 |

@@ -20,6 +20,7 @@ STRICT = STUDIES / "20261124_cn_strict_annual"
 ELECTRONICS = STUDIES / "20261124_cn_electronics_rotation"
 UPLIFT = STUDIES / "20261124_cn_portfolio_uplift"
 TRIGGER = STUDIES / "20261124_cn_book_trigger"
+ATTRIBUTION = STUDIES / "20261124_cn_winner_attribution"
 
 
 def rows(path):
@@ -45,7 +46,29 @@ def status():
     for r in qualified:
         print(f'  {r["group"]} | {r["rule"]} | incremental {float(r["uplift_bp"]):+.2f} bp'
               f' | extra fee saving {float(r["incremental_saved_bp"]):+.2f} bp | bootstrap joint {float(r["joint_rate"]):.1%}')
+    print("Frozen rules, report 12 cash attribution and selection risk: studies/20261124_cn_winner_attribution/results.md")
     print("Evidence levels and next research task: HANDOFF.md")
+
+
+def check_attribution():
+    source = {r["group"]:r for r in rows(UPLIFT/"decisions.csv")}
+    summary = rows(ATTRIBUTION/"summary.csv")
+    assert len(summary)==10 and {r["group"] for r in summary}==set(source)
+    annual = rows(ATTRIBUTION/"annual.csv")
+    assert len(annual)==130
+    for r in summary+annual:
+        def total(*cols):
+            return sum(float(r[c]) for c in cols)
+        assert abs(total("holding","financing","linear","impact")-float(r["gain"]))<1e-7
+        assert abs(total("last_fill_gap","skipped_buy","skipped_sell")-float(r["holding"]))<1e-7
+        assert abs(total("last_fill_gap","skipped_1","skipped_2_5","skipped_6_plus")-float(r["holding"]))<1e-7
+        assert abs(total("tail_holding","tail_financing","tail_linear","tail_impact","tail_resort")-float(r["tail_gain_bp"]))<1e-7
+    for r in summary:
+        original = source[r["group"]]
+        assert r["rule"]==original["rule"]
+        assert isclose(float(r["gain"]),float(original["gain_bp"]),abs_tol=1e-7)
+        assert isclose(float(r["saved"]),float(original["saved_bp"]),abs_tol=1e-7)
+    print("Verified report 12 cash bridges, trade attribution and annual re-ranked tails.")
 
 
 def check_triggers():
@@ -180,6 +203,7 @@ def check(local, books=False):
         assert r["prior_rule"] == base["rule"]
         for col,increment in (("gain_bp","uplift_bp"),("saved_bp","incremental_saved_bp"),("other_bp","incremental_other_bp")):
             assert abs(float(r[col])-float(base[col])-float(r[increment]))<2e-8
+    check_attribution()
     check_triggers()
     check_execution()
     check_rolling()
@@ -190,6 +214,8 @@ def check(local, books=False):
         subprocess.run([sys.executable, str(UPLIFT / "evaluate_uplift.py"), "--check"], check=True)
         subprocess.run([sys.executable, str(TRIGGER / "score_trigger.py"), "--check"], check=True)
         subprocess.run([sys.executable, str(TRIGGER / "verify_trigger.py")], check=True)
+        for script in ("attribute.py","selection.py"):
+            subprocess.run([sys.executable, str(ATTRIBUTION / script), "--check"], check=True)
     print(f"Verified {len(annual)} annual rows, {len(decisions)} picks and the registered frontier choice ({best}).")
     print(f"Verified {len(scored)} tail-objective rows and {len(verdicts)} second-round decisions.")
     status()
@@ -201,7 +227,7 @@ def main():
     actions.add_parser("status", help="Print the current results from the committed tables")
     command = actions.add_parser("check", help="Verify links and the committed tables offline")
     command.add_argument("--local", action="store_true", help="Also require current navigation copies beside the repository")
-    command.add_argument("--books", action="store_true", help="Recompute joint rankings from local 04/06/07/08/09/10/11 book ledgers")
+    command.add_argument("--books", action="store_true", help="Recompute joint rankings from local 04/06/07/08/09/10/11/12 book ledgers")
     args = parser.parse_args()
     if args.action == "status":
         status()
