@@ -1,10 +1,10 @@
 # 研究交接 · 2026-11-24
 
-**目前以 100 股整手回放作为执行口径。** 07 已测的四条规则中，按 13 期尾部逐年过关后比较平均净 P&L，六类组合选周末 0.05 带，材料化工选周三加周末，低成交额、低波动、电子信息保留每日。连续股数合并 49 条规则后，低波动另有全样本候选，最弱年度仅领先 0.33 bp。这里的排名只描述已测历史。[逐类复核](studies/20261124_cn_recheck/README.md) · [逐类分数](studies/20261124_cn_recheck/choices.csv) · [06 报告](deliverables/06_cn_tail_constrained_rules.pdf) · [给带教的一页](deliverables/05_给带教的一页.md) · [研究索引](studies/README.md) · [完整目标](GOAL.md) · [带教原话](docs/带教的话.md)
+**目前以 100 股整手回放作为执行口径。** 07 已测的四条规则中，按 13 期尾部逐年过关后比较平均净 P&L，六类组合选周末 0.05 带，材料化工选周三加周末，低成交额、低波动、电子信息保留每日。连续股数合并 49 条规则后，低波动另有全样本候选，最弱年度仅领先 0.33 bp。这里的排名只描述已测历史。[逐类复核](studies/20261124_cn_recheck/README.md) · [逐类分数](studies/20261124_cn_recheck/choices.csv) · [06 报告](deliverables/06_cn_tail_constrained_rules.pdf) · [给带教的一页](deliverables/05_给带教的一页.md) · [研究索引](studies/README.md) · [完整目标](docs/GOAL.md) · [带教原话](docs/带教的话.md)
 
 **执行核查已完成。** 07 报告按 100 股下普通订单，重放 775,000 本原账。随机 50 股周末带平均净增 107.29 bp，交易节费 15.79 bp（14.7%）。周末带平均每笔普通调仓 29.67 万元，每日为 6.32 万元；末五分钟样本很小。2025 年该组整账尾均值高于每日 8.07 bp，同账差的最差 275 本却落后 132.09 bp。[07 报告](deliverables/07_cn_lots_and_liquidity.pdf) · [逐类结果和数据限制](studies/20261124_cn_execution/results.md)
 
-接到“继续”时，在仓库根目录先运行 `python research.py status` 和 `git status`，做完半截的事，再取“下一步研究”里第一项未完成的任务。[运行与约定](README.md) · [Windows 说明](WINDOWS.md)
+接到“继续”时，在仓库根目录先运行 `python research.py status` 和 `git status`，做完半截的事，再取“下一步研究”里第一项未完成的任务。[运行与约定](README.md) · [Windows 说明](maintenance/WINDOWS.md)
 
 ## 现在能说什么
 

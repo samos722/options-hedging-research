@@ -2,6 +2,8 @@
 
 | 文件 | 用途 |
 |---|---|
+| [Windows 环境说明](WINDOWS.md) | 建立 Python 环境、检查本地工作区和查阅数据缺损记录 |
+| [桌面工作区入口模板](WORKSPACE.md) | 用于生成 Git 仓库上一级目录的 README |
 | `requirements-research.txt` | 研究环境的依赖。生成 PDF 另需 `reportlab` |
 | `workspace.py` | `check` 核对全部已入库文档的相对链接；`check --local` 另外要求上一级目录的导航副本是最新的；`links` 重写这些副本 |
 | [windows_cleanup.csv](windows_cleanup.csv) | 原工作区 4,127 个全 NUL 文件及相关失效指针的逐项记录 |

@@ -1,6 +1,6 @@
 # 卖出个股 call 的组合对冲研究
 
-研究 50–100 只不同 A 股的卖出一年期平值看涨期权怎样对冲。基准是每日收盘逐股调回 delta 中性。目标是在卖方整本账的尾部约束内，提高扣除交易和资金费用后的 P&L。使用真实深市股票行情、模型期权和模拟成交。[研究目标](GOAL.md) · [当前进度与下一步](HANDOFF.md) · [研究索引](studies/README.md)
+研究 50–100 只不同 A 股的卖出一年期平值看涨期权怎样对冲。基准是每日收盘逐股调回 delta 中性。目标是在卖方整本账的尾部约束内，提高扣除交易和资金费用后的 P&L。使用真实深市股票行情、模型期权和模拟成交。[研究目标](docs/GOAL.md) · [当前进度与下一步](HANDOFF.md) · [研究索引](studies/README.md)
 
 ## 运行
 
@@ -11,7 +11,7 @@ python -m venv .venv
 .venv/Scripts/python -m pip install -r maintenance/requirements-research.txt reportlab
 ```
 
-Mac 和 Linux 把 `.venv/Scripts/python` 换成 `.venv/bin/python`。Windows 上没有 `python` 命令时见 [Windows 说明](WINDOWS.md)。
+Mac 和 Linux 把 `.venv/Scripts/python` 换成 `.venv/bin/python`。Windows 上没有 `python` 命令时见 [Windows 说明](maintenance/WINDOWS.md)。
 
 | 命令 | 作用 |
 |---|---|
@@ -27,7 +27,7 @@ Mac 和 Linux 把 `.venv/Scripts/python` 换成 `.venv/bin/python`。Windows 上
 
 | 位置 | 内容 |
 |---|---|
-| [HANDOFF.md](HANDOFF.md)、[GOAL.md](GOAL.md) | 当前结论、证据等级、下一步任务和长期目标 |
+| [HANDOFF.md](HANDOFF.md)、[GOAL.md](docs/GOAL.md) | 当前结论、证据等级、下一步任务和长期目标 |
 | [studies/](studies/README.md) | 按日期和问题分开的研究，每项含事前方案、代码、结果 |
 | [deliverables/](deliverables/README.md) | 面向读者的报告 |
 | [docs/](docs/README.md) | 带教原话、研究要求、文献综述和旧研究的一页摘要 |

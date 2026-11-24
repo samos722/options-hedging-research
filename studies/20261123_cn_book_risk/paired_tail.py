@@ -3,7 +3,7 @@
 For each portfolio type, rule and issuance segment this takes d = rule P&L - daily P&L on the
 same book and reports its mean, the mean of its worst 5%, and the daily hedge's own trading cost.
 The 2026-11-22 summary accepted a rule only when mean(d) >= 0 and the worst-5% mean of d stayed
-above minus that cost. GOAL.md keeps this measure as a diagnostic next to the annual level-tail test.
+above minus that cost. docs/GOAL.md keeps this measure as a diagnostic next to the annual level-tail test.
 Writes paired_tail.csv from the matched per-book cache.
 """
 

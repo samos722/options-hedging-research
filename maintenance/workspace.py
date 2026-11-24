@@ -10,13 +10,14 @@ from urllib.parse import quote, unquote
 
 ROOT = Path(__file__).resolve().parents[1]
 DESKTOP_HOME = ROOT / "maintenance/.desktop-home.md"
+HOME_TEMPLATE = ROOT / "maintenance/WORKSPACE.md"
 # Pages shown in the folder that contains the repository, and the repository page each one mirrors.
 DESKTOP_LINKS = {
     ROOT.parent / "README.md": DESKTOP_HOME,
     ROOT.parent / "AGENTS.md": ROOT / "AGENTS.md",
     ROOT.parent / "HANDOFF.md": ROOT / "HANDOFF.md",
-    ROOT.parent / "GOAL.md": ROOT / "GOAL.md",
-    ROOT.parent / "WINDOWS.md": ROOT / "WINDOWS.md",
+    ROOT.parent / "GOAL.md": ROOT / "docs/GOAL.md",
+    ROOT.parent / "WINDOWS.md": ROOT / "maintenance/WINDOWS.md",
     ROOT.parent / "reports": ROOT / "deliverables",
 }
 MARKDOWN_LINK = re.compile(r"\]\(([^)]+)\)")
@@ -57,8 +58,7 @@ def matches_alias(path, target):
 
 def links():
     """Write or refresh the copies in the parent folder. Extra files there are reported, never removed."""
-    source = (ROOT / "WORKSPACE.md").read_text(encoding="utf-8")
-    home = MARKDOWN_LINK.sub(r"](" + quote(ROOT.name) + r"/\1)", source)
+    home = portable_alias_content(ROOT.parent / "README.md", HOME_TEMPLATE).decode("utf-8")
     if not DESKTOP_HOME.is_file() or DESKTOP_HOME.read_text(encoding="utf-8") != home:
         # Windows refuses to truncate a hidden file opened for writing; update it in place.
         with DESKTOP_HOME.open("r+" if DESKTOP_HOME.is_file() else "w", encoding="utf-8", newline="") as stream:
@@ -68,6 +68,10 @@ def links():
         if matches_alias(path, target):
             continue
         if path.is_symlink():
+            if path.name in ("GOAL.md", "WINDOWS.md") and os.readlink(path) == relative_target(path, ROOT / path.name):
+                path.unlink()
+                path.symlink_to(relative_target(path, target))
+                continue
             raise ValueError(f"Unexpected shortcut, remove it by hand: {path}")
         if os.name != "nt" and not path.exists():
             path.symlink_to(relative_target(path, target), target_is_directory=target.is_dir())
@@ -98,6 +102,8 @@ def check(local=False):
     """Every relative link in every tracked page must resolve; with --local the parent copies must be current."""
     checked = [(page, page.parent) for page in pages()]
     if local:
+        if not DESKTOP_HOME.is_file() or DESKTOP_HOME.read_bytes() != portable_alias_content(ROOT.parent / "README.md", HOME_TEMPLATE):
+            raise ValueError("Stale desktop README. Run: python maintenance/workspace.py links")
         for path, target in DESKTOP_LINKS.items():
             if not matches_alias(path, target):
                 raise ValueError(f"Stale copy: {path}. Run: python maintenance/workspace.py links")
