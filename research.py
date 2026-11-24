@@ -4,7 +4,7 @@ import argparse
 import csv
 import subprocess
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from math import isclose
 from pathlib import Path
 
@@ -18,6 +18,7 @@ EXECUTION = STUDIES / "20261124_cn_execution"
 RECHECK = STUDIES / "20261124_cn_recheck"
 STRICT = STUDIES / "20261124_cn_strict_annual"
 ELECTRONICS = STUDIES / "20261124_cn_electronics_rotation"
+UPLIFT = STUDIES / "20261124_cn_portfolio_uplift"
 
 
 def rows(path):
@@ -29,15 +30,14 @@ def status():
     """Current fixed rules that passed every issuance year against the board-lot daily benchmark."""
     print("A-share board-lot rules: all 13 annual tail differences must be strictly positive.")
     print("Annual sample: 6,000 books (2025: 5,500 books).")
-    electronics, = rows(ELECTRONICS / "decision.csv")
-    for original in rows(STRICT / "decisions.csv"):
-        r = electronics if original["group"] == electronics["group"] else original
+    for r in rows(UPLIFT / "decisions.csv"):
         if r["status"] != "qualified":
             print(f'  {r["group"]:9s} | no qualifying alternative; daily benchmark')
             continue
         print(f'  {r["group"]:9s} | {r["rule"]:18s} | {r["passed"]}/{r["periods"]}'
               f' | gain {float(r["gain_bp"]):+7.2f} bp | fees {float(r["saved_bp"]):+6.2f} bp'
-              f' ({float(r["saved_share_pct"]):.1f}%) | worst annual tail {float(r["worst_tail_bp"]):+.4f} bp')
+              f' ({float(r["saved_share_pct"]):.1f}%) | worst annual tail {float(r["worst_tail_bp"]):+.4f} bp'
+              f' | vs incumbent {float(r["uplift_bp"]):+.2f} bp')
     print("Evidence levels and next research task: HANDOFF.md")
 
 
@@ -70,8 +70,10 @@ def check_strict(study, groups, rules, decision_name):
     annual = rows(study / "annual.csv")
     summaries = rows(study / "summary.csv")
     decisions = rows(study / decision_name)
-    assert len(annual) == groups * rules * 13 and len(summaries) == groups * rules
-    assert len({(r["group"], r["rule"]) for r in summaries}) == groups * rules
+    expected = rules if isinstance(rules, dict) else {r["group"]:rules for r in decisions}
+    assert Counter(r["group"] for r in summaries) == expected
+    assert len(annual) == 13*sum(expected.values())
+    assert len({(r["group"], r["rule"]) for r in summaries}) == sum(expected.values())
     assert len(decisions) == groups
     ledger = defaultdict(list)
     for r in annual:
@@ -139,12 +141,21 @@ def check(local, books=False):
         assert qualifies == (row["replaces_week05"] == "True")
     check_strict(STRICT, 10, 19, "decisions.csv")
     check_strict(ELECTRONICS, 1, 72, "decision.csv")
+    expected = {r["group"]: (134 if r["group"]=="ind_elec" else 81) for r in rows(STRICT/"decisions.csv")}
+    check_strict(UPLIFT,10,expected,"decisions.csv")
+    previous = {r["group"]:r for r in rows(STRICT/"decisions.csv")+rows(ELECTRONICS/"decision.csv")}
+    for r in rows(UPLIFT/"decisions.csv"):
+        base = previous[r["group"]]
+        assert r["prior_rule"] == base["rule"]
+        for col,increment in (("gain_bp","uplift_bp"),("saved_bp","incremental_saved_bp"),("other_bp","incremental_other_bp")):
+            assert abs(float(r[col])-float(base[col])-float(r[increment]))<2e-8
     check_execution()
     check_rolling()
     if books:
         subprocess.run([sys.executable, str(RECHECK / "verify_ledgers.py")], check=True)
         subprocess.run([sys.executable, str(STRICT / "score.py"), "--check"], check=True)
         subprocess.run([sys.executable, str(ELECTRONICS / "summarize.py"), "--check"], check=True)
+        subprocess.run([sys.executable, str(UPLIFT / "evaluate_uplift.py"), "--check"], check=True)
     print(f"Verified {len(annual)} annual rows, {len(decisions)} picks and the registered frontier choice ({best}).")
     print(f"Verified {len(scored)} tail-objective rows and {len(verdicts)} second-round decisions.")
     status()
@@ -156,7 +167,7 @@ def main():
     actions.add_parser("status", help="Print the current results from the committed tables")
     command = actions.add_parser("check", help="Verify links and the committed tables offline")
     command.add_argument("--local", action="store_true", help="Also require current navigation copies beside the repository")
-    command.add_argument("--books", action="store_true", help="Recompute joint rankings from local 04/06/07/08/09 book ledgers")
+    command.add_argument("--books", action="store_true", help="Recompute joint rankings from local 04/06/07/08/09/10 book ledgers")
     args = parser.parse_args()
     if args.action == "status":
         status()

@@ -4,8 +4,11 @@ import math
 import numpy as np
 import pandas as pd
 
+from asymmetric import EXTRA, EXTRA_CACHE, PARTS, WIDTHS
+from mixing import split_contracts
+
 from evaluate_uplift import GROUPS, YEARS, annual_books, prior_choices, rules_for
-from portfolio_paths import ALLOCATIONS, CACHE, CONTROLS, CORE, HERE, NEW, PAIRS, contract_paths, ex, obj
+from portfolio_paths import ALLOCATIONS, CACHE, CONTROLS, CORE, HERE, NEW, PAIRS, contract_paths, ex, obj, old, previous
 
 
 def physical(i, args, raw, market, bi_calendar, end_calendar, rule):
@@ -34,8 +37,9 @@ def physical(i, args, raw, market, bi_calendar, end_calendar, rule):
                 due,bound = True,0. if rule=="daily" else .02
             elif rule in ("wk03","wk08","wk12","edge03","edge08"):
                 bound = int(rule[-2:])/100
-            elif rule in ("buy03sell08","buy08sell03"):
-                bound = (.03 if gap>0 else .08) if rule=="buy03sell08" else (.08 if gap>0 else .03)
+            elif rule.startswith("buy"):
+                buy,sell = rule[3:].split("sell")
+                bound = int(buy if gap>0 else sell)/100
             elif rule in ("bi0","bi1","bi_gamma"):
                 due = week and ((bi_calendar[idx] == (rule!="bi1")) or (rule=="bi_gamma" and high))
             elif rule in ("wed_gamma","wed_stress","wedfri05"):
@@ -85,6 +89,17 @@ def check_paths():
                     result = physical(i,args,raw,market,week_number%2==0,last,key)
                     np.testing.assert_allclose(result,simulated[key][i],rtol=0,atol=.001)
                     checks += 1
+            prior = prior_choices()
+            menu = [(r,k,b) for r,k,b in old.MENU if r in prior.values()]
+            spot,sd,adv,limit,week,delta,width,gamma,fix,option,day = args
+            wed = np.array([market.index.weekday[np.maximum(v,0)]==2 for v in day])
+            out,_ = ex.replay_menu(spot,sd,adv,limit,week,wed,delta,fix,option,day,raw,np.full_like(raw,np.nan),
+                                   np.array([k for _,k,_ in menu]),np.array([b for _,_,b in menu]),width,gamma,market.easing.to_numpy())
+            original = {r:out[:,1,j,:2] for j,(r,_,_) in enumerate(menu)}
+            elec_rows = np.searchsorted(unique,group_books[previous.GROUP])
+            split = split_contracts(*(v[elec_rows] for v in (spot,sd,adv,limit,delta,fix,option,day,raw)),np.array([.5]))
+            grid = {r:np.array([physical(i,args,raw,market,week_number%2==0,last,r) for i in range(len(unique))]) for r in WIDTHS}
+            checks += len(unique)*len(grid)
             for g,ids in group_books.items():
                 loc = np.searchsorted(unique,ids)
                 h = z["history"][ids].astype(float)
@@ -106,11 +121,25 @@ def check_paths():
                         members = set(sorted(range(n),key=lambda j:corr[j],reverse=priority=="high")[:k])
                     result.append(allocated(*PAIRS[pair],members))
                 np.testing.assert_allclose(result,stored[g][17],rtol=0,atol=.001)
-    print(f"Checked {checks} physical contract paths and {3*len(GROUPS)*len(NEW)} book allocations.")
+                high = sorted(range(len(ids)),key=lambda j:-corr[j])
+                base = (split[np.arange(len(ids)),0,np.isin(np.arange(len(ids)),high[:len(ids)//2]).astype(int),:2]
+                        if g==previous.GROUP else original[prior[g]][loc])
+                added = [values[loc].sum(axis=0) for values in grid.values()]
+                for share,priority in PARTS.values():
+                    n,k = len(ids),len(ids)*share//100
+                    if priority=="spread":
+                        take = {ordering[math.ceil(j*n/k)-1] for j in range(1,k+1)}
+                    else:
+                        take = set(sorted(range(n),key=lambda j:corr[j],reverse=priority=="high")[:k])
+                    added.append(np.sum([simulated["buy03sell08"][i] if j in take else base[j]
+                                         for j,i in enumerate(loc)],axis=0))
+                with np.load(EXTRA_CACHE/f"{ym}.npz") as second:
+                    np.testing.assert_allclose(added,second[g][17],rtol=0,atol=.001)
+    print(f"Checked {checks} physical contract paths and {3*len(GROUPS)*(len(NEW)+len(EXTRA))} book allocations.")
 
 
 def check_tails():
-    annual = pd.read_csv(HERE/"annual.csv").set_index(["group","year","rule"])
+    annual = pd.read_csv(HERE/"annual.csv").set_index(["group","year","rule"]).sort_index()
     chosen = pd.read_csv(HERE/"decisions.csv").set_index("group")
     incumbents = prior_choices()
     for y in YEARS:

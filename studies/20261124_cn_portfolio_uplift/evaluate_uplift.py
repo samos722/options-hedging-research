@@ -5,22 +5,18 @@ from contextlib import ExitStack
 import numpy as np
 import pandas as pd
 
-from portfolio_paths import CACHE, CONTROLS, HERE, NEW, obj, old, previous
+from portfolio_paths import CACHE, HERE, NEW, obj, old, previous
+from asymmetric import EXTRA, EXTRA_CACHE, PARTS, prior_choices
+
+ADDED = NEW + EXTRA
 from score import compile_tables
 
 YEARS = range(2013, 2026)
 GROUPS = list(obj.GROUPS)
 
 
-def prior_choices():
-    earlier = pd.read_csv(old.HERE/"decisions.csv").set_index("group")
-    electronics = pd.read_csv(previous.HERE/"decision.csv").iloc[0]
-    earlier.loc[electronics.group,"rule"] = electronics.rule
-    return earlier.rule.to_dict()
-
-
 def rules_for(group):
-    return (previous.ALL if group == previous.GROUP else old.RULES) + NEW
+    return (previous.ALL if group == previous.GROUP else old.RULES) + ADDED
 
 
 def annual_books(year):
@@ -29,6 +25,9 @@ def annual_books(year):
         def archives(folder):
             return [stack.enter_context(np.load(folder/f"{m}.npz")) for m in months]
         base, fresh = archives(old.CACHE), archives(CACHE)
+        last = archives(EXTRA_CACHE)
+        for archive in last:
+            np.testing.assert_array_equal(archive["rules"], EXTRA)
         first, second = archives(previous.CACHE), archives(previous.CACHE/"mix")
         for archive in fresh:
             np.testing.assert_array_equal(archive["rules"], NEW)
@@ -45,6 +44,7 @@ def annual_books(year):
                 parts.extend([np.concatenate([a["cash"][:,extra_indices,:2] for a in first]),
                               np.concatenate([a["cash"][:,:,:2] for a in second])])
             parts.append(np.concatenate([a[group] for a in fresh]))
+            parts.append(np.concatenate([a[group] for a in last]))
             cash = np.concatenate(parts,axis=1)
             assert cash.shape == (500*len(months),len(rules_for(group)),2) and np.isfinite(cash).all()
             yield group,cash
@@ -96,6 +96,11 @@ def decisions(annual,prior):
                           mean_gain_cny=winner.gain_bp*group.names.iloc[0]*300,
                           incremental_gain_cny=uplift*group.names.iloc[0]*300))
     choices = choices.merge(pd.DataFrame(extra),on="group",validate="one_to_one")
+    guard = annual.groupby(["group","rule"],as_index=False).tail_vs_prior_bp.min()
+    guard = guard.merge(summary[["group","rule","gain_bp","passed"]],on=["group","rule"])
+    guard = guard.merge(choices[["group","prior_gain_bp"]],on="group")
+    strict = guard[(guard.tail_vs_prior_bp>=0)&(guard.passed==13)&(guard.gain_bp>guard.prior_gain_bp)]
+    choices["higher_mean_with_no_year_below_prior"] = choices.group.map(strict.groupby("group").size()).fillna(0).astype(int)
     return summary,choices
 
 
@@ -123,7 +128,8 @@ def rolling_test(a):
             known = dates[(dates.group==g)&(dates.year<y)&(dates.available_after_close<y*10000+101)].year
             training = s[s.year.isin(known)]
             assert len(known) and training.year.nunique()==len(known)
-            for menu,table in (("prior",training[~training.rule.isin(NEW)]),("expanded",training)):
+            for menu,table in (("prior",training[~training.rule.isin(ADDED)]), ("expanded",training),
+                               ("without_prior_mix",training[~training.rule.isin(PARTS)])):
                 eligible = table.groupby("rule").tail_gain_bp.min()
                 scores = table[table.rule.isin(eligible[eligible>0].index)].copy()
                 if scores.empty:
@@ -144,7 +150,7 @@ def check_prior(annual):
     ref = pd.concat([eight[eight.group!=previous.GROUP],nine])
     cols = ["mean_cny","tail_cny","daily_tail_cny","gain_bp","saved_bp","tail_gain_bp"]
     keys = ["group","year","rule"]
-    got = annual[~annual.rule.isin(NEW)].set_index(keys)[cols].sort_index()
+    got = annual[~annual.rule.isin(ADDED)].set_index(keys)[cols].sort_index()
     expected = ref.set_index(keys)[cols].sort_index()
     pd.testing.assert_frame_equal(got,expected,atol=1e-6,rtol=0)
 
@@ -153,6 +159,9 @@ def main(check):
     prior = prior_choices()
     annual = annual_scores(prior)
     check_prior(annual)
+    first_choices = decisions(annual[~annual.rule.isin(EXTRA)],prior)[1]
+    registered = pd.read_csv(HERE/"round1_decisions.csv")
+    pd.testing.assert_frame_equal(first_choices[registered.columns],registered,atol=2e-8,rtol=1e-14)
     summary,chosen = decisions(annual,prior)
     rolling = rolling_test(annual)
     omission = omission_diagnostics(chosen)
