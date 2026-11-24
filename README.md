@@ -31,6 +31,21 @@ git pull --ff-only origin main
 
 逐笔行情、授权源记录和部分历史报告随完整工作区交接。需要重新验证原始市场记录时，从 U 盘的 `options_hedging/cms/` 把对应的 `outputs/data_validation_20261123/` 或 `data*/` 放到克隆里的同名位置。若从 U 盘整体复制，可直接打开里面的 `cms`，然后运行 `python research.py check --local`。WRDS 凭据在新机器单独配置。[Windows 命令](WINDOWS.md) · [各实验的数据要求](maintenance/README.md)
 
+<a id="wrds"></a>
+
+## 在新电脑连接 WRDS
+
+在线研究使用本人的 WRDS 账号和只读 PostgreSQL 连接。先完成上面的 Python 环境安装。离线的 `check` 和 `reproduce` 可直接使用 Git 中的账本。
+
+1. 在新电脑的用户目录配置密码文件。Mac 使用 `~/.pgpass`，文件权限设为 `600`（`chmod 600 ~/.pgpass`）。Windows 使用 `%APPDATA%\postgresql\pgpass.conf`，如有需要先建立 `postgresql` 目录。两端也可以用环境变量 `PGPASSFILE` 指向自己的文件。[PostgreSQL 密码文件说明](https://www.postgresql.org/docs/current/libpq-pgpass.html)
+2. 用本机文本编辑器将下面这行的两个占位符替换为自己的用户名和密码，保存到上述文件。项目取第一条含 WRDS 主机的记录。密码中的冒号写成 `\:`，反斜杠写成 `\\`。凭据只保存在个人配置中。[WRDS 官方连接参数](https://github.com/wharton/wrds/blob/main/wrds/sql.py)
+
+   ```text
+   wrds-pgdata.wharton.upenn.edu:9737:wrds:YOUR_WRDS_USERNAME:YOUR_WRDS_PASSWORD
+   ```
+
+3. 在仓库根目录运行：Mac 用 `.venv/bin/python research.py wrds-check`，Windows PowerShell 用 `.\.venv\Scripts\python.exe research.py wrds-check`。若 WRDS 发出 Duo 登录请求，在手机上确认。成功会显示 `WRDS connected (read-only).`。该命令核对数据库和事务只读状态；各数据表的可读范围取决于账号订阅。[WRDS 多因素认证](https://wrds-www.wharton.upenn.edu/pages/about/log-in-to-wrds-using-two-factor-authentication/)
+
 ## 文件放在哪里
 
 | 位置 | 内容和用途 |

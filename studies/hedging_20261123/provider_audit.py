@@ -1,6 +1,6 @@
 """Independent WRDS/CSMAR pilot against supplied daily prices; no source overwrites.
 
-Credentials are resolved locally by libpq from the existing ~/.pgpass.
+Credentials are resolved by libpq from the configured local password file.
 Licensed observations and their manifest stay in gitignored outputs.
 """
 import hashlib
@@ -8,6 +8,7 @@ import json
 import os
 import sys
 import warnings
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -156,7 +157,13 @@ def compare(d, tag="pilot", quiet=False):
 
 if __name__ == "__main__":
     warnings.filterwarnings("once", category=FutureWarning, module="replay")
-    if "--universe" in sys.argv:
+    if sys.argv[1:] == ["--check-connection"]:
+        with closing(connect()) as connection, connection.cursor() as cursor:
+            cursor.execute("SELECT current_database(), current_setting('transaction_read_only'), 1")
+            if cursor.fetchone() != ("wrds", "on", 1):
+                raise RuntimeError("Expected a read-only transaction on the WRDS database")
+        print("WRDS connected (read-only).")
+    elif "--universe" in sys.argv:
         codes = pd.read_csv(P3.parent/"codes.csv", dtype=str).code.tolist()
         assert len(set(codes)) == len(codes) == 711
         results = []

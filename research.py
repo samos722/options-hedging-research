@@ -51,6 +51,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest="action", required=True)
     actions.add_parser("status", help="Read the published fee results and list missing windows")
+    actions.add_parser("wrds-check", help="Check the live read-only WRDS connection")
     check = actions.add_parser("check", help="Verify the published reports and cash/risk ledgers offline")
     check.add_argument("--local", action="store_true", help="Also require the USB workspace and its local reports")
     actions.add_parser("reproduce", help="Rebuild fee summaries, missing-window bounds and the decision table")
@@ -60,6 +61,8 @@ def main():
     args = parser.parse_args()
     if args.action == "status":
         status()
+    elif args.action == "wrds-check":
+        run_study("provider_audit", ["--check-connection"])
     elif args.action == "run":
         run_study(args.name, args.arguments)
     elif args.action == "check":
