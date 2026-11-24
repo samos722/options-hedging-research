@@ -1,5 +1,7 @@
 # 报告入口
 
+当前 A 股年度尾部口径的报告覆盖十二类组合、2013–2024 起息年及两种成交时点。[逐类推荐 PDF](04_cn_annual_portfolios.pdf) · [逐年人民币结果](../studies/20261123_cn_portfolio_recommendations/annual.csv)
+
 接手研究先读[当前交接](../HANDOFF.md)。最新费率与完整日历的讨论见[美股缺窗报告](../studies/hedging_20261123/results/us/us_calendar_fee_results.md)。
 
 

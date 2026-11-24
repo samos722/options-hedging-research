@@ -1,12 +1,14 @@
 # 研究交接 · 2026-11-23
 
+**A 股逐类推荐已重算。** 原 12 类组合覆盖 2013–2024 年的 144 个起息月。主情景为周年日到期、上一报价日定单、下一收盘成交。周末固定带、周末 WW 和半数每五日分别为四类、四类和一类的首选，消费、其他行业及低波动保留每日。消费 2015 年缺两个足额月份。下一项 A 股验证可用真实报单时钟和费用复核电子信息的 0.72 bp 尾部余量及窄幅领先的规则。[年度推荐 PDF](deliverables/04_cn_annual_portfolios.pdf) · [逐年账和复算入口](studies/20261123_cn_portfolio_recommendations/README.md)
+
 **当前 A 股尾部规则。** 每月 500 本，一年 6,000 本，按策略和每日对冲各自最差 300 本的整账净 P&L 均值严格比较。每份期权名义本金 300 万元。既有 PDF 的行业排名使用旧口径。[目标与年度验收](GOAL.md#a-股年度尾部验收) · [WW 行业账年度复核](studies/20261123_cn_annual_tail/README.md)
 
 **A 股场内期权日行情。** 桌面仓库的 `outputs/20261123_cn_listed_option_daily/` 中已有沪深 ETF 期权及中金所股指期权历史数据。继续 A 股研究时先查实际价格覆盖与逐日成交量对账，深交所风险表和合约日线覆盖不同。此次交付为数据采集。[三所覆盖和缺口](studies/20261123_cn_listed_option_daily/results.md) · [字段和本地路径](studies/20261123_cn_listed_option_daily/README.md)
 
 **A 股数据进展。** 原深市 50 股研究的 15 个估值日已核实三个股指与九只 ETF 的期权日表或风险指标。新增八份 ETF 合约的单日价量抽查。继续国内研究时可从[逐品种覆盖及数据来源](studies/20261123_cn_option_sources/results.md)进入；当期个股场外报价、权利金和成交回执仍缺。
 
-打开 Git 仓库根目录（U 盘副本里的 `cms`），用 `python research.py status` 核对旧账。当前 A 股行业 WW 年度复核已覆盖 2017、2021–2024 年，后续待补缺月，并在同一年度标准下核对周年日和实际可报单时点。下方美股窗口属于先前交接。[A 股逐年结果和覆盖](studies/20261123_cn_annual_tail/results.md) · [Mac 设置](README.md) · [Windows 设置](WINDOWS.md)
+打开 Git 仓库根目录（U 盘副本里的 `cms`），用 `python research.py status` 核对旧账。首轮 WW 复核覆盖 2017、2021–2024 年，新版逐类推荐已补入 10 个起息月，比较周年日和 252 个报价日期限下的同收盘及下一收盘成交。下方美股窗口属于先前交接。[首轮 WW 结果](studies/20261123_cn_annual_tail/results.md) · [Mac 设置](README.md) · [Windows 设置](WINDOWS.md)
 
 ## 已经做到哪里
 

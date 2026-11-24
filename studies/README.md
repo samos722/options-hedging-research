@@ -2,6 +2,7 @@
 
 | 研究 | 内容 | 继续入口 |
 |---|---|---|
+| [A 股十二类组合年度推荐](20261123_cn_portfolio_recommendations/README.md) | 2013–2024 年每月 500 本，七种个股调仓替代与每日同账比较 | [逐类推荐](20261123_cn_portfolio_recommendations/results.md) · [PDF](../deliverables/04_cn_annual_portfolios.pdf) |
 | [A 股年度尾部与 WW 条带](20261123_cn_annual_tail/README.md) | 每月 500 本、年度最差 300 本的整账净 P&L，与同账每日对冲比较 | [五个完整年度的结果](20261123_cn_annual_tail/results.md) · [年度验收方案](20261123_cn_annual_tail/protocol.md) |
 | [A 股场内期权历史日行情](20261123_cn_listed_option_daily/README.md) | 上交所与深交所 ETF 期权、中金所股指期权的逐合约日数据、来源归档和成交量核对 | [实际覆盖与缺口](20261123_cn_listed_option_daily/results.md) · [逐品种计数](20261123_cn_listed_option_daily/coverage.csv) |
 | [A 股期权数据覆盖](20261123_cn_option_sources/README.md) | 15 个原估值日的三个股指、九只 ETF 期权及八份合约的日线抽查 | [逐品种结果与个股数据缺口](20261123_cn_option_sources/results.md) |
