@@ -1,5 +1,5 @@
 {
-  "data/cn_963_1430_close/prices_963_qfq.parquet": "27a0f7e22867cd6ea782894466b8511f509cfb7fc34318d56180f15880f8b8bb",
+  "data/cn_963_1430_close/prices_963_qfq.before_20261125_fix.parquet": "27a0f7e22867cd6ea782894466b8511f509cfb7fc34318d56180f15880f8b8bb",
   "data/cn_963_shenwan/963只国证一级_202606.csv": "96c5a35a24e283b7090b58f98e3bc7571dcf98d656dbcad7d752d70aa1c405d5",
   "studies/20261124_cn_1430_data/stock_listings.csv": "6ef9adb01b0e98d0d3d4a3ac2c665e2a89129cd8e279174dbe76cdd07487663f",
   "data/china_epu_mainland.csv": "ae49e7a71c9e1948f6a1310251cc92a86580ee63836c994d1299e452bbca7977",

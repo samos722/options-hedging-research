@@ -47,3 +47,7 @@
 数据来源包括已按摘录哈希复验的项目归档、Hugging Face 公布的不复权逐股分钟行情、OpenFinMind 历史 30 分钟线、CryUshio 的 5 分钟线、TuShare 日线和停牌事件，以及新浪日线和近期 30 分钟线。腾讯和 BaoStock 的本地快照用于重叠核对，部分股票没有这两个补充来源；覆盖及检查均按实际取得的数据计算。原始行情保存在桌面项目。[逐股分钟档案](https://huggingface.co/datasets/neigezhu/china-a-share-1min-ohlcv/tree/ba589a11534825044fe5a6b84838f50ba8d8d188) · [OpenFinMind 历史行情](https://huggingface.co/datasets/OpenFinMind/stock_dataset/tree/51f2e1ea9c53fa9a8c47412724ff18559440521d) · [5 分钟档案](https://huggingface.co/datasets/CryUshio/ashare-market-base/tree/de48d435bf1366e038f36be839507645e41f0c0c) · [TuShare 数据快照](https://huggingface.co/datasets/zzlmgg/Quant_DataLake/tree/18256032931a7189f113019cea967ed07c68b604)
 
 从本地缓存重建时，先运行本目录 `assemble.py`，再运行 `validate_actions.py`、`verify.py` 和 `clock_check.py`。重新准备数据时依次运行 `sources.py meta`、`bulk.py bulk`、`bulk.py factors`、`plan_gaps.py`、`bulk.py gaps` 和 `recent_archive.py`。首次合并后运行 `marks.py archive`，重合并，再对仍缺的记录运行 `marks.py minute` 并最终合并。此版本的逐笔抽查、报表和行情核对脚本均在本目录；工作簿由 `workbook_data.py` 和 `make_workbook.mjs` 生成。旧研究现金账及策略仍使用各自已有的输入。
+
+## 2026-11-25 修正
+
+应用户要求，主表和年度 CSV 中 000998 隆平高科的前复权价与前复权乘数已按交易所参考价改正，共 2,152 个交易日；原价和其余 962 只股票未动。供应商因子在该股五个交易日来回跳变 ±2.64%，而当日交易所前收盘价、新浪因子和 CSMAR 均无除权。主表被改动的行在 `factor_source` 列标为 `TuShare+exchange_reference_20261125`。修正前的主表保存在同目录的 `prices_963_qfq.before_20261125_fix.parquet`，上文的数字和校验值描述的是修正前的版本。数据目录里的 `修正记录.md` 写明了规则、依据和还原办法。[取数规则与全库差异](../20261125_cn_factor_fix/results.md) · [改表核对](../20261125_cn_factor_fix/raw_fix_report.json)

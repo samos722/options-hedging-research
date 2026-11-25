@@ -3,7 +3,7 @@
   "sessions": 3372,
   "first": "2013-01-04",
   "end": "2026-11-24",
-  "sha256": "27a0f7e22867cd6ea782894466b8511f509cfb7fc34318d56180f15880f8b8bb",
+  "sha256": "31d585d2b8b18d2d251e8afd83dbaa48660a3c6660d05313c2f8e67550dc8eb6",
   "source_rows": {
     "hf_1m": 2555774,
     "openfin_30m": 32547,
@@ -30,5 +30,7 @@
   "new_stocks": 68,
   "new_pairs": 137876,
   "new_added": 137876,
-  "new_missing": 0
+  "new_missing": 0,
+  "sha256_before_20261125_fix": "27a0f7e22867cd6ea782894466b8511f509cfb7fc34318d56180f15880f8b8bb",
+  "correction_20261125": "000998: 2,152 rows of adjusted prices and multiplier rebuilt from exchange reference prices; see studies/20261125_cn_factor_fix"
 }

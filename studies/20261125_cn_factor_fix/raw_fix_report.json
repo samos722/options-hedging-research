@@ -1,0 +1,26 @@
+{
+ "date": "2026-11-25",
+ "stocks": [
+  "000998"
+ ],
+ "replaced_steps": 5,
+ "table_rows_changed": 2152,
+ "csv_rows_changed": 2152,
+ "csv_files_changed": [
+  "2013.csv",
+  "2014.csv",
+  "2015.csv",
+  "2016.csv",
+  "2017.csv",
+  "2018.csv",
+  "2019.csv",
+  "2021.csv",
+  "2022.csv",
+  "2023.csv"
+ ],
+ "sha256_before": "27a0f7e22867cd6ea782894466b8511f509cfb7fc34318d56180f15880f8b8bb",
+ "sha256_after": "31d585d2b8b18d2d251e8afd83dbaa48660a3c6660d05313c2f8e67550dc8eb6",
+ "backup": "prices_963_qfq.before_20261125_fix.parquet",
+ "label": "TuShare+exchange_reference_20261125",
+ "steps_off_reference_after": 0
+}

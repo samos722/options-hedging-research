@@ -12,10 +12,12 @@ ROOT = HERE.parents[1]
 OLD = ROOT / "outputs/20261124_cn_963_intraday"
 NEW = ROOT / "outputs" / HERE.name / "20261124_cn_963_intraday"
 TOL = 0.002
+# The delivered table was corrected in place on 2026-11-25 (fix_raw25.py); the vendor version is kept under this name.
+PRICES = ROOT / "data/cn_963_1430_close/prices_963_qfq.before_20261125_fix.parquet"
 
 
 def steps():
-    d = pd.read_parquet(ROOT / "data/cn_963_1430_close/prices_963_qfq.parquet",
+    d = pd.read_parquet(PRICES if PRICES.exists() else PRICES.with_name("prices_963_qfq.parquet"),
                         columns=["code", "name", "date", "close_raw", "qfq_multiplier"]).dropna().sort_values(["code", "date"])
     t = pd.concat([pd.read_parquet(p) for p in sorted(OLD.glob("daily_20*.parquet"))], ignore_index=True)
     t["date"] = pd.to_datetime(t.trade_date.astype(str))
@@ -27,6 +29,16 @@ def steps():
     d["replace"] = d.exchange.notna() & d.vendor.notna() & ((d.vendor / d.exchange - 1).abs() > TOL)
     d["ratio"] = np.where(d["replace"], d.exchange, d.vendor)
     return d
+
+
+def rescale(v):
+    """New multiplier divided by the vendor multiplier on each quoted day of one stock (v indexed by date)."""
+    mult = np.empty(len(v))
+    mult[-1] = v.qfq_multiplier.iloc[-1]
+    ratio = v.ratio.to_numpy()
+    for k in range(len(v) - 1, 0, -1):
+        mult[k - 1] = mult[k] / ratio[k]
+    return pd.Series(mult, index=v.index) / v.qfq_multiplier
 
 
 def main():
@@ -42,12 +54,7 @@ def main():
     for code, v in d[d.code.isin(changed.code.unique())].groupby("code"):
         j = codes.index(code)
         v = v.set_index("date")
-        mult = np.empty(len(v))
-        mult[-1] = v.qfq_multiplier.iloc[-1]
-        ratio = v.ratio.to_numpy()
-        for k in range(len(v) - 1, 0, -1):
-            mult[k - 1] = mult[k] / ratio[k]
-        scale = (pd.Series(mult, index=v.index) / v.qfq_multiplier).reindex(dates).ffill().bfill().to_numpy()
+        scale = rescale(v).reindex(dates).ffill().bfill().to_numpy()
         first = v.index[v["replace"]][0]
         assert v.index.get_loc(first) >= 300, "not enough history inside the panel to rebuild the volatility"
         for name in ("close", "mid", "factor"):
