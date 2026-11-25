@@ -25,8 +25,8 @@ from hybrid_ledger import (
 )
 
 
-def month(z, fs):
-    weights = [book_weights(z), book_weights(z, True)]
+def month(z, fs, groups=GROUP):
+    weights = [book_weights(z, portfolios=groups), book_weights(z, True, groups)]
     cash, plan, _ = stock_run(z, SPECS)
     assert np.isfinite(cash).all()
     T = z.dt - z.start + 1
@@ -46,7 +46,7 @@ def month(z, fs):
         for j, slot in [(0, 0), (1, 1 + FUND_STOCK.index("every15"))]:
             np.testing.assert_allclose(plan[:, j, :T], legacy_plan[:, slot, :T], atol=1e-12)
     daily = weights[0] @ cash[:, 0]
-    for gi, g in enumerate(GROUP):
+    for gi, g in enumerate(groups):
         np.testing.assert_allclose(
             daily[gi * 500 : (gi + 1) * 500], cached(z, "books_final", g, "daily"), atol=0.0002
         )
@@ -67,7 +67,7 @@ def month(z, fs):
         if code == "159915":
             target = weights[0] @ (beta[:, None] * (plan[:, 0, :T] - plan[:, 1, :T]) * N)
             stock = weights[0] @ cash[:, 1]
-            for gi, g in enumerate(GROUP):
+            for gi, g in enumerate(groups):
                 old = cached(z, "etf_verified", g, "ETF159915_every15_weekend")
                 for i in (0, 221, 499):
                     b = gi * 500 + i

@@ -30,6 +30,7 @@ INTRADAY = STUDIES / "20261124_cn_963_intraday"
 
 TAIL_REPAIR = STUDIES / "20261124_cn_tail_repair"
 TAIL_FRONTIER = STUDIES / "20261124_cn_tail_frontier"
+FULL_LIBRARY = STUDIES / "20261124_cn_full_library"
 
 
 def rows(path):
@@ -39,6 +40,10 @@ def rows(path):
 
 def status():
     """Current fixed rules that passed every issuance year against the board-lot daily benchmark."""
+    print("Report 23: all ten portfolios ranked on the same 1,841 settings after annual mean and tail gates.")
+    for r in rows(FULL_LIBRARY / "decisions.csv"):
+        print(f'  {r["group"]:9s} | {r["winner_rule"]} | gain vs daily {float(r["gain_bp"]):+.2f} bp'
+              f' | vs prior {float(r["increment_gain_bp"]):+.2f} bp, of which costs {float(r["increment_saved_bp"]):+.2f} bp')
     print("Report 22: registered joint improvements over report 21, same books and close execution.")
     for r in rows(TAIL_FRONTIER / "decisions.csv"):
         if r["role"] == "joint":
@@ -393,6 +398,7 @@ def check_tail_frontier():
 def check(local, books=False):
     extra = ["--local"] if local else []
     subprocess.run([sys.executable, str(ROOT / "maintenance/workspace.py"), "check", *extra], check=True)
+    subprocess.run([sys.executable, str(FULL_LIBRARY / "check23.py")], check=True)
     check_tail_frontier()
     annual_new = defaultdict(list)
     for r in rows(TAIL_REPAIR / "annual.csv"):
@@ -405,6 +411,7 @@ def check(local, books=False):
                        and all(float(v["gain_bp"]) >= 0 and float(v["tail_gain_bp"]) > 0 for v in series)}
         assert len(passing_new) == int(decision["qualifiers"]) and max(passing_new, key=passing_new.get) == decision["rule"]
     if books:
+        subprocess.run([sys.executable, str(FULL_LIBRARY / "recheck23.py")], check=True)
         subprocess.run([sys.executable, str(TAIL_FRONTIER / "verify_frontier.py")], check=True)
         subprocess.run([sys.executable, str(TAIL_REPAIR / "verify_tail.py")], check=True)
     current = rows(INTRADAY / "decisions.csv")

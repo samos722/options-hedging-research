@@ -33,7 +33,7 @@ def autocorr(history):
     return np.divide((left * right).sum(axis=1), scale, out=np.full(len(left), np.inf), where=scale > 0)
 
 
-def weights(z):
+def weights(z, portfolios=old.GROUP):
     hist = z.hist
     market = hist.mean(axis=0)
     beta = (hist @ market) / (market @ market) if market.any() else np.zeros(len(hist))
@@ -41,7 +41,7 @@ def weights(z):
     mats = []
     for selection in SELECT:
         gs = []
-        for group in old.GROUP:
+        for group in portfolios:
             ids = z.books[group]
             if selection == "even":
                 ids = np.sort(ids, axis=1)[:, 1::2]
@@ -104,8 +104,8 @@ def fund_modes(targets, tape):
     return out
 
 
-def month(z, funds):
-    mats = weights(z)
+def month(z, funds, groups=old.GROUP, reference=old.OUT):
+    mats = weights(z, groups)
     spec = [(2, 1, 0)] + [(0, n, 2 + GUARD.index(h)) for n, h in SPECS]
     flags = trend_flags(z.close, z.mid, z.hist.std(axis=1))
     cash, plan, _ = old.stock_run(z, spec, trend=flags)
@@ -134,10 +134,10 @@ def month(z, funds):
                 np.testing.assert_allclose(check, extra[jbook, jspec, mode], rtol=1e-10, atol=1e-5)
     flat = out.reshape(len(daily), len(NAMES), 3)
     assert np.isfinite(flat).all() and (flat[:, :, 1] + 1e-4 >= flat[:, :, 2]).all()
-    with np.load(old.OUT / f"{z.m}.npz") as f:
+    with np.load(reference / f"{z.m}.npz") as f:
         np.testing.assert_allclose(daily, f["daily"], atol=1e-5, rtol=1e-12)
         old_names = f["names"].tolist()
-        for j, g in enumerate(old.GROUP):
+        for j, g in enumerate(groups):
             ref = f[g]
             for sel, n, overlay in product(("all", "even"), (3, 15), ("none", "159915_full", "510300_full")):
                 code = overlay.split("_")[0]

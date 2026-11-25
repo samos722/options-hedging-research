@@ -136,9 +136,9 @@ def stock_run(z, spec, details=False, trend=None):
     )
 
 
-def book_weights(z, half=False):
+def book_weights(z, half=False, portfolios=GROUP):
     groups = []
-    for g in GROUP:
+    for g in portfolios:
         ids = z.books[g]
         if half:
             ids = np.sort(ids, axis=1)[:, 1::2]
