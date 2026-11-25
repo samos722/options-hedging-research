@@ -1,0 +1,17 @@
+{
+ "unaffected_months_checked": [
+  201301,
+  201309,
+  201405,
+  201501,
+  201509,
+  202205,
+  202502,
+  202511
+ ],
+ "unaffected_max_gap_cny": 4.540197551250458e-09,
+ "affected_months": 96,
+ "independent_stock_gap_cny": 1.6298145055770874e-08,
+ "independent_book_gap_cny": 8.195638656616211e-08,
+ "independent_a15w_gap_cny": 9.546056389808655e-08
+}

@@ -1,0 +1,55 @@
+{
+ "cells": 239330,
+ "affected_months": 96,
+ "cells_changed": 69522,
+ "gain_change_bp": {
+  "median": 0.0,
+  "p99": 0.0646,
+  "p999": 0.2129,
+  "max": 1.4821
+ },
+ "tail_change_bp": {
+  "median": 0.0,
+  "p99": 0.1378,
+  "p999": 0.554,
+  "max": 11.4058
+ },
+ "saved_change_bp": {
+  "median": 0.0,
+  "p99": 0.0018,
+  "p999": 0.0037,
+  "max": 0.0174
+ },
+ "flags_flipped": 14,
+ "pass_to_fail": 8,
+ "fail_to_pass": 6,
+ "cells_tail_change_above_half_bp": 294,
+ "cells_tail_change_above_2bp": 24,
+ "settings_with_tail_change_above_2bp": [
+  "ETF159915_every30_gap20",
+  "ETF159915_no_stock_gap03",
+  "ETF159915_no_stock_gap05",
+  "ETF159915_no_stock_gap10",
+  "ETF159915_open_close_gap10",
+  "ETF510300_every40_gap20",
+  "ETF510300_every60_gap20",
+  "ETF510300_no_stock_daily",
+  "ETF510300_no_stock_gap01",
+  "ETF510300_no_stock_gap02",
+  "ETF510300_no_stock_gap03",
+  "ETF510300_no_stock_gap05",
+  "ETF510300_no_stock_gap10",
+  "ETF510300_no_stock_gap20",
+  "daily25_m20_b10_target",
+  "daily25_open_close",
+  "daily50_m20_b10_target",
+  "daily50_open_close",
+  "daily75_m20_b10_target",
+  "daily75_open_close",
+  "no_stock"
+ ],
+ "max_tail_change_without_etf_bp": 11.4058,
+ "max_tail_change_with_etf_bp": 4.2752,
+ "largest_margin_among_flipped_bp": 0.1746,
+ "winners_unchanged": 10
+}

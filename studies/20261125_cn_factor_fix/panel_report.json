@@ -1,0 +1,18 @@
+{
+ "tested": 2672019,
+ "replaced": 5,
+ "stocks": [
+  "000998"
+ ],
+ "000998_steps_off_reference": 0,
+ "000998_cumulative_vs_csmar": -7.390404152707308e-05,
+ "000998_industry": "C05",
+ "000998_days_changed": {
+  "close": 2152,
+  "mid": 2150,
+  "factor": 2152,
+  "sd": 999
+ },
+ "old_sha256": "32851282719fb2d3241f53ae5016ed69d9f8e57cf552756a1a502c317ff10d29",
+ "new_sha256": "f0f903767257c48e79651078652722e6b26c1475326d884d66ce607fd18f623b"
+}
