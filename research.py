@@ -31,6 +31,7 @@ INTRADAY = STUDIES / "20261124_cn_963_intraday"
 TAIL_REPAIR = STUDIES / "20261124_cn_tail_repair"
 TAIL_FRONTIER = STUDIES / "20261124_cn_tail_frontier"
 FULL_LIBRARY = STUDIES / "20261124_cn_full_library"
+PORTFOLIO_PICKS = STUDIES / "20261125_cn_portfolio_picks"
 
 
 def rows(path):
@@ -40,6 +41,11 @@ def rows(path):
 
 def status():
     """Current fixed rules that passed every issuance year against the board-lot daily benchmark."""
+    print("Report 26: one interpretable candidate per portfolio, checked on the corrected price panel.")
+    for r in rows(PORTFOLIO_PICKS / "picks.csv"):
+        print(f'  {r["group"]:9s} | {r["sid"]} | {r["joint_years"]}/13 years'
+              f' | gain {float(r["gain_bp"]):+.2f} bp | costs saved {float(r["saved_bp"]):+.2f} bp'
+              f' | month bootstrap {float(r["boot_pass"]):.1%}')
     print("Report 23: all ten portfolios ranked on the same 1,841 settings after annual mean and tail gates.")
     for r in rows(FULL_LIBRARY / "decisions.csv"):
         print(f'  {r["group"]:9s} | {r["winner_rule"]} | gain vs daily {float(r["gain_bp"]):+.2f} bp'
