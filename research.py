@@ -24,6 +24,7 @@ ATTRIBUTION = STUDIES / "20261124_cn_winner_attribution"
 COHORTS = STUDIES / "20261124_cn_2014_2017"
 FEES = STUDIES / "20261124_cn_fee_objective"
 FEE_PNL = STUDIES / "20261124_cn_fee_annual_pnl"
+MONTHLY_GATES = STUDIES / "20261124_cn_monthly_gates"
 
 
 def rows(path):
@@ -59,6 +60,10 @@ def status():
         print(f'  {r["group"]:9s} | {r["rule"]:22s} | saved {float(r["saved_bp"]):.2f} bp'
               f' | weakest mean {float(r["worst_mean_bp"]):+.2f} bp | weakest tail {float(r["worst_tail_bp"]):+.2f} bp'
               f' | joint month bootstrap {float(r["joint_all13_rate"]):.1%}')
+    monthly = rows(MONTHLY_GATES / "decisions.csv")
+    perfect = sum(int(r["monthly_perfect"]) for r in monthly)
+    best_count = max(int(r["best_months"]) for r in monthly)
+    print(f"Report 19: {perfect} settings pass every issuance month. Best among annual qualifiers: {best_count}/155 months.")
     print("Evidence levels and next research task: HANDOFF.md")
 
 
@@ -323,6 +328,25 @@ def check_rolling():
         assert int(row["known_years"]) == available
 
 
+def check_monthly_gates():
+    rules = rows(MONTHLY_GATES / "all_rules.csv")
+    prior = {(r["group"], r["rule"]): r for r in rows(FEE_PNL / "summary.csv") if r["scope"] == "physical"}
+    assert len(rules) == len(prior) == 5430
+    assert {(r["group"], r["rule"]) for r in rules} == prior.keys()
+    for row in rules:
+        ref = prior[row["group"], row["rule"]]
+        assert row["annual_pass"] == ref["passed"] and int(row["months"]) == 155
+        assert int(row["joint_pass"]) <= min(int(row["mean_pass"]), int(row["tail_pass"]))
+    for result in rows(MONTHLY_GATES / "decisions.csv"):
+        group = [r for r in rules if r["group"] == result["group"]]
+        assert len(group) == 543
+        annual = [r for r in group if int(r["annual_pass"]) == 13]
+        best = min(annual, key=lambda r: (-int(r["joint_pass"]), -float(r["gain_bp"]), r["rule"]))
+        assert (best["rule"], best["joint_pass"]) == (result["best_rule"], result["best_months"])
+        assert sum(int(r["joint_pass"]) == 155 for r in group) == int(result["monthly_perfect"])
+        assert sum(int(r["tail_pass"]) == 155 for r in group) == int(result["monthly_tail_perfect"])
+
+
 def check(local, books=False):
     extra = ["--local"] if local else []
     subprocess.run([sys.executable, str(ROOT / "maintenance/workspace.py"), "check", *extra], check=True)
@@ -359,6 +383,7 @@ def check(local, books=False):
     subprocess.run([sys.executable, str(FEE_PNL / "verify.py")], check=True)
     check_low_turnover_case()
     check_monthly_low_turnover()
+    check_monthly_gates()
     check_friday_retry(STUDIES / "20261124_cn_friday_limit_retry", "retry")
     check_friday_retry(STUDIES / "20261124_cn_friday_ww_edge", "edge")
     check_cohorts()
@@ -367,6 +392,7 @@ def check(local, books=False):
     check_execution()
     check_rolling()
     if books:
+        subprocess.run([sys.executable, str(MONTHLY_GATES / "monthly_gates.py"), "--check"], check=True)
         subprocess.run([sys.executable, str(STUDIES / "20261124_cn_low_turnover_case" / "analyze.py"), "--replay", "--check"], check=True)
         subprocess.run([sys.executable, str(STUDIES / "20261124_cn_low_turnover_case" / "trade_examples.py"), "--check"], check=True)
         subprocess.run([sys.executable, str(STUDIES / "20261124_cn_low_turnover_case" / "inventory.py"), "--replay", "--check"], check=True)
