@@ -3,7 +3,7 @@ r50,wed_week_50_spread,True,130,130,154,1000,0.701
 r100,ETF159915_every15_weekend,False,124,124,154,1000,0.125
 large,wed_week_50_low,True,132,133,154,1000,0.416
 small,week05_idio,True,126,126,154,1000,0.277
-highvol,ETF159915_every10_weekend,True,133,134,154,1000,0.407
+highvol,ETF159915_every10_weekend,True,133,134,154,1000,0.405
 lowvol,net_edge,True,136,137,154,1000,0.271
 C03,buy04sell10,False,131,131,154,1000,0.0
 C08,replace_75_high,True,136,136,154,1000,0.41

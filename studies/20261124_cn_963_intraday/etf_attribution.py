@@ -18,7 +18,7 @@ def main():
     records = {}
     references = set()
     observable = set()
-    used_fallback = set()
+    no_signal = set()
     for m in p.starts:
         if m == 201601:
             continue
@@ -27,7 +27,7 @@ def main():
             plans = f["plans"]
             stock = f["cash"]
             pathnames = f["names"].tolist()
-        with np.load(CACHE / "etf_final" / f"{m}.npz") as f:
+        with np.load(CACHE / "etf_verified" / f"{m}.npz") as f:
             overlay = f["highvol"]
             overlay = overlay[:, f["names"].tolist().index("ETF159915_every10_weekend")]
         ids = z.books["highvol"]
@@ -37,7 +37,7 @@ def main():
         tape = df.reindex(p.dates[z.ii[:T]])
         references.update(tape.index.tolist())
         observable.update(tape.index[tape.mid.notna()].tolist())
-        used_fallback.update(tape.index[tape.mid.isna()].tolist())
+        no_signal.update(tape.index[tape.mid.isna()].tolist())
         pre = df.r.reindex(p.ret_dates[z.rid - 60 : z.rid]).to_numpy()
         beta = legacy.obj.shared.betas(z.hist, pre)
         # Replay just the chosen overlay, independently, with a single pre-session price convention.
@@ -60,7 +60,9 @@ def main():
             if t:
                 net += value * rr[t] - abs(value) * np.where(value >= 0, 0.02, 0.08) / 252
             value *= 1 + rr[t]
-            if tape.volume.iloc[t] <= 0 or (t < T - 1 and not np.isfinite(p.mid[z.ii[t]]).any()):
+            if tape.volume.iloc[t] <= 0 or (
+                t < T - 1 and (pd.isna(tape.mid.iloc[t]) or not np.isfinite(p.mid[z.ii[t]]).any())
+            ):
                 continue
             goal = gap[:, t] * N if t < T - 1 and p.week[z.ii[t]] else np.zeros(len(ids))
             diff = goal - before
@@ -104,7 +106,10 @@ def main():
         HERE / "etf_attribution.csv", index=False, lineterminator="\n", float_format="%.9f"
     )
     print(
-        "Unique fund sessions, mid available, fallback:", len(references), len(observable), len(used_fallback)
+        "Unique fund sessions, mid available, untradeable at 14:30:",
+        len(references),
+        len(observable),
+        len(no_signal),
     )
 
 

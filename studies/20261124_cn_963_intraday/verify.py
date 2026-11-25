@@ -24,12 +24,12 @@ def etf_scalar(z, ids, code, stock, tag, step, threshold, plans, stock_cash, nam
     cost = tax = profit = 0.0
     for t, date in enumerate(z.p.dates[z.start : z.dt + 1]):
         f = fs.loc[date]
-        ref = f.mid if pd.notna(f.mid) else f.prev
+        ref = f.mid
         shares = held / f.prev
         if t:
             profit += held * f.r - abs(held) * (0.08 if held < 0 else 0.02) / 252
             held += held * f.r
-        if f.volume <= 0 or (t < end and not np.any(np.isfinite(z.p.mid[z.start + t]))):
+        if f.volume <= 0 or (t < end and (pd.isna(f.mid) or not np.any(np.isfinite(z.p.mid[z.start + t])))):
             continue
         goal = sum((plans[ids, 0, t] - plans[ids, FUND_STOCK.index(stock) + 1, t]) * betas) * N
         if t == end or (step == 0 and not z.p.week[z.start + t]):
@@ -67,7 +67,10 @@ def inputs():
             sampled.update(z.valid[np.unique(ids)].tolist())
         if m not in (201301, 201506, 201912, 202511):
             continue
-        with np.load(CACHE / "etf_final" / f"{m}.npz") as f, np.load(CACHE / "paths_final" / f"{m}.npz") as s:
+        with (
+            np.load(CACHE / "etf_verified" / f"{m}.npz") as f,
+            np.load(CACHE / "paths_final" / f"{m}.npz") as s,
+        ):
             stock, plans, names = s["cash"], s["plans"], s["names"].tolist()
             etfs = f["names"].tolist()
             for g, b in (("small", 123), ("C08", 289)):

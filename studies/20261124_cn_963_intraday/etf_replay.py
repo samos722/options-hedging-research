@@ -5,6 +5,7 @@ import pandas as pd
 from numba import njit, prange, set_num_threads
 from scipy.sparse import csr_matrix
 from cohorts import load, prepare, CACHE, GROUPS, N
+from fund_minutes import DATA
 from rules import legacy, FUND_STOCK, OVER
 
 CODES = ("159915", "510300")
@@ -30,7 +31,7 @@ def execute(targets, denominators, end, week, can, ret, px, ref, overnight, sd, 
                     net += value * ret[t] - abs(value) * (0.02 if value >= 0 else 0.08) / 252
                 before = value * overnight[t] * ref[t]
                 value *= 1 + ret[t]
-                if volume[t] <= 0 or (not can[t] and t < end):
+                if volume[t] <= 0 or (t < end and (not can[t] or not np.isfinite(ref[t]))):
                     continue
                 target = targets[b, s, t] * N
                 if t == end or (step == 0 and not week[t]):
@@ -67,7 +68,7 @@ def weights(z):
 
 
 def fund(code):
-    df = pd.read_parquet(CACHE / f"fund_{code}.parquet").sort_index()
+    df = pd.read_parquet(DATA / f"{code}.parquet").sort_index()
     df["r"] = df.adjusted.pct_change(fill_method=None)
     df["vol"] = df.r.rolling(20).std().shift()
     df["adv"] = df.amount.rolling(20).mean().shift()
@@ -92,9 +93,9 @@ def monthly(z, fs, plans, cash, names):
             raise ValueError(("incomplete ETF history", z.m, code))
         beta = legacy.obj.shared.betas(z.hist, pre)
         target = (W @ (beta[:, None, None] * gap).reshape(len(z.valid), -1)).reshape(-1, len(FUND_STOCK), T)
-        ref = tape.mid.fillna(tape.prev).to_numpy()
-        # Split-adjusted previous raw close is known at the decision. During the session shares are sized
-        # with the last valid intraday quote or that pre-session reference when the archive lacks it.
+        closed = tape.source.isin(["halt", "market_closed_1430"])
+        assert tape.mid.isna().equals(closed), (code, z.m)
+        ref = tape.mid.to_numpy()
         rr = tape.r.to_numpy().copy()
         rr[0] = 0.0
         can = np.isfinite(z.p.mid[z.ii[:T]]).any(axis=1)
@@ -127,7 +128,7 @@ def main():
     args = parser.parse_args()
     set_num_threads(args.threads)
     p = load()
-    folder = CACHE / "etf_final"
+    folder = CACHE / "etf_verified"
     folder.mkdir(exist_ok=True)
     fs = {c: fund(c) for c in CODES}
     labels = [f"ETF{c}_{r}_{tag}" for c in CODES for r, tag, _, _ in OVER]

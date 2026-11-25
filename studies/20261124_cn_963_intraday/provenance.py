@@ -5,6 +5,7 @@ import json
 import pandas as pd
 from market_sources import ROOT, HERE, CACHE
 from etf_replay import CODES, fund
+from fund_minutes import CODES as ALL_FUNDS, DATA
 
 
 def sha(path):
@@ -23,7 +24,9 @@ def main():
         CACHE / "namechange.parquet",
         *sorted(CACHE.glob("daily_*.parquet")),
         *sorted(CACHE.glob("adj_factor_*.parquet")),
-        *[CACHE / f"fund_{c}.parquet" for c in CODES],
+        *[DATA / f"{c}.parquet" for c in ALL_FUNDS],
+        DATA / "etf_1430_close.csv",
+        DATA / "decoder.js",
         *[ROOT / "outputs/20261124_cn_fee_objective/fund_quotes" / f"{c}.csv" for c in CODES],
         *sorted(
             (ROOT / "outputs/data_validation_20261123/china_historical_universe").glob("shenzhen_a_*.csv")
@@ -49,7 +52,10 @@ def main():
                     year=y,
                     sessions=len(v),
                     intraday_quote=v.mid.notna().sum(),
-                    prior_reference=v.mid.isna().sum(),
+                    prior_reference=0,
+                    early_close=v.source.eq("market_closed_1430").sum(),
+                    suspended=v.source.eq("halt").sum(),
+                    missing=v.source.eq("missing").sum(),
                     no_close_volume=(v.volume <= 0).sum(),
                 )
             )

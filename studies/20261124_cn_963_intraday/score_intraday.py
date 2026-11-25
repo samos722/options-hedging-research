@@ -8,7 +8,7 @@ from cohorts import CACHE, GROUPS, N
 from market_sources import HERE
 from book_cash import MENU
 
-STORES = ("books_final", "risk", "etf_final", "retry")
+STORES = ("books_final", "risk", "etf_verified", "retry")
 YEARS = range(2013, 2026)
 LABELS = MENU + ["friday_retry_delta", "friday_retry_edge"]
 
