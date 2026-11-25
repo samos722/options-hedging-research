@@ -25,6 +25,7 @@ COHORTS = STUDIES / "20261124_cn_2014_2017"
 FEES = STUDIES / "20261124_cn_fee_objective"
 FEE_PNL = STUDIES / "20261124_cn_fee_annual_pnl"
 MONTHLY_GATES = STUDIES / "20261124_cn_monthly_gates"
+INTRADAY = STUDIES / "20261124_cn_963_intraday"
 
 
 def rows(path):
@@ -34,7 +35,11 @@ def rows(path):
 
 def status():
     """Current fixed rules that passed every issuance year against the board-lot daily benchmark."""
-    print("A-share board-lot rules: all 13 annual tail differences must be strictly positive.")
+    print("Report 20: 963-stock roster, 14:30 Delta and close execution. Annual mean >= daily and annual tail > daily.")
+    print("77,000 books per group. 2016 and 2025 each have 5,500 books.")
+    for r in rows(INTRADAY / "decisions.csv"):
+        print(f'  {r["group"]:9s} | {r["rule"]:26s} | {r["passing"]} alternatives pass | gain {float(r["gain_bp"]):+.2f} bp | costs saved {float(r["saved_bp"]):+.2f} bp')
+    print("Earlier roster and earlier execution clock (report 10):")
     print("Annual sample: 6,000 books (2025: 5,500 books).")
     for r in rows(UPLIFT / "decisions.csv"):
         if r["status"] != "qualified":
@@ -350,6 +355,16 @@ def check_monthly_gates():
 def check(local, books=False):
     extra = ["--local"] if local else []
     subprocess.run([sys.executable, str(ROOT / "maintenance/workspace.py"), "check", *extra], check=True)
+    current = rows(INTRADAY / "decisions.csv")
+    passing = rows(INTRADAY / "passing.csv")
+    assert len(current) == 10
+    for row in current:
+        group = [v for v in passing if v["group"] == row["group"]]
+        assert int(row["passing"]) == len(group) and int(row["books"]) == 77000
+        assert all(int(v["joint_years"]) == 13 and float(v["worst_tail_bp"]) > 0 for v in group)
+        assert row["rule"] == (group[0]["rule"] if group else "daily")
+    if books:
+        subprocess.run([sys.executable, str(INTRADAY / "verify.py")], check=True)
     decisions = rows(ANNUAL / "decision_table.csv")
     annual = rows(ANNUAL / "annual.csv")
     assert len(decisions) == 10 and len(annual) == 10 * 25 * 13, "annual report tables changed shape"

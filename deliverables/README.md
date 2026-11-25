@@ -2,6 +2,7 @@
 
 | 文件 | 内容 |
 |---|---|
+| [20_cn_963_intraday.pdf](20_cn_963_intraday.pdf) | 963 只、十个组合、14:30 信号和收盘成交。含逐股及 ETF 同组排名、持仓与节费拆分，每组一页年度附录。 |
 | [19_cn_monthly_gates.pdf](19_cn_monthly_gates.pdf) | 对照十类 P&L 第一名和月度双过最多的候选，每类附一页逐月尾差、均值与节费对照。[两条最接近规则的失守月份](../studies/20261124_cn_monthly_gates/results.md) |
 | [18_friday_ww_edge.pdf](18_friday_ww_edge.pdf) | 周五受阻买单在下一可买日仅补至最新 WW 下界。列明六个旧失守月、各年尾部与节费，附 155 月均值和尾差。 |
 | [17_friday_limit_retry.pdf](17_friday_limit_retry.pdf) | 周五涨停后延后补仓的盈亏、节费、300641 持仓图及全部 155 个月的附录。 |

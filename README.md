@@ -1,5 +1,7 @@
 # 卖出个股 call 的组合对冲研究
 
+最新一轮用 963 只固定深市名册，每份个股期权在当天 14:30 定价并算 Delta，于收盘调仓。十类组合按每个起息年分别比较平均净 P&L 和最差 5% 的整账盈亏，逐股及实券 ETF 叠加同场排名。[20 号报告](deliverables/20_cn_963_intraday.pdf) · [全部达标规则及节费归因](studies/20261124_cn_963_intraday/passing.csv) · [口径与复算](studies/20261124_cn_963_intraday/results.md)
+
 研究 50–100 只不同 A 股的卖出一年期平值看涨期权怎样对冲。基准是每日收盘逐股调回 delta 中性。在相同的逐年尾部约束下，10 号按净 P&L 排名，14 号按交易费用节省额排名。15 号在节费排名上新增逐年平均净 P&L 至少持平每日的约束，十类中有三类更换规则。使用真实深市股票行情、模型期权和模拟成交。[15 号逐年守住均值和尾部的节费规则](deliverables/15_cn_fee_annual_pnl.pdf) · [14 号逐年保尾的节费规则](deliverables/14_cn_fee_objective.pdf) · [2014 与 2017 起息年的入选规则对每日](deliverables/13_cn_2014_2017.pdf) · [十类现行规则的可视化收益归因及过拟合检查](deliverables/12_cn_winner_attribution.pdf) · [组合风险触发、累计 Gamma 与现行逐本比较](deliverables/11_cn_book_triggers.pdf) · [10 号十类规则、对旧规增量和逐年尾差](deliverables/10_cn_portfolio_uplift.pdf) · [电子信息上一轮候选](deliverables/09_cn_electronics_rotation.pdf) · [原 19 条整手规则与十类年度表](deliverables/08_cn_strict_annual.pdf) · [研究目标](docs/GOAL.md) · [当前进度与下一步](HANDOFF.md) · [研究索引](studies/README.md)
 
 逐月复核覆盖十类组合与每类 543 个完整设置。十类 P&L 第一名均通过 13 个起息年，逐月双过 130–146 个月。全菜单最高为 153/155。[19 号十类逐月排名与月历](deliverables/19_cn_monthly_gates.pdf)
