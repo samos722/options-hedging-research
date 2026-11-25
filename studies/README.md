@@ -4,6 +4,7 @@
 
 | 研究 | 回答什么 | 结论入口 |
 |---|---|---|
+| [新一轮十个组合](20261124_cn_cni_monthly/results.md) | 963 只名册的抽样定义及四个国证单行业的历史容量 | [155 个月逐行业数字](20261124_cn_cni_monthly/monthly.csv) |
 | [963 只的国证与申万行业归属](20261124_cn_shenwan/results.md) | 行业能否容纳 50 只、原“其他”102 只的去向，以及申万一级 155 个起息月的容量 | [国证一级](20261124_cn_shenwan/cni_l1_counts.csv) · [申万一级](20261124_cn_shenwan/current_counts.csv) · [申万二级](20261124_cn_shenwan/sw_l2_counts.csv) · [申万一级逐月容量](20261124_cn_shenwan/monthly_capacity.csv) |
 | [963 只深市标的前复权日内与收盘行情](20261124_cn_1430_data/results.md) | 3,372 个交易日逐股核对，原缺 68 只均补入；区分无市、前序成交估值和跨源价差 | [逐年缺口](20261124_cn_1430_data/years.csv) · [交付文件与校验值](20261124_cn_1430_data/checks.json) |
 | [逐年达标的规则能否逐月达标](20261124_cn_monthly_gates/results.md) | 每类 543 个已有设置，155 个月全部守住尾部者为零；低成交额两条规则同过 153 月 | [十类排名](20261124_cn_monthly_gates/decisions.csv) · [19 报告与十类月历](../deliverables/19_cn_monthly_gates.pdf) |
