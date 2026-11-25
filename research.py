@@ -62,6 +62,35 @@ def status():
     print("Evidence levels and next research task: HANDOFF.md")
 
 
+def check_low_turnover_case():
+    case = STUDIES / "20261124_cn_low_turnover_case"
+    s, = rows(case / "summary.csv")
+    annual = rows(case / "annual.csv")
+    chosen = {r["year"]:r for r in rows(FEE_PNL / "selected_annual.csv") if r["group"]=="small"}
+    assert len(annual)==len(chosen)==13 and sum(int(r["books"]) for r in annual)==int(s["books"])==77500
+    def equal(a,b):
+        assert isclose(float(a),float(b),rel_tol=0,abs_tol=2e-6), (a,b)
+    def total(r,*keys):
+        return sum(float(r[k]) for k in keys)
+    for r in [s,*annual,*rows(case/"calendar.csv")]:
+        equal(r["holding"],total(r,"skipped_sell","skipped_buy","last_fill_gap"))
+        equal(r["holding"],total(r,"more_up","more_down","less_up","less_down"))
+        equal(r["net"],total(r,"holding","financing","linear","impact"))
+    for r in annual:
+        c = chosen[r["year"]]
+        equal(r["net"],c["gain_bp"])
+        equal(r["tail_gain"],c["tail_gain_bp"])
+        equal(total(r,"linear","impact"),c["saved_bp"])
+    bands = rows(case/"variance_risk.csv")
+    assert len(bands)==4 and sum(int(b["books"]) for b in bands)==77500
+    for b in [s,*bands]:
+        equal(b["rule_mean"],total(b,"premium","payoff","stock","funding","cost"))
+        equal(b["net"],float(b["rule_mean"])-float(b["daily_mean"]))
+    for key in ("net","rule_mean","daily_mean","rule_loss","underperform"):
+        equal(s[key],sum(int(b["books"])*float(b[key]) for b in bands)/77500)
+    print("Verified the low-turnover case cash attribution, 13 annual ledgers and absolute loss scenarios.")
+
+
 def check_cohorts():
     source = {(r["group"],r["year"]):r for r in rows(ATTRIBUTION/"annual.csv") if r["year"] in ("2014","2017")}
     annual = rows(COHORTS/"annual.csv")
@@ -234,12 +263,14 @@ def check(local, books=False):
             assert abs(float(r[col])-float(base[col])-float(r[increment]))<2e-8
     subprocess.run([sys.executable, str(FEES / "verify.py")] + (["--books"] if books else []), check=True)
     subprocess.run([sys.executable, str(FEE_PNL / "verify.py")], check=True)
+    check_low_turnover_case()
     check_cohorts()
     check_attribution()
     check_triggers()
     check_execution()
     check_rolling()
     if books:
+        subprocess.run([sys.executable, str(STUDIES / "20261124_cn_low_turnover_case" / "analyze.py"), "--replay", "--check"], check=True)
         subprocess.run([sys.executable, str(FEE_PNL / "score.py"), "--check"], check=True)
         subprocess.run([sys.executable, str(RECHECK / "verify_ledgers.py")], check=True)
         subprocess.run([sys.executable, str(STRICT / "score.py"), "--check"], check=True)

@@ -10,6 +10,8 @@ HERE = Path(__file__).resolve().parent
 PRIOR = HERE.parent / "20261124_cn_fee_objective"
 sys.path.insert(0, str(PRIOR))
 import publish as layout
+sys.path.insert(0, str(HERE.parent/"20261124_cn_low_turnover_case"))
+from case_pages import add_case
 
 NAMES = layout.NAMES
 LABELS = dict(layout.LABELS)
@@ -44,7 +46,7 @@ def overview(v, picks):
     v.note(497,"* 更换了 14 号入选规则。金额差均以每日为基准，单位为组合名义本金的 bp；两列最弱值可来自不同年份。")
     v.note(520,"每份名义 300 万元。全期每本按实际账数等权，年度须同时满足平均净 P&L 差 ≥ 0、各自最差 5% 净 P&L 差 > 0。")
     v.note(543,"每月 500 本，一般每年 6,000 本取最差 300 本。2025 年已结清 11 个月，5,500 本取最差 275 本，按同一标准验收。")
-    v.note(566,"重抽双过率为重新抽取起息月后 13 年同时满足两项的比例。所有结果来自同一历史样本和模拟成交。")
+    v.note(566,"重抽双过率为重新抽取起息月后 13 年同时满足两项的比例。均为历史模拟结果。第 5–8 页拆解低成交额规则。")
     v.end()
 
 
@@ -150,6 +152,7 @@ def main():
     replacements(doc,picks)
     for tails in (False,True):
         heatmap(doc,picks,annual,tails)
+    add_case(doc)
     for g,r in picks.iterrows():
         appendix(doc,g,r,summary[summary.group==g],funds[funds.group==g])
     doc.c.save()
