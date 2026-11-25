@@ -35,20 +35,7 @@ def fetch(name, url):
     return path.read_bytes()
 
 
-def market_inputs():
-    html = fetch("boc_lpr.html", LPR_URL).decode("utf-8")
-    rows = []
-    for tr in re.findall(r"<tr\b[^>]*>(.*?)</tr>", html, re.I | re.S):
-        cells = [
-            re.sub(r"<[^>]*>|\s|&nbsp;", "", td)
-            for td in re.findall(r"<td\b[^>]*>(.*?)</td>", tr, re.I | re.S)
-        ]
-        if cells and re.fullmatch(r"\d{4}-\d\d-\d\d", cells[0]):
-            rows.append((pd.Timestamp(cells[0]), float(cells[1].rstrip("%"))))
-    lpr = pd.Series(dict(rows)).sort_index().loc[:"2026-11-20"]
-    assert lpr.index.to_period("M").equals(
-        pd.period_range("2019-08", "2026-11", freq="M")
-    )
+def csi300_closes():
     quotes = (
         pd.read_csv(ROOT / "data/prices/sh000300.csv", parse_dates=["date"])
         .set_index("date")
@@ -65,6 +52,24 @@ def market_inputs():
     )
     quotes = pd.concat([quotes, ext.loc[ext.index > quotes.index[-1]]])
     assert quotes.index.is_unique and quotes.index.is_monotonic_increasing
+    return quotes
+
+
+def market_inputs():
+    html = fetch("boc_lpr.html", LPR_URL).decode("utf-8")
+    rows = []
+    for tr in re.findall(r"<tr\b[^>]*>(.*?)</tr>", html, re.I | re.S):
+        cells = [
+            re.sub(r"<[^>]*>|\s|&nbsp;", "", td)
+            for td in re.findall(r"<td\b[^>]*>(.*?)</td>", tr, re.I | re.S)
+        ]
+        if cells and re.fullmatch(r"\d{4}-\d\d-\d\d", cells[0]):
+            rows.append((pd.Timestamp(cells[0]), float(cells[1].rstrip("%"))))
+    lpr = pd.Series(dict(rows)).sort_index().loc[:"2026-11-20"]
+    assert lpr.index.to_period("M").equals(
+        pd.period_range("2019-08", "2026-11", freq="M")
+    )
+    quotes = csi300_closes()
     ret = np.log(quotes).diff()
     stress = (quotes < quotes.rolling(60).mean()) | (
         ret.rolling(20).std() > ret.rolling(60).std()

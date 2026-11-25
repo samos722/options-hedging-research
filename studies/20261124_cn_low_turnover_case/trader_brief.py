@@ -3,6 +3,7 @@ from pathlib import Path
 import sys
 
 import pandas as pd
+from inventory_figure import draw as draw_inventory
 
 HERE = Path(__file__).resolve().parent
 INK,MUTED,TEAL,RED,PALE = "#182F40","#486072","#08786A","#AC4A36","#EFF5F5"
@@ -34,6 +35,42 @@ def execution(v,s,tickets):
     v.note(491,"买方依合同取得相同赔付。对冲改善先体现在卖方账上，客户能分到多少取决于交易台是否把已验证的节省反映在报价里。")
     v.note(522,"两笔是每份 300 万元合约在真实收盘价上的模拟成交，从 2024-01 批次各选最早一个涨、跌的可核对例子。这里只列持仓价差。")
     v.note(548,"开仓和到期另按合同处理。使用上一可见收盘的信号、两倍分支 WW 半宽、100 股整手，受停牌和方向性涨跌停限制。")
+    v.end()
+
+
+def inventory_pages(v):
+    path = draw_inventory()
+    v.c.drawImage(str(path),0,0,width=v.size[0],height=v.size[1])
+    v.end()
+    stats = pd.read_csv(HERE/"inventory_stats.csv").set_index("year")
+    r = stats.loc[0]
+    market = pd.read_csv(HERE/"market_correlations.csv").set_index("feature")
+    v.start("仓差跟过去的跌幅有关，跟下一天的涨跌只有弱相关",
+            "仓差 = 条带收盘后持股减每日收盘后持股。正值表示条带多持，负值表示条带少持。")
+    v.txt(40,123,"时差的起点是每日调仓、条带未动的那个收盘。价格动了就产生仓差损益；下次成交可能缩小或扩大仓差，两边持股相同才归零。",13,bold=True)
+    v.txt(40,154,f"全样本从这类收盘到条带的下一笔实际成交，中位数 {r.median_sessions:.0f} 个市场交易日，90% 在 {r.p90_sessions:.0f} 日内。新成交可能只追一部分，也可能反向。",12)
+    v.txt(40,184,"1 月 5 日用 1 月 4 日收盘信号，目标约 103,252 股，上沿约 107,425 股。条带卖 700 股到 107,400 股，每日卖 3,200 股到 103,300 股。",11,MUTED)
+    v.txt(40,207,"1 月 12 日仍是周五，条带仓位在带内，整天没动；每日却买回 7,500 股，当天收盘反而比条带多 100 股。",11,MUTED)
+    v.line(40,226,854,226)
+    v.txt(40,256,"仓差与什么一起变",15,bold=True)
+    v.txt(40,279,"合约内去均值的 Pearson 相关",10,MUTED)
+    headers = [(422,"全样本"),(558,"2017 起息"),(692,"2024 起息"),(846,"2025 起息")]
+    for x,h in headers:
+        v.txt(x,279,h,10,MUTED,right=True)
+    features = [("截至信号日的个股五日涨跌","stock_prior5"),("截至信号日的沪深 300 五日涨跌","index_prior5"),
+                ("持仓后下一交易日个股涨跌","stock_next"),("控制同期指数后的下一日个股涨跌","market_adjusted_next")]
+    for i,(label,key) in enumerate(features):
+        y = 306+i*26
+        v.txt(40,y,label,12)
+        for (x,_),year in zip(headers,[0,2017,2024,2025]):
+            v.txt(x,y,f"{stats.loc[year,key]:+.3f}",12,TEAL if key=="stock_prior5" else INK,right=True)
+        v.line(40,y+6,854,y+6)
+    v.txt(40,421,"股票先跌，目标仓位通常先下降，每日已经卖了，条带更容易多持；这个负相关主要来自调仓方式本身。",12,bold=True)
+    v.note(450,f"个股过去五日与下一日涨跌的相关仅 {r.stock_reversal:+.3f}。历史上留仓时碰到过反弹，但单看一次下跌很难判断下一天。")
+    v.note(479,f"换到组合发生月：{int(market.iloc[0].months)} 个完整月中，持仓价差与沪深 300 月涨跌相关 {market.loc['index_return','pearson']:+.2f}，与月涨跌幅绝对值相关 {market.loc['index_absolute_return','pearson']:+.2f}。")
+    v.note(505,"月涨跌幅绝对值只反映月初至月末的净位移。月内先跌后弹和一路下跌，可能有相似的月末指数，但仓差损益不同。")
+    v.note(536,"日频相关用连续报价的存续区间，按股票在原组合的出现次数加权；大盘控制使用事后同期回报。")
+    v.note(560,"等待时间含到期清仓。同一股票及相邻起息月会重复使用市场行情，表中相关衡量线性关系。")
     v.end()
 
 
@@ -113,13 +150,15 @@ def appendix(v,a):
     v.end()
 
 
-def add_case(v):
+def add_case(v, include_inventory):
     s = pd.read_csv(HERE/"summary.csv").iloc[0]
     a = pd.read_csv(HERE/"annual.csv").set_index("year")
     t = pd.read_csv(HERE/"timing_control.csv").set_index("year")
     carry = pd.read_csv(HERE/"carry_comparison.csv").set_index("year")
     walk = pd.read_csv(HERE.parent/"20261124_cn_fee_annual_pnl"/"rolling.csv").query("group=='small'")
     execution(v,s,pd.read_csv(HERE/"trade_examples.csv"))
+    if include_inventory:
+        inventory_pages(v)
     years(v,a,t,carry)
     conviction(v,s,t.loc[0],walk)
     appendix(v,a)
@@ -128,6 +167,11 @@ def add_case(v):
 if __name__=="__main__":
     sys.path.insert(0,str(HERE.parent/"20261124_cn_fee_objective"))
     import publish as layout
-    doc = layout.Report(layout.DEST/"15_low_turnover_trader_brief.pdf","给交易台的低成交额股票对冲提案")
-    add_case(doc)
-    doc.c.save()
+    from reportlab import rl_config
+    classic = layout.Report(layout.DEST/"15_low_turnover_trader_brief.pdf","给交易台的低成交额股票对冲提案")
+    add_case(classic,False)
+    classic.c.save()
+    rl_config.useA85 = False
+    illustrated = layout.Report(layout.DEST/"15_low_turnover_inventory_brief.pdf","给交易台的低成交额股票对冲提案和持仓图解")
+    add_case(illustrated,True)
+    illustrated.c.save()

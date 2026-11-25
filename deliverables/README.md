@@ -2,7 +2,8 @@
 
 | 文件 | 内容 |
 |---|---|
-| [15_low_turnover_trader_brief.pdf](15_low_turnover_trader_brief.pdf) | 交易员版。只看低成交额股的 WW 条带和每日对冲，两笔订单、好年与弱年、近期表现及验证办法。[可复算的逐年证据](../studies/20261124_cn_low_turnover_case/results.md) |
+| [15_low_turnover_inventory_brief.pdf](15_low_turnover_inventory_brief.pdf) | 含持仓图的六页交易员版。第 2–3 页对齐个股、大盘、两套持仓和盈亏，展示等待时间与相关性。[持仓图](15_low_turnover_inventory.png) · [可复算的逐年证据](../studies/20261124_cn_low_turnover_case/results.md) |
+| [15_low_turnover_trader_brief.pdf](15_low_turnover_trader_brief.pdf) | 早期四页交易员版，含两笔订单、好年与弱年、近期表现及验证办法。 |
 | [15_cn_fee_annual_pnl.pdf](15_cn_fee_annual_pnl.pdf) | 每年均值和尾部同时达标后的节费排名、三类更替、年度余量热图和十类全规则附录。第 5–8 页拆解低成交额规则的卖出时机、盈利路径与亏损风险。[案例账](../studies/20261124_cn_low_turnover_case/results.md) · [逐年入选账](../studies/20261124_cn_fee_annual_pnl/selected_annual.csv) |
 | [14_cn_fee_objective.pdf](14_cn_fee_objective.pdf) | 最大节费、线性费税与冲击拆分、最弱年度和整月重抽，十类各一页附录。[节费对比图](14_cn_fee_savings.png) · [年度全表](../studies/20261124_cn_fee_objective/annual.csv) |
 | [13_cn_2014_2017.pdf](13_cn_2014_2017.pdf) | 十类入选规则与每日的绝对盈亏、实际月份与买卖差额。[月度行情与净增图](13_cn_2014_2017_timeline.png) · [交易归因图](13_cn_2014_2017_trades.png) |

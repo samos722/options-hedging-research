@@ -34,13 +34,14 @@ def recorded(folder,rule,m):
         return reader["small"][:,reader["rules"].tolist().index(rule)]
 
 
-def replay_month(z,m,market,quotes):
+def paired_month(z,m,market,quotes):
     books = next(b for group,b in tr.obj.memberships(z,m) if group=="small")
     assert books.shape==(500,100)
     ids,loc = np.unique(books,return_inverse=True)
     loc = loc.reshape(books.shape)
     prep = {k:z[k][ids] for k in ("S","sd","adv","lim","mk","dm")}
-    spot,vol,adv,lim,week,delta,width,gamma,fix,opt,day = tr.obj.calendar_inputs(prep,market)[4]
+    args = tr.obj.calendar_inputs(prep,market)[4]
+    spot,vol,adv,lim,week,delta,width,gamma,fix,opt,day = args
     raw = np.stack([quotes.stock(str(code))[0,np.maximum(d,0)] for code,d in zip(z["code"][ids],day,strict=True)])
     def path(kind,half,reference):
         hist,ends,cash = tr.positions(spot,vol,adv,lim,week,delta,half,gamma,fix,opt,day,raw,market.easing.to_numpy(),kind)
@@ -52,6 +53,12 @@ def replay_month(z,m,market,quotes):
     w = recorded("archived",RULE,m)
     daily,ed = path(0,width,d)
     ww,ew = path(4,width*width_scale(),w)
+    return prep,ids,loc,raw,args,(daily,ed,d),(ww,ew,w)
+
+
+def replay_month(z,m,market,quotes):
+    prep,ids,loc,_,args,(daily,ed,d),(ww,ew,w) = paired_month(z,m,market,quotes)
+    spot,vol,_,_,_,_,_,_,fix,opt,day = args
     ends = np.maximum(ed,ew)
     valid = day>=0
     dates = market.index.strftime("%Y%m").to_numpy(int)

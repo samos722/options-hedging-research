@@ -106,7 +106,32 @@ def check_low_turnover_case():
     assert len(tickets)==2 and float(tickets[0]["stock_difference_cny"])>0>float(tickets[1]["stock_difference_cny"])
     for r in tickets:
         assert abs(int(r["shares"])*(float(r["next_price"])-float(r["price"]))-float(r["stock_difference_cny"]))<=.02
-    print("Verified low-turnover hedge cash attribution, timing controls, paired trades and recent periods.")
+    path = rows(case/"inventory_path.csv")
+    daily_pos = band_pos = cumulative_cash = 0
+    for r in path:
+        daily_pos += int(r["daily_order"])
+        band_pos += int(r["ww_order"])
+        assert (daily_pos,band_pos,band_pos-daily_pos)==tuple(int(r[k]) for k in ("daily_filled_shares","ww_filled_shares","filled_gap"))
+        cumulative_cash += float(r["holding_difference_cny"])
+        equal(cumulative_cash,r["cumulative_cny"])
+    by_date = {r["date"]:r for r in path}
+    assert by_date["20240104"]["filled_gap"]=="1600" and by_date["20240105"]["filled_gap"]=="4100"
+    assert abs(float(by_date["20240105"]["holding_difference_cny"])-416)<.02
+    stats = rows(case/"inventory_stats.csv")
+    assert {int(r["year"]) for r in stats}==set(range(2013,2026))|{0}
+    for r in stats:
+        assert 0<int(r["median_sessions"])<=int(r["p90_sessions"])
+        assert int(r["matched_waits"])>0 and int(r["unmatched_waits"])>=0
+        assert all(abs(float(r[k]))<=1 for k in ("stock_prior5","index_prior5","stock_next","index_next","stock_reversal","market_adjusted_next"))
+    full_months = [r for r in rows(case/"calendar.csv") if r["full_window"]=="True"]
+    from statistics import correlation
+    for r in rows(case/"market_correlations.csv"):
+        eq = [float(m["csi300_pct"]) for m in full_months]
+        if r["feature"]=="index_absolute_return":
+            eq = list(map(abs,eq))
+        equal(correlation(eq,[float(m["holding"]) for m in full_months]),r["pearson"])
+        assert int(r["months"])==len(full_months)
+    print("Verified low-turnover inventory, expected fills, matched trades, waiting times and market correlations.")
 
 
 def check_cohorts():
@@ -290,6 +315,7 @@ def check(local, books=False):
     if books:
         subprocess.run([sys.executable, str(STUDIES / "20261124_cn_low_turnover_case" / "analyze.py"), "--replay", "--check"], check=True)
         subprocess.run([sys.executable, str(STUDIES / "20261124_cn_low_turnover_case" / "trade_examples.py"), "--check"], check=True)
+        subprocess.run([sys.executable, str(STUDIES / "20261124_cn_low_turnover_case" / "inventory.py"), "--replay", "--check"], check=True)
         subprocess.run([sys.executable, str(FEE_PNL / "score.py"), "--check"], check=True)
         subprocess.run([sys.executable, str(RECHECK / "verify_ledgers.py")], check=True)
         subprocess.run([sys.executable, str(STRICT / "score.py"), "--check"], check=True)
