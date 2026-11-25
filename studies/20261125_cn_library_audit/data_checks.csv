@@ -1,0 +1,26 @@
+check,value,detail
+stock-days with a close,2674908,
+duplicate stock-days,0,
+non-positive prices,0,
+close_qfq differs from raw x multiplier by more than 1e-9,0,
+1430_qfq differs from raw x multiplier by more than 1e-9,0,
+stock-days with a close but no 14:30 price,1389,
+"in panel, absent from TuShare daily",1926,"{'2026-11-23': 963, '2026-11-24': 963}"
+"in TuShare daily, absent from panel",0,{}
+close differs from TuShare close by more than 0.005 yuan,0,
+14:30 price outside the low-high range of the day,0,of 2671593
+"last half hour log return: sd, 0.1% and 99.9% quantiles",0.0077 -0.0498 0.0492,
+last half hour moves above 10%,214,
+close-to-preclose moves beyond the board limit,376,new listings and resumptions have no limit
+stock-days matched to CSMAR,2255148,2013-06-03 to 2025-12-31
+close differs from CSMAR close by more than 0.005 yuan,0,
+panel stock-days in the CSMAR span with no CSMAR row,0,{}
+daily total return minus CSMAR dretwd: stock-days compared,2252342,
+  absolute difference above 0.1%,510,
+  absolute difference above 1%,9,
+panel limit flag differs from CSMAR boundary where CSMAR has one,0,of 2254625
+"limit inferred from previous close and board band, ignoring ST status, differs from CSMAR",2666,CSMAR limit closes 51611
+share of matched stock-days closing at a limit (CSMAR),2.2891%,
+TuShare amount / CSMAR value traded: share within 0.5%,100.0000%,n=2255148
+volatility rebuilt from closes strictly before each day: largest difference,2.88e-16,"310653 stock-days, every 8th stock"
+panel close differs from the price table,0,
