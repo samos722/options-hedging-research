@@ -1,0 +1,142 @@
+{
+  "members.xls": {
+    "url": "https://www.swsresearch.com/swindex/pdf/SwClass2021/StockClassifyUse_stock.xls",
+    "sha256": "a0357b74ca951d81a5143e4037268e550493c7d44fa7f955fabdf5854e42facc"
+  },
+  "dictionary.xls": {
+    "url": "https://www.swsresearch.com/swindex/pdf/SwClass2021/SwClassCode_2021.xls",
+    "sha256": "1b4db3af8cf88f3bfda5095d9417ee01337776ee606d14f5383b9cbc2ef1480e"
+  },
+  "src_SwClass2021-SwClassCode_2014.xls": {
+    "url": "https://www.swsresearch.com/swindex/pdf/SwClass2021/SwClassCode_2014.xls",
+    "sha256": "23a5baed5c45e08691201d17fdd75179105f445fad590e9d2d58c0728e1eca87"
+  },
+  "shenwan_industry.zip": {
+    "url": "https://huggingface.co/datasets/kinokokkaa/ashare-shsz-market-data/resolve/b6743cfbd45a92fa17c55e542c9a028688d4ecd1/data/sources/shenwan_industry.zip",
+    "sha256": "6ffbbb601c3be02fe5e069b4e98dba73196cd2ca6762d71068e3719765c2e8d8"
+  },
+  "index_801010.json": {
+    "url": "https://www.swsresearch.com/institute-sw/api/index_publish/details/component_stocks/?swindexcode=801010&page=1&page_size=10000",
+    "sha256": "a561ad1e46a7ae69b9d0f23ea23abad0f52d4c66819e98729b6dd932dfcb0e7b"
+  },
+  "index_801030.json": {
+    "url": "https://www.swsresearch.com/institute-sw/api/index_publish/details/component_stocks/?swindexcode=801030&page=1&page_size=10000",
+    "sha256": "cb1cc025a72da059e432fc5ddbd750f830fb83c450e293f5d76087d98276f449"
+  },
+  "index_801040.json": {
+    "url": "https://www.swsresearch.com/institute-sw/api/index_publish/details/component_stocks/?swindexcode=801040&page=1&page_size=10000",
+    "sha256": "a6262596090cad5346d9cc991f896272f3c11efb79b1acb9fbd7ed33d9882206"
+  },
+  "index_801050.json": {
+    "url": "https://www.swsresearch.com/institute-sw/api/index_publish/details/component_stocks/?swindexcode=801050&page=1&page_size=10000",
+    "sha256": "38c40f44471c68141dfaf830347f77598c815b1a2aecef46bac0c256d1b2350a"
+  },
+  "index_801080.json": {
+    "url": "https://www.swsresearch.com/institute-sw/api/index_publish/details/component_stocks/?swindexcode=801080&page=1&page_size=10000",
+    "sha256": "0f4ddc6b1f287c4b56478cfe15d5ab15d2e2321185daa423b671f6772530a2ae"
+  },
+  "index_801880.json": {
+    "url": "https://www.swsresearch.com/institute-sw/api/index_publish/details/component_stocks/?swindexcode=801880&page=1&page_size=10000",
+    "sha256": "7f7e85096c9019419eabc8971d722039bed0f45dfe998c5705387ae02f473417"
+  },
+  "index_801110.json": {
+    "url": "https://www.swsresearch.com/institute-sw/api/index_publish/details/component_stocks/?swindexcode=801110&page=1&page_size=10000",
+    "sha256": "9fefac913eee4a53193287287a3a8eae7ed9386888a5a2dfdd2c9e5966303420"
+  },
+  "index_801120.json": {
+    "url": "https://www.swsresearch.com/institute-sw/api/index_publish/details/component_stocks/?swindexcode=801120&page=1&page_size=10000",
+    "sha256": "2f09d76505ac818849cb867deec832df742d77c58d43e71625f6997f6fcbd641"
+  },
+  "index_801130.json": {
+    "url": "https://www.swsresearch.com/institute-sw/api/index_publish/details/component_stocks/?swindexcode=801130&page=1&page_size=10000",
+    "sha256": "5b7a73a7b9930af7c459fa3263210ea8b44110b96e4d2f42dbfce6fedab5b2b1"
+  },
+  "index_801140.json": {
+    "url": "https://www.swsresearch.com/institute-sw/api/index_publish/details/component_stocks/?swindexcode=801140&page=1&page_size=10000",
+    "sha256": "5c0d4fa233595047f16671ff1991744e974c9fca6152e959d65ba5500eb0c6b6"
+  },
+  "index_801150.json": {
+    "url": "https://www.swsresearch.com/institute-sw/api/index_publish/details/component_stocks/?swindexcode=801150&page=1&page_size=10000",
+    "sha256": "98c7ac37ce4ae27f6ea621531c86a161f2773757a4878b2eb2f15625bc93acd7"
+  },
+  "index_801160.json": {
+    "url": "https://www.swsresearch.com/institute-sw/api/index_publish/details/component_stocks/?swindexcode=801160&page=1&page_size=10000",
+    "sha256": "a41982ded0ad477d7df95394850e3804ac37f007fba932789edade67d9c64032"
+  },
+  "index_801170.json": {
+    "url": "https://www.swsresearch.com/institute-sw/api/index_publish/details/component_stocks/?swindexcode=801170&page=1&page_size=10000",
+    "sha256": "67b66b38f2cb99d1c571f15d4cd642d042e62aa291fb32a1dbf98beba324b23f"
+  },
+  "index_801180.json": {
+    "url": "https://www.swsresearch.com/institute-sw/api/index_publish/details/component_stocks/?swindexcode=801180&page=1&page_size=10000",
+    "sha256": "911b3765d9209afe164739631f60bada246eccee305d08de2e18641ef0b85799"
+  },
+  "index_801200.json": {
+    "url": "https://www.swsresearch.com/institute-sw/api/index_publish/details/component_stocks/?swindexcode=801200&page=1&page_size=10000",
+    "sha256": "1899a0f213b02cc67cc1c28cf6b9f1498dadb211319a35b687f45c5eff3d8b72"
+  },
+  "index_801210.json": {
+    "url": "https://www.swsresearch.com/institute-sw/api/index_publish/details/component_stocks/?swindexcode=801210&page=1&page_size=10000",
+    "sha256": "335f18a6a28319ad7fec40afc5dbff65734e5d9f149a332a8b60891fa9217123"
+  },
+  "index_801780.json": {
+    "url": "https://www.swsresearch.com/institute-sw/api/index_publish/details/component_stocks/?swindexcode=801780&page=1&page_size=10000",
+    "sha256": "aef8f10ebb3531d3acde07b28b1ce21220c07fb0a1123be0a88891e48499e91f"
+  },
+  "index_801790.json": {
+    "url": "https://www.swsresearch.com/institute-sw/api/index_publish/details/component_stocks/?swindexcode=801790&page=1&page_size=10000",
+    "sha256": "8fe5fa4ac4e9081566c07503102c9be359e3e85ee99a4ddf89ba85ada102b572"
+  },
+  "index_801230.json": {
+    "url": "https://www.swsresearch.com/institute-sw/api/index_publish/details/component_stocks/?swindexcode=801230&page=1&page_size=10000",
+    "sha256": "420b8c4ccb4be9f6f13dab39f11e61e128dc81a1d5f9d7a6c64404e165a6d252"
+  },
+  "index_801710.json": {
+    "url": "https://www.swsresearch.com/institute-sw/api/index_publish/details/component_stocks/?swindexcode=801710&page=1&page_size=10000",
+    "sha256": "74b27171c1f3dcc7acee2d291d51e6774dcbaf9d195b369fc00267458ef6a329"
+  },
+  "index_801720.json": {
+    "url": "https://www.swsresearch.com/institute-sw/api/index_publish/details/component_stocks/?swindexcode=801720&page=1&page_size=10000",
+    "sha256": "d87a6f463f252e5f46c46de69228f1eb9656d62132876d9cf42880632083eb3d"
+  },
+  "index_801730.json": {
+    "url": "https://www.swsresearch.com/institute-sw/api/index_publish/details/component_stocks/?swindexcode=801730&page=1&page_size=10000",
+    "sha256": "6413fcec6239da67bebc60d2ea7b5bd85ac7ea14de7e4fb91c42bb6b079445aa"
+  },
+  "index_801890.json": {
+    "url": "https://www.swsresearch.com/institute-sw/api/index_publish/details/component_stocks/?swindexcode=801890&page=1&page_size=10000",
+    "sha256": "f70f05697a6038f03c9ac9ea74e78f2cb1784fbeebfff3bb145cbc6df690b937"
+  },
+  "index_801740.json": {
+    "url": "https://www.swsresearch.com/institute-sw/api/index_publish/details/component_stocks/?swindexcode=801740&page=1&page_size=10000",
+    "sha256": "99422636285a3252443a3c4cd2e11f66a689b27f0098d4019920bba17a08768b"
+  },
+  "index_801750.json": {
+    "url": "https://www.swsresearch.com/institute-sw/api/index_publish/details/component_stocks/?swindexcode=801750&page=1&page_size=10000",
+    "sha256": "072dc70b2d540ee12812f562e71eb9bdc116707c2118e854a66cd30ad5a2c2b8"
+  },
+  "index_801760.json": {
+    "url": "https://www.swsresearch.com/institute-sw/api/index_publish/details/component_stocks/?swindexcode=801760&page=1&page_size=10000",
+    "sha256": "ebcdb2c932b1d30be29f1f90464af73ff011951551046c89a241d31601b91784"
+  },
+  "index_801770.json": {
+    "url": "https://www.swsresearch.com/institute-sw/api/index_publish/details/component_stocks/?swindexcode=801770&page=1&page_size=10000",
+    "sha256": "b6c3784ba4a52fb9c570960895e9da86ed4f5ba2aae571c761e20133e17fa2c1"
+  },
+  "index_801950.json": {
+    "url": "https://www.swsresearch.com/institute-sw/api/index_publish/details/component_stocks/?swindexcode=801950&page=1&page_size=10000",
+    "sha256": "5f72cc731fa4428a2724b4965c323034c6ba798fde4042340b340bc5b0990f63"
+  },
+  "index_801960.json": {
+    "url": "https://www.swsresearch.com/institute-sw/api/index_publish/details/component_stocks/?swindexcode=801960&page=1&page_size=10000",
+    "sha256": "dce67e36ba265286be4382239c497ceb9f20aad2d47a3cd970116c3ede772d74"
+  },
+  "index_801970.json": {
+    "url": "https://www.swsresearch.com/institute-sw/api/index_publish/details/component_stocks/?swindexcode=801970&page=1&page_size=10000",
+    "sha256": "bfe593a02f570dbe76c317598dc84f5ddc4efb2172f04423c25c8d64c5aca0cc"
+  },
+  "index_801980.json": {
+    "url": "https://www.swsresearch.com/institute-sw/api/index_publish/details/component_stocks/?swindexcode=801980&page=1&page_size=10000",
+    "sha256": "31bc6f651dc4d5fc2bc53f3ace5381a27686932ee94468b6b887b2eda30814c4"
+  }
+}
