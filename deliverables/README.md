@@ -4,7 +4,7 @@
 |---|---|
 | [18_friday_ww_edge.pdf](18_friday_ww_edge.pdf) | 周五受阻买单在下一可买日仅补至最新 WW 下界。列明六个旧失守月、各年尾部与节费，附 155 月均值和尾差。 |
 | [17_friday_limit_retry.pdf](17_friday_limit_retry.pdf) | 周五涨停后延后补仓的盈亏、节费、300641 持仓图及全部 155 个月的附录。 |
-| [16_low_turnover_monthly.pdf](16_low_turnover_monthly.pdf) | 155 个起息月的均值与尾部，6 个失守月、最弱一批账的[组合持仓](16_low_turnover_worst_cohort.png)和[个股补仓时差](16_low_turnover_worst_stock.png)。附全部月份。 |
+| [16_low_turnover_monthly.pdf](16_low_turnover_monthly.pdf) | 155 个起息月的均值与尾部，6 个失守月、最弱一批账的[组合持仓](16_low_turnover_worst_cohort.png)和[个股补仓时差](16_low_turnover_worst_stock.png)。第 4–5 页新增[个股与其余持仓](16_stock_vs_rest.png)及[155 月相关性对照](16_correlation_and_tail.png)，第 6 页为逐月附录。 |
 | [15_low_turnover_inventory_brief.pdf](15_low_turnover_inventory_brief.pdf) | 含持仓图的六页交易员版。第 2–3 页对齐个股、大盘、两套持仓和盈亏，展示等待时间与相关性。[持仓图](15_low_turnover_inventory.png) · [可复算的逐年证据](../studies/20261124_cn_low_turnover_case/results.md) |
 | [15_low_turnover_trader_brief.pdf](15_low_turnover_trader_brief.pdf) | 早期四页交易员版，含两笔订单、好年与弱年、近期表现及验证办法。 |
 | [15_cn_fee_annual_pnl.pdf](15_cn_fee_annual_pnl.pdf) | 每年均值和尾部同时达标后的节费排名、三类更替、年度余量热图和十类全规则附录。第 5–8 页拆解低成交额规则的卖出时机、盈利路径与亏损风险。[案例账](../studies/20261124_cn_low_turnover_case/results.md) · [逐年入选账](../studies/20261124_cn_fee_annual_pnl/selected_annual.csv) |

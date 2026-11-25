@@ -7,6 +7,7 @@ import matplotlib.pyplot as plt
 from matplotlib import font_manager
 from matplotlib.backends.backend_pdf import PdfPages
 from matplotlib.patches import Rectangle
+import numpy as np
 import pandas as pd
 
 HERE = Path(__file__).resolve().parent
@@ -27,7 +28,7 @@ def page(title, sub, num):
     f.text(.076,.951,title,fontsize=22,weight="bold",va="top")
     f.text(.077,.892,sub,fontsize=10.4,color=MUTED,va="top")
     f.text(.076,.029,"A 股个股期权模拟账   /   低成交额 100 股   /   研究 16",color=MUTED,fontsize=8.5)
-    f.text(.94,.029,f"{num} / 4",ha="right",fontsize=8.5,color=MUTED)
+    f.text(.94,.029,f"{num} / 6",ha="right",fontsize=8.5,color=MUTED)
     return f
 
 
@@ -116,8 +117,90 @@ def single_chart(stock):
     return f
 
 
+def april_correlation(path):
+    f = page("2024 年 4 月，300641 和其余持仓涨跌不同步",
+             "2023-08 起息，固定原条带最差 25 本。每本剔除 300641 后，其余 99 股按起息份额汇总。",4)
+    dates = path.date
+    stock_ret = path.stock_index.pct_change().iloc[1:]*100
+    rest_ret = path.rest_index.pct_change().iloc[1:]*100
+    ax = f.add_axes([.095,.52,.368,.255])
+    grid(ax)
+    ax.plot(dates,path.stock_index,color=RED,lw=2,label="300641")
+    ax.plot(dates,path.rest_index,color=TEAL,lw=1.9,label="其余持仓")
+    ax.set_yscale("log")
+    ax.set_yticks([90,100,150,250,450],["90","100","150","250","450"])
+    ax.minorticks_off()
+    ax.set_title("两边标的价格（3 月末 = 100，对数轴）",loc="left",fontsize=11,pad=12)
+    ax.legend(loc="upper left",frameon=False,fontsize=8.8)
+    scatter = f.add_axes([.574,.52,.34,.255])
+    grid(scatter)
+    scatter.axhline(0,color=GRID,lw=.8)
+    scatter.axvline(0,color=GRID,lw=.8)
+    scatter.scatter(rest_ret,stock_ret,color=NAVY,s=27,alpha=.65)
+    focus = np.flatnonzero(dates.iloc[1:].eq(pd.Timestamp("2024-04-18"))).item()
+    x,y=rest_ret.iloc[focus],stock_ret.iloc[focus]
+    scatter.scatter([x],[y],s=48,color=RED)
+    scatter.annotate("4/18",(x,y),xytext=(5,5),textcoords="offset points",fontsize=8,color=RED)
+    scatter.margins(.12)
+    scatter.set_title(f"每日涨跌的相关系数 {stock_ret.corr(rest_ret):+.2f}（20 天）",loc="left",fontsize=11,pad=12)
+    scatter.set_xlabel("其余持仓日收益（%）",fontsize=9)
+    scatter.set_ylabel("300641 日收益（%）",fontsize=9)
+    pnl = f.add_axes([.095,.17,.72,.222])
+    grid(pnl)
+    pnl.axhline(0,color=GRID,lw=.8)
+    for col,label,color,ls in [("stock_cash_bp","300641",RED,"-"),("rest_cash_bp","其余股票",TEAL,"-"),
+                               ("total_cash_bp","合计",NAVY,"--")]:
+        cum=path[col].cumsum()
+        pnl.plot(dates,cum,color=color,ls=ls,lw=1.9)
+        pnl.annotate(f"{label} {cum.iloc[-1]:+.2f}",(dates.iloc[-1],cum.iloc[-1]),xytext=(6,0),
+                     va="center",textcoords="offset points",color=color,fontsize=9,annotation_clip=False)
+    pnl.set_title("累计股票持仓损益差（条带减每日，bp）",loc="left",fontsize=11,pad=9)
+    for a in (ax,pnl):
+        a.set_xticks(pd.to_datetime(["2024-04-01","2024-04-08","2024-04-15","2024-04-22","2024-04-30"]))
+        a.xaxis.set_major_formatter(mdates.DateFormatter("%m/%d"))
+    f.text(.095,.085,"300641 出现在全部 25 本尾部账中。其他股票合计挽回 14.41 bp；下图只计股票价格变动的贡献。",fontsize=9.8,color=MUTED)
+    return f
+
+
+def cohort_correlations(months, stats):
+    f = page("起息前股票越同步，尾部就越容易失守吗？",
+             "每个点是一个起息月。先用前 60 个交易日计算每本的平均股票两两相关，再对同月 500 本取平均。",5)
+    ax = f.add_axes([.10,.525,.815,.275])
+    grid(ax)
+    failed = months.tail_gain<0
+    ax.axhline(0,color=NAVY,lw=.9)
+    ax.scatter(months.rho[~failed],months.tail_gain[~failed],s=20,color="#669598",alpha=.62)
+    ax.scatter(months.rho[failed],months.tail_gain[failed],s=40,color=RED,zorder=4,label="尾部落后每日")
+    ax.set(xlabel="起息前平均两两相关系数",ylabel="月度尾差（bp）")
+    ax.margins(x=.035)
+    ax.set_title("155 个月的尾差分布，橙点为尾部落后每日的月份",loc="left",fontsize=12,pad=9)
+    grouped = months.groupby("third",observed=True).tail_gain
+    loss_counts = [(int((grouped.get_group(k)<0).sum()),len(grouped.get_group(k))) for k in ("low","middle","high")]
+    detail = "、".join(f"{n}/{d}" for n,d in loss_counts)
+    f.text(.10,.406,f"低、中、高相关的月份分别有 {detail} 个失守。低组 5 次均来自持有期重叠的 2023 年 5–9 月。",fontsize=10)
+    comp = f.add_axes([.16,.184,.655,.11])
+    comp.axvline(0,color=MUTED,lw=.9,ls="--")
+    indexed = stats.set_index(["block_months","metric"])
+    for y,metric in enumerate(["within_tail_bp","within_mean_bp"]):
+        est=indexed.loc[(0,metric),"estimate"]
+        ci=indexed.loc[(12,metric)]
+        comp.plot([ci.low,ci.high],[y,y],color=TEAL,lw=3,solid_capstyle="round")
+        comp.scatter(est,y,s=46,color=NAVY,zorder=4)
+        comp.text(1.025,y,f"{est:+.2f}  [{ci.low:+.2f}, {ci.high:+.2f}]",transform=comp.get_yaxis_transform(),va="center",fontsize=9)
+    comp.spines[["top","right","left"]].set_visible(False)
+    comp.spines["bottom"].set_color(GRID)
+    comp.set_ylim(-.45,1.45)
+    comp.set_xlim(-2.7,2.8)
+    comp.set_yticks([0,1],["尾差","均值差"])
+    comp.tick_params(length=0)
+    comp.set_xlabel("同月高相关组减低相关组（bp）",fontsize=9)
+    f.text(.10,.325,"同一个月起息，高、低相关各取 160 本，各自最差 8 本算尾部",fontsize=11,weight="bold")
+    f.text(.10,.083,"横线为连续 12 个起息月作一块的 95% 重抽区间。两段都跨过零；本样本无法确定差异方向。",fontsize=9.7,color=MUTED)
+    return f
+
+
 def appendix(table):
-    f = page("附录   /   逐月看平均与尾部", "低成交额 100 股。每格上行为平均净 P&L 差，下行为各自最差 25 本的净 P&L 均值差，单位 bp。",4)
+    f = page("附录   /   逐月看平均与尾部", "低成交额 100 股。每格上行为平均净 P&L 差，下行为各自最差 25 本的净 P&L 均值差，单位 bp。",6)
     ax = f.add_axes([.109,.151,.827,.664])
     ax.set_xlim(-.5,11.5)
     ax.set_ylim(12.5,-.5)
@@ -142,10 +225,18 @@ if __name__ == "__main__":
     table = pd.read_csv(HERE/"monthly.csv")
     daily = pd.read_csv(HERE/"daily_path.csv",parse_dates=["date"])
     stock = pd.read_csv(HERE/"stock_path.csv",parse_dates=["date"])
-    with PdfPages(OUT/"16_low_turnover_monthly.pdf", metadata={"Title":"低成交额周末 WW 的 155 个起息月"}) as pdf:
+    corr_path = pd.read_csv(HERE/"corr_april.csv",parse_dates=["date"])
+    corr_months = pd.read_csv(HERE/"corr_months.csv")
+    stats = pd.read_csv(HERE/"corr_associations.csv")
+    pdf_path = OUT/"16_low_turnover_monthly.pdf"
+    staging = pdf_path.with_suffix(".partial.pdf")
+    with PdfPages(staging, metadata={"Title":"低成交额周末 WW 的 155 个起息月"}) as pdf:
         for fig,png in [(overview(table),None),(cohort_chart(daily),"16_low_turnover_worst_cohort"),
-                        (single_chart(stock),"16_low_turnover_worst_stock"),(appendix(table),None)]:
+                        (single_chart(stock),"16_low_turnover_worst_stock"),
+                        (april_correlation(corr_path),"16_stock_vs_rest"),
+                        (cohort_correlations(corr_months,stats),"16_correlation_and_tail"),(appendix(table),None)]:
             pdf.savefig(fig)
             if png:
                 fig.savefig(OUT/f"{png}.png",dpi=165)
             plt.close(fig)
+    staging.replace(pdf_path)

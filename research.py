@@ -155,7 +155,15 @@ def check_monthly_low_turnover():
     end = rows(study / "daily_path.csv")[-1]
     assert abs(float(end["cum_holding"])-float(tail["holding"]))<1e-8
     assert abs(float(end["cum_net"])-float(tail["paired"]))<1e-8
-    print(f"Verified {len(monthly)} monthly P&L and tail comparisons and the worst cohort cash bridge.")
+    for r,c in zip(monthly,rows(study/"corr_months.csv"),strict=True):
+        assert r["issued"]==c["issued"] and abs(float(r["tail_gain"])-float(c["tail_gain"]))<1e-8
+        assert -1<=float(c["low_rho"])<=float(c["high_rho"])<=1
+    april = rows(study/"corr_april.csv")
+    stock, = rows(study/"stock_example.csv")
+    assert abs(sum(float(r["stock_cash_bp"]) for r in april)-float(stock["stock_month_contribution_bp"]))<1e-7
+    for r in april:
+        assert abs(float(r["total_cash_bp"])-float(r["stock_cash_bp"])-float(r["rest_cash_bp"]))<1e-8
+    print(f"Verified {len(monthly)} monthly P&L and correlation comparisons and the worst cohort cash bridge.")
 
 
 def check_friday_retry(study, candidate):
@@ -362,7 +370,8 @@ def check(local, books=False):
         subprocess.run([sys.executable, str(STUDIES / "20261124_cn_low_turnover_case" / "analyze.py"), "--replay", "--check"], check=True)
         subprocess.run([sys.executable, str(STUDIES / "20261124_cn_low_turnover_case" / "trade_examples.py"), "--check"], check=True)
         subprocess.run([sys.executable, str(STUDIES / "20261124_cn_low_turnover_case" / "inventory.py"), "--replay", "--check"], check=True)
-        subprocess.run([sys.executable, str(STUDIES / "20261124_cn_low_turnover_monthly" / "monthly.py"), "--check"], check=True)
+        for script in ("monthly.py","correlations.py"):
+            subprocess.run([sys.executable, str(STUDIES / "20261124_cn_low_turnover_monthly" / script), "--check"], check=True)
         subprocess.run([sys.executable, str(STUDIES / "20261124_cn_friday_limit_retry" / "score.py"), "--check"], check=True)
         subprocess.run([sys.executable, str(STUDIES / "20261124_cn_friday_ww_edge" / "score_edge.py"), "--check"], check=True)
         subprocess.run([sys.executable, str(FEE_PNL / "score.py"), "--check"], check=True)
