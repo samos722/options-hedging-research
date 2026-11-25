@@ -28,6 +28,9 @@ MONTHLY_GATES = STUDIES / "20261124_cn_monthly_gates"
 INTRADAY = STUDIES / "20261124_cn_963_intraday"
 
 
+TAIL_REPAIR = STUDIES / "20261124_cn_tail_repair"
+
+
 def rows(path):
     with path.open(encoding="utf-8", newline="") as source:
         return list(csv.DictReader(source))
@@ -35,6 +38,9 @@ def rows(path):
 
 def status():
     """Current fixed rules that passed every issuance year against the board-lot daily benchmark."""
+    print("Report 21: targeted rerun of the two report-20 daily decisions.")
+    for r in rows(TAIL_REPAIR / "decisions.csv"):
+        print(f'  {r["group"]:9s} | {r["rule"]} | {r["qualifiers"]} alternatives pass | gain {float(r["gain_bp"]):+.2f} bp | minimum tail {float(r["min_tail_gain_bp"]):+.4f} bp')
     print("Report 20: 963-stock roster, 14:30 Delta and close execution. Annual mean >= daily and annual tail > daily.")
     print("77,000 books per group. 2016 and 2025 each have 5,500 books.")
     for r in rows(INTRADAY / "decisions.csv"):
@@ -355,6 +361,18 @@ def check_monthly_gates():
 def check(local, books=False):
     extra = ["--local"] if local else []
     subprocess.run([sys.executable, str(ROOT / "maintenance/workspace.py"), "check", *extra], check=True)
+    annual_new = defaultdict(list)
+    for r in rows(TAIL_REPAIR / "annual.csv"):
+        annual_new[r["group"], r["rule"]].append(r)
+    assert len(annual_new) == 2 * 624 and all(len(v) == 13 for v in annual_new.values())
+    for decision in rows(TAIL_REPAIR / "decisions.csv"):
+        g = decision["group"]
+        passing_new = {rule: sum(float(v["gain_bp"]) * int(v["books"]) for v in series) / 77000
+                       for (group, rule), series in annual_new.items() if group == g
+                       and all(float(v["gain_bp"]) >= 0 and float(v["tail_gain_bp"]) > 0 for v in series)}
+        assert len(passing_new) == int(decision["qualifiers"]) and max(passing_new, key=passing_new.get) == decision["rule"]
+    if books:
+        subprocess.run([sys.executable, str(TAIL_REPAIR / "verify_tail.py")], check=True)
     current = rows(INTRADAY / "decisions.csv")
     passing = rows(INTRADAY / "passing.csv")
     assert len(current) == 10
