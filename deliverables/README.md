@@ -2,6 +2,7 @@
 
 | 文件 | 内容 |
 |---|---|
+| [22_cn_tail_frontier.pdf](22_cn_tail_frontier.pdf) | 随机 100 的只做多周末 ETF、工业 50 的残差选股，含逐年均值与尾部、与 21 号比较、依月重抽、逐项操作和每组一页完整菜单。 |
 | [21_cn_stagger_band_etf.pdf](21_cn_stagger_band_etf.pdf) | 随机 100 和工业 50 的旧规则失守归因、旧赢家时钟对照及 624 项新组合的逐年均值、尾部与节费。 |
 | [20_cn_963_intraday.pdf](20_cn_963_intraday.pdf) | 963 只、十个组合、14:30 信号和收盘成交。含逐股及 ETF 同组排名、持仓与节费拆分，每组一页年度附录。 |
 | [19_cn_monthly_gates.pdf](19_cn_monthly_gates.pdf) | 对照十类 P&L 第一名和月度双过最多的候选，每类附一页逐月尾差、均值与节费对照。[两条最接近规则的失守月份](../studies/20261124_cn_monthly_gates/results.md) |

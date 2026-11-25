@@ -1,0 +1,3 @@
+group,rule,year,books,tail_books,tail_gain_cny_cent_rounded,max_cash_error_cny
+r100,all-15-base-159915_long,2017,6000,300,105518.405366667,0.000002506
+C03,res75-3-base-159915_full,2017,6000,300,3208.518866667,0.000001194

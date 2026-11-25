@@ -5,7 +5,7 @@ import pandas as pd
 from hybrid_ledger import HERE, OUT, load, prepare, fund, fund_inputs, N, GROUPS, catalog
 
 
-def stock(z, key):
+def stock(z, key, guard="base"):
     n, T = z.close.shape
     sel = key[0]
     p = int(key[1:-1]) if key != "daily" else 1
@@ -14,6 +14,8 @@ def stock(z, key):
     linear = np.zeros(n)
     net = N * z.option.copy()
     prev = np.zeros(n)
+    older = np.zeros(n)
+    daily_sd = z.hist.std(axis=1)
     seen = np.zeros(n, bool)
     count = np.full(n, -1)
     retry = seen.copy()
@@ -25,6 +27,11 @@ def stock(z, key):
         valid = (t <= z.last) & np.isfinite(px)
         markable = valid & (prev > 0)
         net[markable] += q[markable] * N * (px[markable] - prev[markable] * (1 + 0.02 / 252))
+        if guard != "base":
+            signal_move = np.log(np.divide(z.mid[:, t], prev, out=np.ones(n), where=prev > 0))
+            down = (older > 0) & (prev < older) & (signal_move <= -daily_sd)
+            up = (older > 0) & (prev > older) & (signal_move >= daily_sd)
+            older[valid] = prev[valid]
         prev[valid] = px[valid]
         count[valid] += 1
         expiry = t >= z.fix
@@ -41,6 +48,8 @@ def stock(z, key):
         slot = (((count + z.phase) % p == 0) | retry) & seen & ~expiry
         forced = expiry | ~seen | (key == "daily") | ((sel == "A") & slot)
         check = slot if sel == "B" else z.p.week[z.start + t]
+        if guard != "base":
+            check = check | (down & (gap < 0)) | ((guard == "both") & up & (gap > 0))
         toward = np.clip(q, target - width, target + width) if key.endswith("W") else target
         want = np.where(forced, target, np.where(check & (abs(gap) > width), toward, q)) - q
         units = z.units[:, t]

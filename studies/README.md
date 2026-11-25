@@ -4,6 +4,7 @@
 
 | 研究 | 回答什么 | 结论入口 |
 |---|---|---|
+| [随机 100 与工业 50 的周末 ETF 方向与错峰选股](20261124_cn_tail_frontier/results.md) | 能否同时提高平均净 P&L 和最弱年尾差，整月重抽是否稳定 | [22 号报告](../deliverables/22_cn_tail_frontier.pdf) · [与 21 号逐项比较](20261124_cn_tail_frontier/decisions.csv) |
 | [随机 100 与工业 50 的尾部](20261124_cn_tail_repair/results.md) | 旧规则为什么失守，错峰、条带和 ETF 能否逐年双过 | [21 号报告](../deliverables/21_cn_stagger_band_etf.pdf) · [年度账](20261124_cn_tail_repair/annual.csv) |
 | [963 只的 14:30 对冲复测](20261124_cn_963_intraday/results.md) | 十类组合、逐股与 ETF、逐年均值与尾部双约束、净改善与节费归因 | [20 号报告](../deliverables/20_cn_963_intraday.pdf) · [完整通过名单](20261124_cn_963_intraday/passing.csv) · [五只 ETF 历年实价覆盖](20261124_cn_963_intraday/etf_quote_years.csv) |
 | [新一轮十个组合](20261124_cn_cni_monthly/results.md) | 963 只名册的抽样定义及四个国证单行业的历史容量 | [155 个月逐行业数字](20261124_cn_cni_monthly/monthly.csv) |

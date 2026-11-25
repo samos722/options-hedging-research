@@ -7,12 +7,12 @@ from score_intraday import months
 from stability import resampled_es
 
 
-def store(frame, name):
-    frame.to_csv(HERE / (name + ".csv"), index=False, float_format="%.9f", lineterminator="\n")
+def store(frame, name, folder=HERE):
+    frame.to_csv(folder / (name + ".csv"), index=False, float_format="%.9f", lineterminator="\n")
 
 
-def score():
-    names = catalog()
+def score(names=None, out=OUT, folder=HERE, is_overlay=None):
+    names = catalog() if names is None else names
     rows = []
     for y in range(2013, 2026):
         days = months(y)
@@ -20,7 +20,7 @@ def score():
             data = []
             base = []
             for m in days:
-                with np.load(OUT / f"{m}.npz") as f:
+                with np.load(out / f"{m}.npz") as f:
                     assert f["names"].tolist() == names
                     data.append(f[g])
                     base.append(f["daily"][j * 500 : (j + 1) * 500])
@@ -56,7 +56,7 @@ def score():
     a["joint"] = (a.gain_bp >= 0) & (a.tail_gain_bp > 0)
     np.testing.assert_allclose(a.gain_bp, a.holding_bp + a.saved_bp, atol=1e-8)
     assert len(a) == len(GROUP) * 13 * len(names)
-    store(a, "annual")
+    store(a, "annual", folder)
     keys = ["group", "rule"]
     vals = [
         "gain_bp",
@@ -77,12 +77,12 @@ def score():
         s["min_" + col] = group[col].min()
         s["weak_" + col + "_year"] = a.loc[group[col].idxmin().values].set_index(keys).year
     s = s.reset_index()
-    s["is_overlay"] = ~s.rule.str.contains("_none_")
+    s["is_overlay"] = ~s.rule.str.contains("_none_") if is_overlay is None else s.rule.map(is_overlay)
     s = s.sort_values(
         ["group", "joint_years", "gain_bp", "min_tail_gain_bp", "rule"],
         ascending=[True, False, False, False, True],
     )
-    store(s, "all_rules")
+    store(s, "all_rules", folder)
     return a, s
 
 

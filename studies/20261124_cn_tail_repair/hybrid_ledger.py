@@ -35,7 +35,7 @@ def catalog():
 
 
 @njit(cache=True, parallel=True)
-def stocks(close, mid, delta, width, units, sd, adv, lim, last, fix, option, phase, week, spec, details):
+def stocks(close, mid, delta, width, units, sd, adv, lim, last, fix, option, phase, week, spec, details, trend=None):
     n, T = close.shape
     K = len(spec)
     cash = np.empty((n, K, 3))
@@ -70,7 +70,7 @@ def stocks(close, mid, delta, width, units, sd, adv, lim, last, fix, option, pha
                     continue
                 goal = 0.0 if expiry else delta[i, t]
                 gap = goal - q
-                h = width[i, t] if band == 2 else (0.05 if band == 0 else (0.04 if gap >= 0 else 0.10))
+                h = width[i, t] if band >= 2 else (0.05 if band == 0 else (0.04 if gap >= 0 else 0.10))
                 due = False
                 dest = q
                 if expiry or not opened or mode == 2:
@@ -86,8 +86,13 @@ def stocks(close, mid, delta, width, units, sd, adv, lim, last, fix, option, pha
                             dest = goal
                     elif mode == 0 and due:
                         dest = goal
-                    elif ((mode == 0 and week[t]) or (mode == 1 and due)) and abs(gap) > h:
-                        dest = min(max(q, goal - h), goal + h) if band == 2 else goal
+                    else:
+                        early = False
+                        if trend is not None and band >= 3:
+                            direction = trend[i, t]
+                            early = (direction < 0 and gap < 0) or (band == 4 and direction > 0 and gap > 0)
+                        if ((mode == 0 and (week[t] or early)) or (mode == 1 and due)) and abs(gap) > h:
+                            dest = min(max(q, goal - h), goal + h) if band >= 2 else goal
                 order = lot_order(dest - q, q, expiry, units[i, t], units[i, t])
                 plan[i, j, t] = (q + order) * (0.0 if expiry else mid[i, t])
                 blocked = lim[i, t] * order > 0
@@ -110,7 +115,7 @@ def stocks(close, mid, delta, width, units, sd, adv, lim, last, fix, option, pha
     return cash, plan, trail
 
 
-def stock_run(z, spec, details=False):
+def stock_run(z, spec, details=False, trend=None):
     return stocks(
         z.close,
         z.mid,
@@ -127,6 +132,7 @@ def stock_run(z, spec, details=False):
         z.p.week[z.ii],
         np.asarray(spec, dtype=np.int64),
         details,
+        trend,
     )
 
 

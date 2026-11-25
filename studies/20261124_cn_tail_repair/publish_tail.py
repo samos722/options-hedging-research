@@ -55,12 +55,14 @@ def describe(name):
 
 
 class Report(Page):
+    number = 21
+
     def start(self, key, title, sub, size=NORMAL):
         self.W, self.H = size
         self.c.setPageSize(size)
         self.c.bookmarkPage(key)
         self.c.addOutlineEntry(title, key, 0)
-        self.t(30, 28, "A 股期权对冲研究   /   21", 11, col=GREEN, b=True)
+        self.t(30, 28, f"A 股期权对冲研究   /   {self.number}", 11, col=GREEN, b=True)
         self.t(30, 65, title, 25, b=True)
         self.t(30, 89, sub, 12, col=GREY)
         self.line(30, 102, self.W - 30, 102)

@@ -29,6 +29,7 @@ INTRADAY = STUDIES / "20261124_cn_963_intraday"
 
 
 TAIL_REPAIR = STUDIES / "20261124_cn_tail_repair"
+TAIL_FRONTIER = STUDIES / "20261124_cn_tail_frontier"
 
 
 def rows(path):
@@ -38,6 +39,12 @@ def rows(path):
 
 def status():
     """Current fixed rules that passed every issuance year against the board-lot daily benchmark."""
+    print("Report 22: registered joint improvements over report 21, same books and close execution.")
+    for r in rows(TAIL_FRONTIER / "decisions.csv"):
+        if r["role"] == "joint":
+            print(f'  {r["group"]:9s} | {r["rule"]} | gain {float(r["gain_bp"]):+.2f} bp'
+                  f' | costs saved {float(r["saved_bp"]):+.2f} bp | minimum tail {float(r["min_tail_gain_bp"]):+.4f} bp'
+                  f' | joint month bootstrap {float(r["bootstrap_rate"]):.1%}')
     print("Report 21: targeted rerun of the two report-20 daily decisions.")
     for r in rows(TAIL_REPAIR / "decisions.csv"):
         print(f'  {r["group"]:9s} | {r["rule"]} | {r["qualifiers"]} alternatives pass | gain {float(r["gain_bp"]):+.2f} bp | minimum tail {float(r["min_tail_gain_bp"]):+.4f} bp')
@@ -358,9 +365,35 @@ def check_monthly_gates():
         assert sum(int(r["tail_pass"]) == 155 for r in group) == int(result["monthly_tail_perfect"])
 
 
+def check_tail_frontier():
+    series = defaultdict(list)
+    for r in rows(TAIL_FRONTIER / "annual.csv"):
+        series[r["group"], r["rule"]].append(r)
+        assert isclose(float(r["gain_bp"]), float(r["holding_bp"]) + float(r["saved_bp"]), abs_tol=2e-8)
+    assert len(series) == 2 * 672
+    decisions = {(r["group"], r["role"]): r for r in rows(TAIL_FRONTIER / "decisions.csv")}
+    for count in rows(TAIL_FRONTIER / "counts.csv"):
+        group = count["group"]
+        passed = {}
+        for (g, rule), annual in series.items():
+            if group != g:
+                continue
+            assert sorted(int(r["year"]) for r in annual) == list(range(2013, 2026))
+            assert sum(int(r["books"]) for r in annual) == 77000
+            if all(float(r["gain_bp"]) >= 0 and float(r["tail_gain_bp"]) > 0 for r in annual):
+                gain = sum(float(r["gain_bp"]) * int(r["books"]) for r in annual) / 77000
+                passed[rule] = gain, min(float(r["tail_gain_bp"]) for r in annual)
+        prior = decisions[group, "prior"]["rule"]
+        base_gain, base_tail = passed[prior]
+        better = {k: v for k, v in passed.items() if v[0] > base_gain and v[1] > base_tail}
+        assert len(passed) == int(count["pass13"]) and len(better) == int(count["joint_better"])
+        assert decisions[group, "joint"]["rule"] == (max(better, key=lambda k: better[k][0]) if better else prior)
+
+
 def check(local, books=False):
     extra = ["--local"] if local else []
     subprocess.run([sys.executable, str(ROOT / "maintenance/workspace.py"), "check", *extra], check=True)
+    check_tail_frontier()
     annual_new = defaultdict(list)
     for r in rows(TAIL_REPAIR / "annual.csv"):
         annual_new[r["group"], r["rule"]].append(r)
@@ -372,6 +405,7 @@ def check(local, books=False):
                        and all(float(v["gain_bp"]) >= 0 and float(v["tail_gain_bp"]) > 0 for v in series)}
         assert len(passing_new) == int(decision["qualifiers"]) and max(passing_new, key=passing_new.get) == decision["rule"]
     if books:
+        subprocess.run([sys.executable, str(TAIL_FRONTIER / "verify_frontier.py")], check=True)
         subprocess.run([sys.executable, str(TAIL_REPAIR / "verify_tail.py")], check=True)
     current = rows(INTRADAY / "decisions.csv")
     passing = rows(INTRADAY / "passing.csv")

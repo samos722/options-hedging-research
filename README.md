@@ -1,5 +1,6 @@
 # 卖出个股 call 的组合对冲研究
 
+22 号在 21 号相同账本上找到两条更好的年度候选。随机 100 的周末创业板 ETF 改为只做多，整月重抽 13 年双过从 61.0% 升到 87.0%。工业 50 改选 37 只慢调，每本净改善 +23.86 bp，最弱年度尾差 +0.21 bp，逐月双过反而少 4 个月。[22 号报告](deliverables/22_cn_tail_frontier.pdf) · [规则、归因和验证](studies/20261124_cn_tail_frontier/results.md)
 
 21 号在相同名册和时钟上补测随机 100 与工业 50。两组均找到年度双过的历史候选，工业最弱年每本尾均仅领先 167.46 元。[报告](deliverables/21_cn_stagger_band_etf.pdf) · [失守归因与新菜单](studies/20261124_cn_tail_repair/results.md)
 
