@@ -29,7 +29,8 @@ def main():
     s["stage"], s["rule"], s["instruction"] = c.stage, c.rule, c.instruction
     simple = {k for k, v in SPECS.items() if not k.startswith("_") and v[0] in (REG, WW, PERIOD, GRID) and v[7] == 0}
     s["simple"] = (s.stage == 20) & s.rule.isin(simple)
-    s["etf"] = s.instruction.str.contains("ETF|159915|510300")
+    # An ETF leg is read from the setting name; the instruction text of the no-overlay settings also mentions ETF.
+    s["etf"] = ((s.stage == 20) & s.rule.str.startswith("ETF")) | ((s.stage == 21) & ~s.rule.str.contains("_none_")) | ((s.stage == 22) & ~s.rule.str.endswith("-none"))
     s = s.sort_values(["passed", "gain_bp"], ascending=False)
     s.to_csv(HERE / "screen.csv", float_format="%.4f")
     cols = ["rule", "passed", "since2017", "mean_ok", "min_years", "groups_13", "gain_bp", "saved_bp", "worst_tail_bp", "etf", "simple"]
