@@ -13,7 +13,7 @@ CACHE = case.tr.obj.ROOT / "outputs" / HERE.name
 NOTIONAL = case.tr.ex.NOTIONAL
 
 
-def audit_events(events, hist, ends, args, raw, fridays):
+def audit_events(events, hist, ends, args, raw, fridays, to_edge=False):
     """Reconstruct pending tickets from ordinary Friday intent and independently check resolution."""
     spot, _, _, limit, week, delta, width, _, fix, _, days = args
     t = np.arange(1,days.shape[1])[None,:]
@@ -43,10 +43,13 @@ def audit_events(events, hist, ends, args, raw, fridays):
     np.testing.assert_array_equal(states==2,active & (limit[:,1:]>0))
     due = active & (limit[:,1:]<=0)
     np.testing.assert_array_equal((states==3)|(states==4),due)
-    fill_lots = np.floor(np.maximum(target[due]-before[due],0)*pu[due]/100+.5)
+    buy_target = target-width[:,:-1]*case.width_scale() if to_edge else target
+    shortfall = buy_target[due]-before[due]
+    fill_lots = np.floor(np.maximum(shortfall,0)*pu[due]/100+.5)
     np.testing.assert_array_equal(states[due]==3,fill_lots>0)
     actual = np.maximum((after[due]-before[due])*cu[due],0)
     np.testing.assert_allclose(actual,100*fill_lots,atol=1e-5,rtol=0)
+    return np.array([(shortfall<=0).sum(),((shortfall>0)&(fill_lots==0)).sum()])
 
 
 def relative_holdings(new_hist, old_hist, spot, loc):
@@ -59,18 +62,19 @@ def relative_holdings(new_hist, old_hist, spot, loc):
     return np.column_stack([x.sum(axis=1) for x in amounts])[loc].mean(axis=1)*10000
 
 
-def simulate(z, month, market, quotes):
+def replay_block(z, month, market, quotes, to_edge=False):
     _, ids, loc, raw, args, (daily, _, daily_books), (old, _, old_books) = case.paired_month(z,month,market,quotes)
     spot,vol,adv,limit,week,delta,width,gamma,fix,option,days = args
     friday = np.asarray(market.index.dayofweek==4)
     events = np.zeros(spot.shape,dtype=np.uint8)
     h,ends,cash = case.tr.positions(spot,vol,adv,limit,week,delta,width*case.width_scale(),gamma,
-                                    fix,option,days,raw,market.easing.to_numpy(),4,friday,events)
+                                    fix,option,days,raw,market.easing.to_numpy(),4,friday,events,to_edge)
     assert np.all(ends>0)
-    audit_events(events,h,ends,args,raw,friday)
-    # Verify the rule equals the original right up to its first actual catch-up (including financing).
-    fired = np.cumsum(events==3,axis=1)
-    np.testing.assert_array_equal(h[:,:,0][(fired-(events==3))==0],old[:,:,0][(fired-(events==3))==0])
+    cancelled = audit_events(events,h,ends,args,raw,friday,to_edge)
+    # Before any pending buy changes an execution decision the paths must coincide.
+    resolved = ((events==3)|(events==4)) if to_edge else (events==3)
+    fired = np.cumsum(resolved,axis=1)
+    np.testing.assert_array_equal(h[:,:,0][(fired-resolved)==0],old[:,:,0][(fired-resolved)==0])
     np.testing.assert_array_equal(h[:,:,1:][fired==0],old[:,:,1:][fired==0])
     total_fee = h[:,:,1:].sum(axis=(1,2))
     valid = np.arange(1,spot.shape[1])[None,:]<=ends[:,None]
@@ -96,9 +100,24 @@ def simulate(z, month, market, quotes):
                                   daily[i,at+1,0]*units,old[i,at+1,0]*units,h[i,at+1,0]*units])
         assert ticket[ticket[:,0]==20240412,2].item()==1
         assert ticket[ticket[:,0]==20240415,2].item()==3
-    tmp = CACHE / f"{month}.partial.npz"
-    np.savez_compressed(tmp,books=books,counts=counts,ticket=ticket,attribution=attribution.mean(axis=0))
-    tmp.replace(CACHE / f"{month}.npz")
+        if to_edge:
+            half_width = width[i,at-1]*case.width_scale()
+            ticket = np.column_stack([ticket,half_width,delta[i,at-1]-half_width,
+                                      (h[i,at+1,0]-h[i,at,0])*units])
+    result = dict(books=books,counts=counts,ticket=ticket,attribution=attribution.mean(axis=0))
+    if to_edge:
+        result["cancel_reasons"] = cancelled
+    return result
+
+
+def save_checkpoint(folder, month, result):
+    tmp = folder / f"{month}.partial.npz"
+    np.savez_compressed(tmp,**result)
+    tmp.replace(folder / f"{month}.npz")
+
+
+def simulate(z, month, market, quotes):
+    save_checkpoint(CACHE,month,replay_block(z,month,market,quotes))
 
 
 if __name__=="__main__":

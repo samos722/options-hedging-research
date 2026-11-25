@@ -21,11 +21,11 @@ else:
 mpl.rcParams.update({"pdf.fonttype":42,"font.size":10,"text.color":INK,"axes.unicode_minus":False})
 
 
-def page(title, subtitle, n):
+def page(title, subtitle, n, study=17):
     f = plt.figure(figsize=(10.6,8))
     f.text(.075,.95,title,va="top",fontsize=21,weight="bold")
     f.text(.076,.885,subtitle,va="top",fontsize=10.4,color=MUTED)
-    f.text(.076,.03,"低成交额 100 股   /   A 股一年期卖出看涨期权模拟账   /   研究 17",fontsize=8.5,color=MUTED)
+    f.text(.076,.03,f"低成交额 100 股   /   A 股一年期卖出看涨期权模拟账   /   研究 {study}",fontsize=8.5,color=MUTED)
     f.text(.94,.03,f"{n} / 3",ha="right",fontsize=8.5,color=MUTED)
     return f
 
@@ -92,8 +92,8 @@ def case_page(ticket, t, p):
     return f
 
 
-def appendix(t):
-    f=page("附录   /   补仓后每个起息月与每日对冲的差额","每格上行为平均净 P&L 差，下行为月内最差 25 本均值差，单位 bp。橙色表示至少一项未通过。",3)
+def appendix(t, study=17, label="补仓后"):
+    f=page(f"附录   /   {label}每个起息月与每日对冲的差额","每格上行为平均净 P&L 差，下行为月内最差 25 本均值差，单位 bp。橙色表示至少一项未通过。",3,study)
     ax=f.add_axes([.105,.14,.827,.68])
     ax.set_xlim(-.5,11.5)
     ax.set_ylim(12.5,-.5)

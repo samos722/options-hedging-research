@@ -18,7 +18,7 @@ METRICS = ["holding","financing","linear","impact","level","lag5","reversal","co
 
 
 @njit(cache=True)
-def positions(s,sd,adv,limit,week,delta,width,gamma,fix,option,day,raw,easing,kind,fridays=None,retry_events=None):
+def positions(s,sd,adv,limit,week,delta,width,gamma,fix,option,day,raw,easing,kind,fridays=None,retry_events=None,retry_to_edge=False):
     hist = np.zeros((len(s),s.shape[1],3))  # entering shares, linear fee, impact
     ends = np.zeros(len(s),np.int32)
     cash = np.zeros((len(s),2))
@@ -47,9 +47,7 @@ def positions(s,sd,adv,limit,week,delta,width,gamma,fix,option,day,raw,easing,ki
             else:
                 desired = q
                 retry_due = pending_buy and not expiry and limit[i,t]<=0
-                if retry_due and target>q:
-                    desired = target
-                elif kind==0 or expiry or not opened:
+                if kind==0 or expiry or not opened:
                     desired = target
                 elif week[i,t]:
                     gap = target-q
@@ -62,6 +60,14 @@ def positions(s,sd,adv,limit,week,delta,width,gamma,fix,option,day,raw,easing,ki
                         desired = min(max(q,target-width[i,t-1]),target+width[i,t-1])
                     elif abs(gap)>.05:
                         desired = target
+                if retry_due:
+                    # Recompute the buy target at the latest observable quote; a pending
+                    # buy can suppress a purchase but does not override an ordinary sale.
+                    buy_target = target-width[i,t-1] if retry_to_edge else target
+                    if buy_target>q:
+                        desired = buy_target
+                    elif desired>q:
+                        desired = q
                 order = desired-q
                 if not expiry and order!=0.:
                     lots = np.sign(order)*np.floor(abs(order)*pu/100+.5)

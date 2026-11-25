@@ -13,13 +13,13 @@ TOL = 1e-8
 ATTR = ["stock_change","funding_change","extra_shares_pnl","fewer_shares_pnl"]
 
 
-def metrics(books):
+def metrics(books, names=("daily","old","retry")):
     pnl, fee, linear = books.transpose(2,0,1)
     n = len(books)//20
     tail = np.partition(pnl,n-1,axis=0)[:n].mean(axis=0)
     mean = pnl.mean(axis=0)
     row = dict(books=len(books), tail_books=n, daily_mean=mean[0], daily_tail=tail[0])
-    for i,name in enumerate(("daily","old","retry")):
+    for i,name in enumerate(names):
         row[name+"_cost"] = fee[:,i].mean()
         row[name+"_linear_cost"] = linear[:,i].mean()
         if i==0:
@@ -30,18 +30,19 @@ def metrics(books):
         row.update({name+"_mean":mean[i], name+"_tail":tail[i], name+"_gain":gain,
                     name+"_tail_gain":tail[i]-tail[0], name+"_saved":saved, name+"_saved_linear":saved_linear,
                     name+"_saved_impact":saved-saved_linear, name+"_pre_cost_gain":gain-saved})
-    row["mean_change"] = row["retry_gain"]-row["old_gain"]
-    row["tail_change"] = row["retry_tail_gain"]-row["old_tail_gain"]
-    row["savings_change"] = row["retry_saved"]-row["old_saved"]
+    candidate = names[-1]
+    row["mean_change"] = row[candidate+"_gain"]-row["old_gain"]
+    row["tail_change"] = row[candidate+"_tail_gain"]-row["old_tail_gain"]
+    row["savings_change"] = row[candidate+"_saved"]-row["old_saved"]
     return row
 
 
-def save(df, name, check):
+def save(df, name, check, folder=HERE):
     data = df.to_csv(index=False,float_format="%.9f",lineterminator="\n")
     if check:
-        pd.testing.assert_frame_equal(pd.read_csv(StringIO(data)),pd.read_csv(HERE/f"{name}.csv"),rtol=0,atol=TOL)
+        pd.testing.assert_frame_equal(pd.read_csv(StringIO(data)),pd.read_csv(folder/f"{name}.csv"),rtol=0,atol=TOL)
     else:
-        (HERE/f"{name}.csv").write_text(data,encoding="utf-8",newline="\n")
+        (folder/f"{name}.csv").write_text(data,encoding="utf-8",newline="\n")
 
 
 def score(check):
