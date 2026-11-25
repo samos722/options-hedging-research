@@ -4,6 +4,7 @@
 
 | 研究 | 回答什么 | 结论入口 |
 |---|---|---|
+| [963 只深市标的前复权日内与收盘行情](20261124_cn_1430_data/results.md) | 3,372 个交易日逐股核对，原缺 68 只均补入；区分无市、前序成交估值和跨源价差 | [逐年缺口](20261124_cn_1430_data/years.csv) · [交付文件与校验值](20261124_cn_1430_data/checks.json) |
 | [逐年达标的规则能否逐月达标](20261124_cn_monthly_gates/results.md) | 每类 543 个已有设置，155 个月全部守住尾部者为零；低成交额两条规则同过 153 月 | [十类排名](20261124_cn_monthly_gates/decisions.csv) · [19 报告与十类月历](../deliverables/19_cn_monthly_gates.pdf) |
 | [周五涨停买单只补至最新 WW 带边](20261124_cn_friday_ww_edge/results.md) | 原失守月救回 4 个，新增 13 个，11/13 年达标，节费 19.62 bp | [逐月四条规则](20261124_cn_friday_ww_edge/monthly.csv) · [18 报告](../deliverables/18_friday_ww_edge.pdf) |
 | [周五涨停买单在下一可买日按 Delta 补仓](20261124_cn_friday_limit_retry/results.md) | 救回原 6 个中的 4 个，新增 13 个失守，补仓仍省 19.55 bp | [逐月三套账](20261124_cn_friday_limit_retry/monthly.csv) · [17 报告](../deliverables/17_friday_limit_retry.pdf) |
