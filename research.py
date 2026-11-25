@@ -158,6 +158,26 @@ def check_monthly_low_turnover():
     print(f"Verified {len(monthly)} monthly P&L and tail comparisons and the worst cohort cash bridge.")
 
 
+def check_friday_retry():
+    study = STUDIES / "20261124_cn_friday_limit_retry"
+    monthly = rows(study / "monthly.csv")
+    old = rows(STUDIES / "20261124_cn_low_turnover_monthly" / "monthly.csv")
+    for r, ref in zip(monthly,old,strict=True):
+        assert r["issued"] == ref["issued"] and int(r["books"])==500 and int(r["tail_books"])==25
+        for key, before in (("old_gain","mean_gain"),("old_tail_gain","tail_gain"),("old_saved","saved")):
+            assert abs(float(r[key])-float(ref[before]))<1e-7
+        assert int(r["blocked_fridays"]) == sum(int(r[k]) for k in ("catchup_fills","cancelled","expired"))
+    pooled, = rows(study / "pooled.csv")
+    for r in monthly+rows(study / "annual.csv")+[pooled]:
+        v = {k:float(x) for k,x in r.items()}
+        assert abs(v["retry_gain"] - v["retry_mean"] + v["daily_mean"]) < 1e-7
+        assert abs(v["retry_tail_gain"] - v["retry_tail"] + v["daily_tail"]) < 1e-7
+        assert abs(v["retry_saved"] - v["daily_cost"] + v["retry_cost"]) < 1e-7
+        assert abs(v["mean_change"] - v["stock_change"] - v["funding_change"] - v["savings_change"]) < 1e-7
+    assert int(pooled["books"]) == sum(int(r["books"]) for r in monthly)
+    print("Verified Friday catch-up monthly controls, pending tickets and relative P&L attribution.")
+
+
 def check_cohorts():
     source = {(r["group"],r["year"]):r for r in rows(ATTRIBUTION/"annual.csv") if r["year"] in ("2014","2017")}
     annual = rows(COHORTS/"annual.csv")
@@ -332,6 +352,7 @@ def check(local, books=False):
     subprocess.run([sys.executable, str(FEE_PNL / "verify.py")], check=True)
     check_low_turnover_case()
     check_monthly_low_turnover()
+    check_friday_retry()
     check_cohorts()
     check_attribution()
     check_triggers()
@@ -342,6 +363,7 @@ def check(local, books=False):
         subprocess.run([sys.executable, str(STUDIES / "20261124_cn_low_turnover_case" / "trade_examples.py"), "--check"], check=True)
         subprocess.run([sys.executable, str(STUDIES / "20261124_cn_low_turnover_case" / "inventory.py"), "--replay", "--check"], check=True)
         subprocess.run([sys.executable, str(STUDIES / "20261124_cn_low_turnover_monthly" / "monthly.py"), "--check"], check=True)
+        subprocess.run([sys.executable, str(STUDIES / "20261124_cn_friday_limit_retry" / "score.py"), "--check"], check=True)
         subprocess.run([sys.executable, str(FEE_PNL / "score.py"), "--check"], check=True)
         subprocess.run([sys.executable, str(RECHECK / "verify_ledgers.py")], check=True)
         subprocess.run([sys.executable, str(STRICT / "score.py"), "--check"], check=True)
@@ -363,7 +385,7 @@ def main():
     actions.add_parser("status", help="Print the current results from the committed tables")
     command = actions.add_parser("check", help="Verify links and the committed tables offline")
     command.add_argument("--local", action="store_true", help="Also require current navigation copies beside the repository")
-    command.add_argument("--books", action="store_true", help="Recompute joint rankings from local 04/06/07/08/09/10/11/12/13/14/15/16 book ledgers")
+    command.add_argument("--books", action="store_true", help="Recompute joint rankings from local 04/06/07/08/09/10/11/12/13/14/15/16/17 book ledgers")
     args = parser.parse_args()
     if args.action == "status":
         status()

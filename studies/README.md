@@ -4,6 +4,7 @@
 
 | 研究 | 回答什么 | 结论入口 |
 |---|---|---|
+| [周五涨停买单在下一可买日按 Delta 补仓](20261124_cn_friday_limit_retry/results.md) | 救回原 6 个中的 4 个，新增 13 个失守，补仓仍省 19.55 bp | [逐月三套账](20261124_cn_friday_limit_retry/monthly.csv) · [17 报告](../deliverables/17_friday_limit_retry.pdf) |
 | [低成交额 WW 的 155 个起息月](20261124_cn_low_turnover_monthly/results.md) | 平均输 0 个月、尾部输 6 个月，最差批次的集中持仓和连续上涨风险 | [逐月账](20261124_cn_low_turnover_monthly/monthly.csv) · [16 报告与持仓图](../deliverables/16_low_turnover_monthly.pdf) |
 | [低成交额 WW 的卖出时机和持仓归因](20261124_cn_low_turnover_case/results.md) | 77,500 本的买卖归因、实际发生月和绝对亏损的方差分组 | [交易员版与仓差检验](../deliverables/15_low_turnover_inventory_brief.pdf) · [成交时点核查](20261124_cn_low_turnover_case/timing_control.csv) |
 | [逐年均值及尾部双约束的节费排名](20261124_cn_fee_annual_pnl/results.md) | 逐年平均净 P&L 至少持平每日后，三类更换规则，十类全期节费和整月重抽 | [入选表](20261124_cn_fee_annual_pnl/decisions.csv) · [15 报告](../deliverables/15_cn_fee_annual_pnl.pdf) |

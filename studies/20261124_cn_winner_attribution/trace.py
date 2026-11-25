@@ -18,13 +18,14 @@ METRICS = ["holding","financing","linear","impact","level","lag5","reversal","co
 
 
 @njit(cache=True)
-def positions(s,sd,adv,limit,week,delta,width,gamma,fix,option,day,raw,easing,kind):
+def positions(s,sd,adv,limit,week,delta,width,gamma,fix,option,day,raw,easing,kind,fridays=None,retry_events=None):
     hist = np.zeros((len(s),s.shape[1],3))  # entering shares, linear fee, impact
     ends = np.zeros(len(s),np.int32)
     cash = np.zeros((len(s),2))
     for i in range(len(s)):
         q,qa,qb,fees,pnl = 0.,0.,0.,0.,option[i]
         opened,oa,ob = False,False,False
+        pending_buy = False
         for t in range(1,s.shape[1]):
             if day[i,t]<0:
                 break
@@ -45,7 +46,10 @@ def positions(s,sd,adv,limit,week,delta,width,gamma,fix,option,day,raw,easing,ki
                     q = qa+qb
             else:
                 desired = q
-                if kind==0 or expiry or not opened:
+                retry_due = pending_buy and not expiry and limit[i,t]<=0
+                if retry_due and target>q:
+                    desired = target
+                elif kind==0 or expiry or not opened:
                     desired = target
                 elif week[i,t]:
                     gap = target-q
@@ -65,6 +69,18 @@ def positions(s,sd,adv,limit,week,delta,width,gamma,fix,option,day,raw,easing,ki
                         lots = max(lots,-np.floor(q*cu/100+1e-9))
                     order = 100*lots/cu
                     desired = q+order
+                if fridays is not None and retry_events is not None:
+                    if pending_buy and expiry:
+                        retry_events[i,t] = 5  # expired
+                        pending_buy = False
+                    elif retry_due:
+                        retry_events[i,t] = 3 if order>0 else 4  # filled or cancelled
+                        pending_buy = False
+                    elif pending_buy:
+                        retry_events[i,t] = 2  # still cannot buy
+                    elif not expiry and fridays[day[i,t]] and order>0 and limit[i,t]>0:
+                        pending_buy = True
+                        retry_events[i,t] = 1
                 if order!=0. and order*limit[i,t]<=0:
                     q,opened = desired,True
             if order!=0. and order*limit[i,t]<=0:
