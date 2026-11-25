@@ -6,6 +6,7 @@ import sys
 
 import numpy as np
 import pandas as pd
+from timing import timing_cash, write_results
 
 HERE = Path(__file__).resolve().parent
 FEES = HERE.parent / "20261124_cn_fee_objective"
@@ -16,7 +17,7 @@ sys.path.insert(0, str(HERE.parent / "20261124_cn_winner_attribution"))
 import trace as tr
 
 RULE = "branch_WW_week_x2"
-CACHE = tr.obj.ROOT/"outputs"/HERE.name/"cash_paths"
+CACHE = tr.obj.ROOT/"outputs"/HERE.name/"cash_paths_with_timing"
 SIDES = ["more_up","more_down","less_up","less_down"]
 CASH = ["premium","payoff","stock","funding","cost"]
 KEEP = ["holding","financing","linear","impact","skipped_sell","skipped_buy","last_fill_gap",*SIDES]
@@ -96,8 +97,10 @@ def replay_month(z,m,market,quotes):
     assert np.all(priced>0)
     ratio = variance[loc].sum(axis=1)/priced[loc].sum(axis=1)
     assert np.isfinite(ratio).all()
+    timing = timing_cash(spot,day,month_ix,weights,daily,ww,ends)
+    np.testing.assert_allclose(timing[2:5],monthly[:,4:7].sum(axis=0),atol=1e-7,rtol=0)
     tmp = CACHE/f"{m}.partial.npz"
-    np.savez(tmp,months=months,flows=monthly,books=np.column_stack([d[:,0],w[:,0]])/UNIT,absolute=absolute,ratio=ratio)
+    np.savez(tmp,months=months,flows=monthly,books=np.column_stack([d[:,0],w[:,0]])/UNIT,absolute=absolute,ratio=ratio,timing=timing)
     tmp.replace(CACHE/f"{m}.npz")
 
 
@@ -174,6 +177,7 @@ def analyze(check):
     assert abs(cal.holding.sum()*12/155-summary["holding"])<1e-7
     for name,frame in (("variance_risk",abs_risk),("annual",annual.reset_index()),("summary",pd.DataFrame([summary])),("calendar",cal.reset_index())):
         save(frame,name,check)
+    write_results(files,annual,save,check)
     print("Reconciled 77,500 paired books, 155 issue months and all 13 annual net and tail ledgers.")
 
 

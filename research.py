@@ -88,7 +88,25 @@ def check_low_turnover_case():
         equal(b["net"],float(b["rule_mean"])-float(b["daily_mean"]))
     for key in ("net","rule_mean","daily_mean","rule_loss","underperform"):
         equal(s[key],sum(int(b["books"])*float(b[key]) for b in bands)/77500)
-    print("Verified the low-turnover case cash attribution, 13 annual ledgers and absolute loss scenarios.")
+    timing = {r["year"]:r for r in rows(case/"timing_control.csv")}
+    assert set(timing)==set(chosen)|{"0"}
+    for r in [*annual,dict(s,year="0")]:
+        t = timing[r["year"]]
+        for cash,old in (("sell_cash","skipped_sell"),("buy_cash","skipped_buy"),("anchor_cash","last_fill_gap")):
+            equal(t[cash],r[old])
+        equal(t["control_holding"],total(t,"control_sell","control_buy","control_anchor"))
+        equal(t["holding"],total(t,"control_holding","timing_difference"))
+        equal(t["post_sell_return_bp"],float(t["sell_cash"])/float(t["sell_exposure"]))
+        equal(t["post_buy_return_bp"],-float(t["buy_cash"])/float(t["buy_exposure"]))
+    recent = rows(case/"carry_comparison.csv")
+    assert [r["year"] for r in recent]==["2025","2026"]
+    for r in recent:
+        equal(r["net"],total(r,"holding","financing","linear","impact"))
+    tickets = rows(case/"trade_examples.csv")
+    assert len(tickets)==2 and float(tickets[0]["stock_difference_cny"])>0>float(tickets[1]["stock_difference_cny"])
+    for r in tickets:
+        assert abs(int(r["shares"])*(float(r["next_price"])-float(r["price"]))-float(r["stock_difference_cny"]))<=.02
+    print("Verified low-turnover hedge cash attribution, timing controls, paired trades and recent periods.")
 
 
 def check_cohorts():
@@ -271,6 +289,7 @@ def check(local, books=False):
     check_rolling()
     if books:
         subprocess.run([sys.executable, str(STUDIES / "20261124_cn_low_turnover_case" / "analyze.py"), "--replay", "--check"], check=True)
+        subprocess.run([sys.executable, str(STUDIES / "20261124_cn_low_turnover_case" / "trade_examples.py"), "--check"], check=True)
         subprocess.run([sys.executable, str(FEE_PNL / "score.py"), "--check"], check=True)
         subprocess.run([sys.executable, str(RECHECK / "verify_ledgers.py")], check=True)
         subprocess.run([sys.executable, str(STRICT / "score.py"), "--check"], check=True)
