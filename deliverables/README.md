@@ -2,6 +2,7 @@
 
 | 文件 | 内容 |
 |---|---|
+| [16_low_turnover_monthly.pdf](16_low_turnover_monthly.pdf) | 155 个起息月的均值与尾部，6 个失守月、最弱一批账的[组合持仓](16_low_turnover_worst_cohort.png)和[个股补仓时差](16_low_turnover_worst_stock.png)。附全部月份。 |
 | [15_low_turnover_inventory_brief.pdf](15_low_turnover_inventory_brief.pdf) | 含持仓图的六页交易员版。第 2–3 页对齐个股、大盘、两套持仓和盈亏，展示等待时间与相关性。[持仓图](15_low_turnover_inventory.png) · [可复算的逐年证据](../studies/20261124_cn_low_turnover_case/results.md) |
 | [15_low_turnover_trader_brief.pdf](15_low_turnover_trader_brief.pdf) | 早期四页交易员版，含两笔订单、好年与弱年、近期表现及验证办法。 |
 | [15_cn_fee_annual_pnl.pdf](15_cn_fee_annual_pnl.pdf) | 每年均值和尾部同时达标后的节费排名、三类更替、年度余量热图和十类全规则附录。第 5–8 页拆解低成交额规则的卖出时机、盈利路径与亏损风险。[案例账](../studies/20261124_cn_low_turnover_case/results.md) · [逐年入选账](../studies/20261124_cn_fee_annual_pnl/selected_annual.csv) |

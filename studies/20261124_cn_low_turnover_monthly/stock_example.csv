@@ -1,0 +1,2 @@
+code,start,end,weight,price_before,price_after,daily_shares,rule_shares,return_pct,contract_holding_cny,book_contribution_bp,tail_books_holding_name,all_books_holding_name,stock_month_contribution_bp,stock_life_contribution_bp,holding_at_raw_closes_cny,adjusted_minus_raw_cny
+300641,2024-04-17,2024-04-18,0.010000000,10.600000000,12.130000000,518851.233402075,185722.298396512,14.436245540,-509767.896850039,-16.992263228,25,209,-53.056327680,-54.085893863,-509687.270558512,-80.626291528
