@@ -4,6 +4,7 @@
 
 | 研究 | 回答什么 | 结论入口 |
 |---|---|---|
+| [规则库核查与简单规则的稳健性](20261125_cn_library_audit/results.md) | 1,841 个设置有没有算错，哪些一句话能说清的规则换起息日、换星期、打乱日序后仍站得住 | [独立回放对账](20261125_cn_library_audit/reconciliation.csv) · [全库过关数](20261125_cn_library_audit/screen.csv) · [换起息日](20261125_cn_library_audit/t2_summary.csv) |
 | [十组统一对冲规则排名](20261124_cn_full_library/results.md) | 同一份完整菜单内哪些原规则被替换，额外净增及节费各是多少 | [23 号报告](../deliverables/23_cn_full_library.pdf) · [新旧差额](20261124_cn_full_library/decisions.csv) · [参数敏感性](20261124_cn_full_library/results.md#参数敏感性) |
 | [随机 100 与工业 50 的周末 ETF 方向与错峰选股](20261124_cn_tail_frontier/results.md) | 能否同时提高平均净 P&L 和最弱年尾差，整月重抽是否稳定 | [22 号报告](../deliverables/22_cn_tail_frontier.pdf) · [与 21 号逐项比较](20261124_cn_tail_frontier/decisions.csv) |
 | [随机 100 与工业 50 的尾部](20261124_cn_tail_repair/results.md) | 旧规则为什么失守，错峰、条带和 ETF 能否逐年双过 | [21 号报告](../deliverables/21_cn_stagger_band_etf.pdf) · [年度账](20261124_cn_tail_repair/annual.csv) |
