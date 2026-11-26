@@ -1,0 +1,16 @@
+sid,group_years,groups_all_13,rule
+R20-497,123,4,wed_week_75_high
+R20-500,122,4,wedfri05
+R22-631,122,4,res75-15-base-none
+R20-498,121,4,wed_week_75_low
+R20-499,121,4,wed_week_75_spread
+R22-379,121,4,raw75-15-base-none
+R20-487,121,3,wed_stress
+R22-463,120,3,res25-15-base-none
+R20-494,119,3,wed_week_50_high
+R20-496,119,3,wed_week_50_spread
+R21-300,119,3,A15W_50_none_0_none
+R22-127,119,3,even-15-base-none
+R22-610,119,3,res75-7-base-none
+R21-183,119,1,A10U_100_none_0_none
+R22-547,118,4,res50-15-base-none
