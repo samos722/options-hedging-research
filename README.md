@@ -1,6 +1,8 @@
 # 卖出个股 call 的组合对冲研究
 
-**当前十组推荐使用 40 号的 288 格统一网格。** 216 条正式候选与 72 条随机名单对照均已实跑。九组合格，原材料 50 沿用每日。信息技术 50 的最弱年度尾均仅领先 0.0042 bp。[十组样本内推荐](studies/20261125_cn_factorial288/results.md) · [PDF](deliverables/40_cn_factorial288.pdf) · [全部规则定义](studies/20261125_cn_factorial288/grid.csv)
+**41 号当前十组推荐**采用 12 个周期与动作组合、两种初始错峰排班，周末按整手订单能减少的组合方差逐只重排。五组选随机，一组选高波动优先，四组沿用每日。固定周期和动作的 120 对中，高波动优先有 38 对多赚、57 对改善周末尾均。[十组同账比较](studies/20261125_cn_weekend_risk_half/results.md) · [全部配对](studies/20261125_cn_weekend_risk_half/pairs.csv)
+
+**40 号记录上一轮 288 格统一网格。** 216 条正式候选与 72 条随机名单对照均已实跑。九组合格，原材料 50 沿用每日。信息技术 50 的最弱年度尾均仅领先 0.0042 bp。[十组样本内推荐](studies/20261125_cn_factorial288/results.md) · [PDF](deliverables/40_cn_factorial288.pdf) · [全部规则定义](studies/20261125_cn_factorial288/grid.csv)
 
 **38 号保留原规则库的参数对照。** 332 个原 ID 对应 297 组已测参数、21 种交易结构。[去重参数表](studies/20261125_cn_rule_parameters/combinations.csv) · [排列组合与读表例子](studies/20261125_cn_rule_parameters/results.md)
 

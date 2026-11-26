@@ -4,7 +4,8 @@
 
 | 研究 | 回答什么 | 结论入口 |
 |---|---|---|
-| [当前十组推荐 · 288 格统一网格](20261125_cn_factorial288/results.md) | 六项因子如何影响收益、同账尾部与真实股票仓差 | [十组推荐](20261125_cn_factorial288/picks.csv) · [逐年](20261125_cn_factorial288/annual.csv) · [周末与频率](20261125_cn_factorial288/timing.csv) · [排名减随机](20261125_cn_factorial288/correlation_pairs.csv) |
+| [当前十组推荐 · 两种错峰排班与周末逐只减险](20261125_cn_weekend_risk_half/results.md) | 高波动优先排周五能多赚多少、周末尾损是否收窄 | [十组推荐](20261125_cn_weekend_risk_half/picks.csv) · [120 对排班](20261125_cn_weekend_risk_half/pairs.csv) · [逐年门槛](20261125_cn_weekend_risk_half/annual.csv) |
+| [40 号十组推荐 · 288 格统一网格](20261125_cn_factorial288/results.md) | 六项因子如何影响收益、同账尾部与真实股票仓差 | [十组推荐](20261125_cn_factorial288/picks.csv) · [逐年](20261125_cn_factorial288/annual.csv) · [周末与频率](20261125_cn_factorial288/timing.csv) · [排名减随机](20261125_cn_factorial288/correlation_pairs.csv) |
 | [38 号历史纯股票规则的排列组合](20261125_cn_rule_parameters/results.md) | 332 个 ID 的交易条件如何组合、哪些重复 | [297 组已测参数](20261125_cn_rule_parameters/combinations.csv) · [332 个原 ID 对照](20261125_cn_rule_parameters/parameters.csv) · [21 种结构](20261125_cn_rule_parameters/structures.csv) |
 | [37 号历史规则池](20261125_cn_filtered_library/results.md) | 暂停 ETF，移出按代码、抽样位置或收益自相关选股的规则后还剩多少 | [332 个有效设置](20261125_cn_filtered_library/active.csv) · [退出清单](20261125_cn_filtered_library/excluded.csv) |
 | [两个行业的相关性名单与同数量随机名单](20261125_cn_sector_corr/results.md) | 只换名单能多赚多少，整账和相对每日的尾部是否改善 | [逐年对照](20261125_cn_sector_corr/annual.csv) · [随机方案](20261125_cn_sector_corr/seeds.csv) · [均值与区间](20261125_cn_sector_corr/summary.csv) |
