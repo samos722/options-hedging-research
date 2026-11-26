@@ -92,6 +92,25 @@ def top_share(values):
     return pos[-5:].sum()/pos.sum() if len(pos) else np.nan
 
 
+def holding_cash(sides, over, x, y, held, dates, cash, etf_fees):
+    """Partition paired cash by the ETF inventory entering each price interval, in bp/book."""
+    rally = dates.isin(pd.to_datetime(["2024-09-30", "2024-10-08"]))
+    amounts = []
+    for label, mask in (("etf_held_two_rallies", held & rally), ("etf_held_other", held & ~rally)):
+        gross_over = over[mask].sum()
+        amounts.append((label, gross_over, x[mask].sum()-gross_over, y[mask].sum(), 0., 0.))
+    rows = pd.DataFrame(amounts, columns=["interval","stock_over","stock_under","etf","fees_saved","funding"])
+    rows.iloc[:,1:] = rows.iloc[:,1:] / (len(sides)*UNIT)
+    # sides covers the entire stock ledger, including any liquidation after ETF expiry.
+    row0 = sides.mean(axis=0)-rows[["stock_over","stock_under"]].sum().to_numpy()
+    rows.loc[len(rows)] = ["etf_flat", *row0, 0., 0., 0.]
+    rows.loc[len(rows)] = ["costs_and_funding", 0., 0., 0.,
+                           (cash[:,2]+cash[:,3]-etf_fees).mean(), (cash[:,1]+cash[:,5]).mean()]
+    rows["net"] = rows.iloc[:,1:].sum(axis=1)
+    np.testing.assert_allclose(rows.net.sum(), (cash.sum(axis=1)-etf_fees).mean(), atol=.002/UNIT, rtol=0)
+    return rows
+
+
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument("period",type=int)
@@ -104,7 +123,7 @@ def main():
     df=etf.old.fund(etf.CODE)
     set_num_threads(2)
     monthly,by_code,active,ledgers=[],np.zeros((len(panel.codes),2)),[],[]
-    calendar,allocation=[],[]
+    calendar,allocation,holding_rows=[],[],[]
     focus={day:[] for day in pd.to_datetime(["2024-09-27","2024-09-30","2024-10-08"])}
     for m in panel.starts:
         if m==201601:
@@ -143,6 +162,8 @@ def main():
             ok=possible(tape)
             assert not stay[:,~ok].any()
             dates=z.p.dates[z.ii[:days]]
+            over=np.pad(W @ np.where(q[:,:days-1]>0,pnl[:,:days-1],0.), ((0,0),(1,0)))
+            holding_rows.append(holding_cash(sides,over,x,y,stay,dates,a,fee))
             for dt, orders in focus.items():
                 if dt in dates:
                     t=dates.get_loc(dt)
@@ -193,6 +214,8 @@ def main():
         write(calendar_rows(cal,df),"etf_calendar")
         write(allocation,"etf_exposure_months")
         write(print_sizes(focus,df),"etf_closes")
+        bridge=pd.concat(holding_rows).groupby("interval",sort=False).mean().reset_index()
+        write(bridge.assign(period=p,ww=w,etf_on=e),"holding_cash")
         row["etf_sd_bp"]=y.std()
         row["etf_sd_over_stock_sd"]=y.std()/x.std()
     else:
