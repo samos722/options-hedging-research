@@ -36,10 +36,11 @@ BOOK_CASES = STUDIES / "20261125_cn_book_cases"
 MECHANISMS = STUDIES / "20261125_cn_mechanisms"
 SIMPLE_MENU = STUDIES / "20261125_cn_simple_menu"
 FILTERED_LIBRARY = STUDIES / "20261125_cn_filtered_library"
+RULE_PARAMETERS = STUDIES / "20261125_cn_rule_parameters"
 
 
 def rows(path):
-    with path.open(encoding="utf-8", newline="") as source:
+    with path.open(encoding="utf-8-sig", newline="") as source:
         return list(csv.DictReader(source))
 
 
@@ -50,7 +51,8 @@ def status():
              "highvol": "高波动 100", "lowvol": "低波动 100", "C03": "工业 50", "C08": "信息技术 50",
              "C02": "原材料 50", "C04": "可选消费 50"}
     print("当前纯股票推荐（34 号），平均净增按整本名义 bp 计")
-    print(f'当前全库可选范围为 {len(rows(FILTERED_LIBRARY / "active.csv"))} 个纯股票设置（含每日）。')
+    print(f'当前全库有 {len(rows(FILTERED_LIBRARY / "active.csv"))} 个纯股票设置（含每日），'
+          f'合并为 {len(rows(RULE_PARAMETERS / "combinations.csv"))} 组已测参数。')
     for row in rows(SIMPLE_MENU / "picks.csv"):
         sid = row["sid"]
         result = "无合格替代，沿用每日" if row["qualified"] == "0" else "13/13 起息年双过"
@@ -469,6 +471,15 @@ def check(local, books=False):
     active = {r["sid"] for r in active_rows}
     excluded = {r["sid"] for r in excluded_rows}
     assert len(active) == len(active_rows) == 332 and menu.issubset(active)
+    parameters = rows(RULE_PARAMETERS / "parameters.csv")
+    combos = rows(RULE_PARAMETERS / "combinations.csv")
+    assert len(parameters) == len(active) and {r["原规则ID"] for r in parameters} == active
+    assert len(combos) == 297 and len({r["结构"] for r in combos}) == 21
+    origins = {r["原规则ID"]: r["同参数在池代表ID"] for r in parameters}
+    members = [(sid, r["参数代表ID"]) for r in combos for sid in r["对应原ID"].split(" / ")]
+    assert len(members) == len(origins) and dict(members) == origins
+    historical = {r["sid"]: r["same_results_as"] for r in rows(FULL_LIBRARY / "aliases.csv")}
+    assert all(len({historical.get(sid,sid) for sid in r["对应原ID"].split(" / ")}) == 1 for r in combos)
     assert not any("一阶自相关" in r["instruction"] for r in active_rows)
     assert len(excluded) == len(excluded_rows) and active.isdisjoint(excluded)
     assert active | excluded == {r["sid"] for r in rows(FULL_LIBRARY / "catalog.csv")}

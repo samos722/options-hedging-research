@@ -1,5 +1,7 @@
 # 卖出个股 call 的组合对冲研究
 
+**按参数选规则，使用 38 号目录。** 332 个原 ID 对应 297 组已测参数、21 种交易结构。[去重参数表](studies/20261125_cn_rule_parameters/combinations.csv) · [排列组合与读表例子](studies/20261125_cn_rule_parameters/results.md)
+
 **当前全库筛选范围为 332 个纯股票设置（含每日基准）。** 已暂停 ETF，移出按代码名次、抽样前后或收益一阶自相关分配调仓待遇的设置。[有效规则清单](studies/20261125_cn_filtered_library/active.csv) · [计数与边界](studies/20261125_cn_filtered_library/results.md)
 
 [信息技术 50 和原材料 50 的相关性名单同账检验](studies/20261125_cn_sector_corr/results.md)：信息技术 50 的 R20-468 单独保留观察，原材料 50 的 R20-462 不恢复。

@@ -4,6 +4,7 @@
 
 | 研究 | 回答什么 | 结论入口 |
 |---|---|---|
+| [现行纯股票规则的排列组合](20261125_cn_rule_parameters/results.md) | 332 个 ID 的交易条件如何组合、哪些重复 | [297 组已测参数](20261125_cn_rule_parameters/combinations.csv) · [332 个原 ID 对照](20261125_cn_rule_parameters/parameters.csv) · [21 种结构](20261125_cn_rule_parameters/structures.csv) |
 | [当前全库规则池](20261125_cn_filtered_library/results.md) | 暂停 ETF，移出按代码、抽样位置或收益自相关选股的规则后还剩多少 | [332 个有效设置](20261125_cn_filtered_library/active.csv) · [退出清单](20261125_cn_filtered_library/excluded.csv) |
 | [两个行业的相关性名单与同数量随机名单](20261125_cn_sector_corr/results.md) | 只换名单能多赚多少，整账和相对每日的尾部是否改善 | [逐年对照](20261125_cn_sector_corr/annual.csv) · [随机方案](20261125_cn_sector_corr/seeds.csv) · [均值与区间](20261125_cn_sector_corr/summary.csv) |
 | [当前十组推荐 · 精简纯股票规则](20261125_cn_simple_menu/results.md) | 删掉缺少交易依据的分组后，十组执行哪四条规则，均值和亏差改变多少 | [七个设置](20261125_cn_simple_menu/menu.csv) · [十组推荐](20261125_cn_simple_menu/picks.csv) · [全部候选筛选](20261125_cn_simple_menu/screen.csv) |
