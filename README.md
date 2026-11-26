@@ -1,12 +1,14 @@
 # 卖出个股 call 的组合对冲研究
 
-**按参数选规则，使用 38 号目录。** 332 个原 ID 对应 297 组已测参数、21 种交易结构。[去重参数表](studies/20261125_cn_rule_parameters/combinations.csv) · [排列组合与读表例子](studies/20261125_cn_rule_parameters/results.md)
+**当前十组推荐使用 40 号的 288 格统一网格。** 216 条正式候选与 72 条随机名单对照均已实跑。九组合格，原材料 50 沿用每日。信息技术 50 的最弱年度尾均仅领先 0.0042 bp。[十组样本内推荐](studies/20261125_cn_factorial288/results.md) · [PDF](deliverables/40_cn_factorial288.pdf) · [全部规则定义](studies/20261125_cn_factorial288/grid.csv)
 
-**当前全库筛选范围为 332 个纯股票设置（含每日基准）。** 已暂停 ETF，移出按代码名次、抽样前后或收益一阶自相关分配调仓待遇的设置。[有效规则清单](studies/20261125_cn_filtered_library/active.csv) · [计数与边界](studies/20261125_cn_filtered_library/results.md)
+**38 号保留原规则库的参数对照。** 332 个原 ID 对应 297 组已测参数、21 种交易结构。[去重参数表](studies/20261125_cn_rule_parameters/combinations.csv) · [排列组合与读表例子](studies/20261125_cn_rule_parameters/results.md)
+
+**37 号原库筛选范围为 332 个纯股票设置（含每日基准）。** 已暂停 ETF，移出按代码名次、抽样前后或收益一阶自相关分配调仓待遇的设置。[有效规则清单](studies/20261125_cn_filtered_library/active.csv) · [计数与边界](studies/20261125_cn_filtered_library/results.md)
 
 [信息技术 50 和原材料 50 的相关性名单同账检验](studies/20261125_cn_sector_corr/results.md)：信息技术 50 的 R20-468 单独保留观察，原材料 50 的 R20-462 不恢复。
 
-**当前十组推荐采用 34 号精简纯股票规则。** 原 497 个纯股票设置收至 7 个（含每日），十组实际使用 4 条。随机 50、随机 100 和低成交额 100 共用 15 日错峰加周末 WW；工业、原材料、可选消费回到每日。[十组规则与精简代价](studies/20261125_cn_simple_menu/results.md)
+**34 号记录上一轮精简纯股票推荐。** 原 497 个纯股票设置收至 7 个（含每日），十组实际使用 4 条。随机 50、随机 100 和低成交额 100 共用 15 日错峰加周末 WW；工业、原材料、可选消费回到每日。[十组规则与精简代价](studies/20261125_cn_simple_menu/results.md)
 
 [31 号随机 100 纯股票推荐](deliverables/31_cn_random100_stock_only.pdf)选 R21-287，15 日错峰回 Delta，周末加查 WW。每本平均比每日多 65.82 bp，13 个起息年均过关。[选择与实际仓位](studies/20261125_cn_random100_stock_only/results.md)
 

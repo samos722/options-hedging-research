@@ -244,7 +244,11 @@ def summary(months=MONTHS, folder=HERE):
         ("timing", timing),
     ):
         pd.DataFrame(rows).to_csv(
-            folder / f"{name}.csv", index=False, encoding="utf-8-sig", float_format="%.9f"
+            folder / f"{name}.csv",
+            index=False,
+            lineterminator="\n",
+            encoding="utf-8-sig",
+            float_format="%.9f",
         )
     return pd.DataFrame(picks)
 

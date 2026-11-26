@@ -37,6 +37,7 @@ MECHANISMS = STUDIES / "20261125_cn_mechanisms"
 SIMPLE_MENU = STUDIES / "20261125_cn_simple_menu"
 FILTERED_LIBRARY = STUDIES / "20261125_cn_filtered_library"
 RULE_PARAMETERS = STUDIES / "20261125_cn_rule_parameters"
+FACTORIAL_GRID = STUDIES / "20261125_cn_factorial288"
 
 
 def rows(path):
@@ -46,19 +47,11 @@ def rows(path):
 
 def status():
     """Show only the current stock-only recommendations and explicitly mark daily fallbacks."""
-    menu = {row["sid"]: row for row in rows(SIMPLE_MENU / "menu.csv")}
-    names = {"r50": "随机 50", "r100": "随机 100", "large": "高成交额 100", "small": "低成交额 100",
-             "highvol": "高波动 100", "lowvol": "低波动 100", "C03": "工业 50", "C08": "信息技术 50",
-             "C02": "原材料 50", "C04": "可选消费 50"}
-    print("当前纯股票推荐（34 号），平均净增按整本名义 bp 计")
-    print(f'当前全库有 {len(rows(FILTERED_LIBRARY / "active.csv"))} 个纯股票设置（含每日），'
-          f'合并为 {len(rows(RULE_PARAMETERS / "combinations.csv"))} 组已测参数。')
-    for row in rows(SIMPLE_MENU / "picks.csv"):
-        sid = row["sid"]
+    print("当前纯股票推荐（40 号），216 条候选与 72 条随机名单对照，每日逐股 Delta 单列。")
+    for row in rows(FACTORIAL_GRID / "picks.csv"):
         result = "无合格替代，沿用每日" if row["qualified"] == "0" else "13/13 起息年双过"
-        print(f'  {names[row["group"]]} | {sid} | {menu[sid]["operation"]} | '
-              f'{float(row["gain_bp"]):+.2f} bp | {result}')
-    print("另行观察（36 号）：信息技术 50 的 R20-468；原材料 50 的 R20-462 不恢复。")
+        print(f'  {row["name"]} | {row["id"]} | {row["operation"]} | '
+              f'平均净增 {float(row["gain_bp"]):+.2f} bp | 同账尾均 {float(row["paired_es_bp"]):+.2f} bp | {result}')
 
 
 def historical_status():
@@ -463,6 +456,7 @@ def check_book_cases():
 
 def check(local, books=False):
     extra = ["--local"] if local else []
+    subprocess.run([sys.executable, str(FACTORIAL_GRID / "check40.py"), *(["--books"] if books else [])], check=True)
     subprocess.run([sys.executable, str(ROOT / "maintenance/workspace.py"), "check", *extra], check=True)
     subprocess.run([sys.executable, str(FULL_LIBRARY / "check23.py")], check=True)
     menu = {r["sid"] for r in rows(SIMPLE_MENU / "menu.csv")}

@@ -152,7 +152,7 @@ def data(folder):
                     "什么行情下会比每日多亏？",
                     [
                         f"全期同账差额最差 5% 平均 {signed(r.paired_es_bp)} bp。其中多持仓位合计 {signed(more_tail)} bp，少持仓位合计 {signed(less_tail)} bp。较弱的一侧在{risk}时产生 {signed(adverse[bad])} bp 的毛亏差，部分由反向行情抵消。"
-                        f"规则自身尾均最低为 {r.worst_year} 起息年，规则 {signed(r.own_es_bp)} bp、每日 {signed(r.daily_es_bp)} bp。全年门槛最薄的是 {r.weak_year} 年，只领先 {r.min_tail_margin_bp:.2f} bp。"
+                        f"规则自身尾均最低为 {r.worst_year} 起息年，规则 {signed(r.own_es_bp)} bp、每日 {signed(r.daily_es_bp)} bp。年度尾均余量最薄的是 {r.weak_year} 年，领先 {r.min_tail_margin_bp:.{4 if r.min_tail_margin_bp < 0.01 else 2}f} bp。"
                     ],
                     RUST,
                 ),
@@ -172,7 +172,7 @@ def data(folder):
             if len(random) and ("相关" in grid.operation):
                 f = random.iloc[0]
                 compare.append(
-                    f"与同账等量随机挑相比，按相关性挑的均值多 {signed(f.gain_vs_alternative_bp)} bp，各自整账尾均差 {signed(f.own_es_change_bp)} bp"
+                    f"按相关性挑减去同账等量随机挑，平均净损益差为 {signed(f.gain_vs_alternative_bp)} bp，各自整账尾均差为 {signed(f.own_es_change_bp)} bp"
                 )
             passages.append(("一次只改一个因子", ["。".join(compare) + "。"], GREEN))
         else:
@@ -187,11 +187,16 @@ def data(folder):
                 f"{x.year} 年（均值差 {signed(x.mean_gain_bp)} bp、各自尾差 {signed(x.margin_bp)} bp）"
                 for x in fail.itertuples()
             )
+            controls = screen[(screen.group == g) & (~screen.candidate) & (screen.years_passed == 13)]
+            control_note = ""
+            if len(controls):
+                top = controls.sort_values("gain_bp", ascending=False).iloc[0]
+                control_note = f"随机名单对照有 {len(controls)}/72 条过关。{top.id} 全期净增 {signed(top.gain_bp)} bp，按事前登记仅作对照。"
             passages = [
                 (
                     "为什么沿用每日？",
                     [
-                        f"正式候选 0/216 通过全部年度门槛。过关年数最多为 {r.best_years} 年，其中均值最高的 {near.id} 用{near.operation}，全期平均 {signed(near.gain_bp)} bp。失守于 {failtext}。"
+                        f"正式候选 0/216 通过全部年度门槛。过关年数最多为 {r.best_years} 年，其中均值最高的 {near.id} 用{near.operation}，全期平均 {signed(near.gain_bp)} bp。失守于 {failtext}。{control_note}"
                     ],
                     RUST,
                 ),
@@ -242,7 +247,7 @@ NOTES = [
         "怎样读尾部和股票案例",
         [
             "各自年度尾均分别排序，完整起息年各取 300 本，2016、2025 年各取 275 本。同账尾均先用同一本的候选净损益减每日，再从全期取最低的 3,850 本。两种统计回答不同的问题。四种方向项按收盘后实际仓差和到下个有效收盘的股价变化相乘，计入下一段实现损益。",
-            "盈利案例从股票贡献为正且接近长期均值的月份中取接近月均水平的正收益账；亏差案例取同账差额最差 5% 的中间位置。每例先找该账贡献最大的盈利或亏损股票，再找该股有对应仓差且可对账的一个区间。14:30 和前收是拟单时已见数据，收盘成交与随后表现分列。少量个股有公司行为，股数按当日单位折算，区间损益用统一复权尺度计。",
+            "盈利案例从股票贡献为正且接近长期均值的月份中，取接近月均水平的正收益账。亏差案例取同账差额最差 5% 的中间位置。盈利账选择主要仓位方向上贡献大的股票，亏差账选全期拖累最大的股票，再展示该股仓差贡献较大的一个区间。单段涨跌幅可能高于一般交易日。14:30 和前收为拟单时已见数据。股数按当日单位折算，损益用统一复权尺度计算，简称取自项目名册。",
         ],
         RUST,
     ),
@@ -342,7 +347,7 @@ def pdf(target, intro, headers, table, groups, timing, corr, notes):
     c.setAuthor("Options Hedge Study")
     widths = [83, 208, 68, 68, 72, 157, 81, 143]
     w = sum(widths) + 2 * LEFT
-    p = Sheet(c, w, 710)
+    p = Sheet(c, w, 757)
     c.bookmarkPage("overview")
     c.addOutlineEntry("十组合推荐", "overview")
     p.text(LEFT, 26, "A 股期权对冲研究  /  40", 11, GREEN, BOLD)
@@ -372,13 +377,22 @@ def pdf(target, intro, headers, table, groups, timing, corr, notes):
             p.link(f"g{idx}", LEFT, y, w - 2 * LEFT, h)
         y += h
         p.rule(LEFT, y, w - 2 * LEFT)
-    assert y < 635, (y, "overview exceeds height")
+    assert y < p.h - 74, (y, "overview exceeds height")
     p.text(
         LEFT,
         y + 14,
         "金额按整本名义计 bp。50 股组合每 bp 为 1.5 万元，100 股组合每 bp 为 3 万元。点击组合可查实际股票、日期和仓差。",
         10,
         MUTED,
+    )
+    tightest = min((r for r, _ in groups if r.qualified), key=lambda r: r.min_tail_margin_bp)
+    p.text(
+        LEFT,
+        y + 34,
+        f"年度门槛最薄的是{tightest.name}。{tightest.weak_year} 年各自尾均仅领先 {tightest.min_tail_margin_bp:.4f} bp。",
+        10.8,
+        RUST,
+        BOLD,
     )
     p.end(False)
     timing_page(c, timing, corr)
@@ -460,7 +474,7 @@ def publish(folder, target):
             "在仓库研究环境依次运行本目录 run40.py、summary40.py、attribution40.py、publish40.py。run40.py 的整本限额使用 CuPy 13.6、CUDA 12 NVRTC，在本机 RTX 4070 上以双精度计算。audit40.py 接受起息年月参数，可以逐组独立核对给定月份一份抽样账的全菜单和每日。",
         ]
     )
-    (folder / "results.md").write_text("\n\n".join(lines) + "\n", encoding="utf-8")
+    (folder / "results.md").write_text("\n\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     pdf(target, *report, notes)
 
 

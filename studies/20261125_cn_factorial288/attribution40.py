@@ -198,7 +198,13 @@ def attribute(months, folder):
         if m == months[0] or months.index(m) % 20 == 19:
             print("stock contributions", m, flush=True)
     directions = pd.DataFrame(sector)
-    directions.to_csv(folder / "direction_months.csv", index=False, encoding="utf-8-sig", float_format="%.7f")
+    directions.to_csv(
+        folder / "direction_months.csv",
+        index=False,
+        lineterminator="\n",
+        encoding="utf-8-sig",
+        float_format="%.7f",
+    )
     overall = directions[directions.subset == "all"].groupby("group")[CHANNELS].sum()
     for m, these in chosen.groupby("month"):
         z = prepare(panel, m)
@@ -221,7 +227,7 @@ def attribute(months, folder):
                     )
                 )
     pd.DataFrame(detailed).to_csv(
-        folder / "cases.csv", index=False, encoding="utf-8-sig", float_format="%.8f"
+        folder / "cases.csv", index=False, lineterminator="\n", encoding="utf-8-sig", float_format="%.8f"
     )
     totals = []
     for m in months:
@@ -231,7 +237,13 @@ def attribute(months, folder):
     totals = pd.concat(totals).groupby(["group", "code"]).stock_cny.sum().reset_index()
     totals = totals[totals.stock_cny != 0].sort_values(["group", "stock_cny"], ascending=[True, False])
     totals["contribution_bp"] = totals.stock_cny / totals.group.map(SIZE) / (300.0 * len(months) * 500)
-    totals.to_csv(folder / "selected_stocks.csv", index=False, encoding="utf-8-sig", float_format="%.7f")
+    totals.to_csv(
+        folder / "selected_stocks.csv",
+        index=False,
+        lineterminator="\n",
+        encoding="utf-8-sig",
+        float_format="%.7f",
+    )
 
 
 if __name__ == "__main__":

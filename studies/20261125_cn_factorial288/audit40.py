@@ -224,5 +224,5 @@ if __name__ == "__main__":
     set_num_threads(6)
     with threadpool_limits(1, user_api="blas"):
         result = validate(args.months)
-        result.to_csv(HERE / "validation.csv", index=False)
+        result.to_csv(HERE / "validation.csv", index=False, lineterminator="\n")
         print(result.groupby("month").max_component_error_cny.max())

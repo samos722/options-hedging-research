@@ -2,6 +2,7 @@
 
 | 文件 | 内容 |
 |---|---|
+| [40_cn_factorial288.pdf](40_cn_factorial288.pdf) | 十个组合的 288 格同账回测。含推荐、两种尾部、随机 100 的周末与频率对照、行业相关性对照和实际股票案例。[十组指标](../studies/20261125_cn_factorial288/picks.csv) |
 | [31_cn_random100_frequency.pdf](31_cn_random100_frequency.pdf) | 随机 100 纯股票的错峰周期图与 30 行全表，逐周期对比周末是否加查 WW，包含净增、节费、配对尾均和达标年。[数据表](../studies/20261125_cn_random100_stock_only/frequency_table.csv) |
 | [31_cn_random100_stock_only.pdf](31_cn_random100_stock_only.pdf) | 随机 100 纯股票推荐，含交易办法、年度门槛、配对尾均与实际股票仓位。[复算与完整排名](../studies/20261125_cn_random100_stock_only/results.md) |
 | [29_cn_random100_grid.pdf](29_cn_random100_grid.pdf) | 随机 100 的 30 个周期与 4 种周末操作，含年度门槛、同账亏差、真实成分归因与涨停成交压力。[正文与 120 格数据](../studies/20261125_cn_random100_grid/results.md) |

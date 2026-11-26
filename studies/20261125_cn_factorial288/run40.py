@@ -226,7 +226,7 @@ def history_checks(z, stock, groups):
 
 def run(months):
     OUT.mkdir(exist_ok=True)
-    menu().to_csv(HERE / "grid.csv", index=False, encoding="utf-8-sig")
+    menu().to_csv(HERE / "grid.csv", index=False, lineterminator="\n", encoding="utf-8-sig")
     cp, kernels = gpu_setup()
     panel = load()
     for m in months:
