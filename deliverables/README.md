@@ -2,6 +2,7 @@
 
 | 文件 | 内容 |
 |---|---|
+| [27_cn_book_cases.pdf](27_cn_book_cases.pdf) | 十组推荐、两种尾部与二十个逐股实账案例。每组列出 14:30 行情、收盘成交、相对股数、后续涨跌及损益。[正文及复核数据](../studies/20261125_cn_book_cases/results.md) |
 | [26_cn_portfolio_picks.pdf](26_cn_portfolio_picks.pdf) | 十个组合各选一条规则。每组一页交易指令、逐年绝对均值与尾均、相对每日的改善和节费、整月重抽与同组规则对照。 |
 | [23_cn_full_library.pdf](23_cn_full_library.pdf) | 十组统一年度双过筛选、与原规则的净差及额外节费、稳定性、1,841 项操作说明与十组全表。 |
 | [22_cn_tail_frontier.pdf](22_cn_tail_frontier.pdf) | 随机 100 的只做多周末 ETF、工业 50 的残差选股，含逐年均值与尾部、与 21 号比较、依月重抽、逐项操作和每组一页完整菜单。 |

@@ -32,6 +32,7 @@ TAIL_REPAIR = STUDIES / "20261124_cn_tail_repair"
 TAIL_FRONTIER = STUDIES / "20261124_cn_tail_frontier"
 FULL_LIBRARY = STUDIES / "20261124_cn_full_library"
 PORTFOLIO_PICKS = STUDIES / "20261125_cn_portfolio_picks"
+BOOK_CASES = STUDIES / "20261125_cn_book_cases"
 
 
 def rows(path):
@@ -41,6 +42,10 @@ def rows(path):
 
 def status():
     """Current fixed rules that passed every issuance year against the board-lot daily benchmark."""
+    metrics = rows(BOOK_CASES / "metrics.csv")
+    tails = [float(r["paired_es_bp"]) for r in metrics]
+    print(f"Report 27: {len(metrics)} fixed rules, 20 cases traced to actual constituents. "
+          f"Mean bottom-5% paired differences range from {min(tails):.2f} to {max(tails):.2f} book bp.")
     print("Report 26: one interpretable candidate per portfolio, checked on the corrected price panel.")
     for r in rows(PORTFOLIO_PICKS / "picks.csv"):
         print(f'  {r["group"]:9s} | {r["sid"]} | {r["joint_years"]}/13 years'
@@ -401,10 +406,42 @@ def check_tail_frontier():
         assert decisions[group, "joint"]["rule"] == (max(better, key=lambda k: better[k][0]) if better else prior)
 
 
+def check_book_cases():
+    metrics = {r["group"]:r for r in rows(BOOK_CASES / "metrics.csv")}
+    sources = rows(BOOK_CASES / "sources.csv")
+    assert len(metrics) == len(sources) == 10
+    for r in sources:
+        m = metrics[r["group"]]
+        parts = ("stock_bp", "etf_bp", "stock_funding_bp", "etf_funding_bp", "linear_saved_bp", "impact_saved_bp")
+        assert isclose(sum(float(r[key]) for key in parts), float(m["gain_bp"]), abs_tol=1e-7)
+        assert isclose(float(r["tail_gain_bp"]), float(m["paired_es_bp"]), abs_tol=1e-7)
+        assert int(m["joint_years"]) == 13 and int(m["paired_count"]) == 3850
+    book_keys = ("group", "case", "month", "book_number")
+    def key(row):
+        return tuple(row[col] for col in book_keys)
+    ledger = {key(r):r for r in rows(BOOK_CASES / "case_books_cny.csv")}
+    groups = defaultdict(dict)
+    for r in rows(BOOK_CASES / "case_stock_cny.csv"):
+        assert r["code"] not in groups[key(r)]
+        groups[key(r)][r["code"]] = float(r["price_cny"])
+    trades = rows(BOOK_CASES / "case_trades.csv")
+    assert len(trades) == len(ledger) == 20 and {key(r) for r in trades} == set(ledger) == set(groups)
+    for r in trades:
+        prices = groups[key(r)]
+        record = ledger[key(r)]
+        assert len(prices) == int(float(metrics[r["group"]]["cny_per_bp"]) / 300)
+        assert r["code"] in prices and r["date"] < r["next_date"]
+        assert isclose(sum(prices.values()), float(record["stock"]), abs_tol=.002)
+        assert isclose(float(record["rule_net"])-float(record["daily_net"]), float(record["gain"]), abs_tol=.002)
+        move = float(r["next_close_qfq"]) / float(r["close_qfq"]) - 1
+        assert isclose(float(r["gap_value_cny"]) * move, float(r["next_stock_cny"]), abs_tol=.002)
+
+
 def check(local, books=False):
     extra = ["--local"] if local else []
     subprocess.run([sys.executable, str(ROOT / "maintenance/workspace.py"), "check", *extra], check=True)
     subprocess.run([sys.executable, str(FULL_LIBRARY / "check23.py")], check=True)
+    check_book_cases()
     check_tail_frontier()
     annual_new = defaultdict(list)
     for r in rows(TAIL_REPAIR / "annual.csv"):

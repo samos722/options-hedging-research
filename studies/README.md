@@ -4,6 +4,7 @@
 
 | 研究 | 回答什么 | 结论入口 |
 |---|---|---|
+| [固定规则的实际持仓与同账亏差](20261125_cn_book_cases/results.md) | 十组各选一条，逐股解释多持、少持、ETF 与融资，并在两种尾部口径下量化亏损 | [十行推荐表与二十个案例](../deliverables/27_cn_book_cases.pdf) · [逐股案例明细](20261125_cn_book_cases/case_stock_cny.csv) |
 | [十个组合各选一条对冲规则](20261125_cn_portfolio_picks/results.md) | 按交易逻辑为每组固定一条候选，使用修正行情复核年度均值、尾部、节费与整月重抽 | [十组与逐组附录](../deliverables/26_cn_portfolio_picks.pdf) · [年度现金比较](20261125_cn_portfolio_picks/annual.csv) |
 | [按交易所参考价修正复权因子](20261125_cn_factor_fix/results.md) | 000998 的五处因子错误修正后，1,841 个设置和十组入选规则变了多少 | [全库差异](20261125_cn_factor_fix/summary.json) · [翻转的 14 格](20261125_cn_factor_fix/flipped_cells.csv) · [十组前后](20261125_cn_factor_fix/winners.csv) |
 | [规则库核查与简单规则的稳健性](20261125_cn_library_audit/results.md) | 1,841 个设置有没有算错，哪些一句话能说清的规则换起息日、换星期、打乱日序后仍站得住 | [独立回放对账](20261125_cn_library_audit/reconciliation.csv) · [全库过关数](20261125_cn_library_audit/screen.csv) · [换起息日](20261125_cn_library_audit/t2_summary.csv) |

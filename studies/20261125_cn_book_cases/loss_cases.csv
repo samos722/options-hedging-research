@@ -1,0 +1,11 @@
+group,case,month,book0
+r50,loss,202507,210
+r100,loss,201502,462
+large,loss,202011,314
+small,loss,202308,497
+highvol,loss,201404,42
+lowvol,loss,202311,318
+C03,loss,201711,460
+C08,loss,202503,173
+C02,loss,202506,324
+C04,loss,201406,122
