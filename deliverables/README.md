@@ -2,6 +2,7 @@
 
 | 文件 | 内容 |
 |---|---|
+| [29_cn_random100_grid.pdf](29_cn_random100_grid.pdf) | 随机 100 的 30 个周期与 4 种周末操作，含年度门槛、同账亏差、真实成分归因与涨停成交压力。[正文与 120 格数据](../studies/20261125_cn_random100_grid/results.md) |
 | [28_cn_mechanisms.pdf](28_cn_mechanisms.pdf) | WW 带边交易、错峰执行、相关性排序与 ETF 的理论及控制变量检验，含实际股票、后续行情和可复核的指标。[正文及明细](../studies/20261125_cn_mechanisms/results.md) |
 | [27_cn_book_cases.pdf](27_cn_book_cases.pdf) | 十组推荐、两种尾部与二十个逐股实账案例。每组列出 14:30 行情、收盘成交、相对股数、后续涨跌及损益。[正文及复核数据](../studies/20261125_cn_book_cases/results.md) |
 | [26_cn_portfolio_picks.pdf](26_cn_portfolio_picks.pdf) | 十个组合各选一条规则。每组一页交易指令、逐年绝对均值与尾均、相对每日的改善和节费、整月重抽与同组规则对照。 |

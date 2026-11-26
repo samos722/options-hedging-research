@@ -4,6 +4,7 @@
 
 | 研究 | 回答什么 | 结论入口 |
 |---|---|---|
+| [随机 100 的周期、周末 WW 与创业板 ETF](20261125_cn_random100_grid/results.md) | 1–30 日各四种开关，哪些周期过年度门槛，盈亏来自哪笔股票和 ETF 交易 | [PDF](../deliverables/29_cn_random100_grid.pdf) · [120 格结果](20261125_cn_random100_grid/grid_summary.csv) · [涨停成交压力](20261125_cn_random100_grid/stress_summary.csv) |
 | [WW 带、错峰与相关性假设](20261125_cn_mechanisms/results.md) | 从交易成本、反转和分散风险的理论预期出发，用同账对照检验各机制 | [报告](../deliverables/28_cn_mechanisms.pdf) · [同频时钟](20261125_cn_mechanisms/clock_controls.csv) · [工业选股预测力](20261125_cn_mechanisms/industrial_summary.csv) |
 | [固定规则的实际持仓与同账亏差](20261125_cn_book_cases/results.md) | 十组各选一条，逐股解释多持、少持、ETF 与融资，并在两种尾部口径下量化亏损 | [十行推荐表与二十个案例](../deliverables/27_cn_book_cases.pdf) · [逐股案例明细](20261125_cn_book_cases/case_stock_cny.csv) |
 | [十个组合各选一条对冲规则](20261125_cn_portfolio_picks/results.md) | 按交易逻辑为每组固定一条候选，使用修正行情复核年度均值、尾部、节费与整月重抽 | [十组与逐组附录](../deliverables/26_cn_portfolio_picks.pdf) · [年度现金比较](20261125_cn_portfolio_picks/annual.csv) |
