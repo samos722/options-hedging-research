@@ -1,5 +1,7 @@
 # 卖出个股 call 的组合对冲研究
 
+[31 号随机 100 纯股票推荐](deliverables/31_cn_random100_stock_only.pdf)选 R21-287，15 日错峰回 Delta，周末加查 WW。每本平均比每日多 65.82 bp，13 个起息年均过关。[选择与实际仓位](studies/20261125_cn_random100_stock_only/results.md)
+
 [29 号随机 100 周末检查与错峰周期](studies/20261125_cn_random100_grid/results.md)比较 1–30 日的四种股票和 ETF 开关。13 日不加查 WW、周末做多创业板 ETF 在预设年度门槛内平均第一，比每日多 112.82 bp，同账亏差最深的 5% 平均落后 55.74 bp。两段节前后上涨贡献了 ETF 价格收益的 70.4%。[报告 PDF](deliverables/29_cn_random100_grid.pdf)
 
 [28 号机制归因](studies/20261125_cn_mechanisms/results.md)核对 WW 到边和全回 Delta 的差别、错峰的成交与尾部作用、相关性选股的预测力，以及 ETF 的实际风险抵消。[打印版](deliverables/28_cn_mechanisms.pdf)
