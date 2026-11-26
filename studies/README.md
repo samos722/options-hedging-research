@@ -4,6 +4,7 @@
 
 | 研究 | 回答什么 | 结论入口 |
 |---|---|---|
+| [46 号 · 十组固定规则的历史留出](20261126_cn_time_split/results.md) | 2013–2019 年选中的规则在 2021–2025 年保留多少收益，五年都守住门槛的是哪几组 | [十组固定规则](20261126_cn_time_split/picks.csv) · [测试逐年](20261126_cn_time_split/test_years.csv) |
 | [44 号 · 十组当前推荐与两种 beta](20261125_cn_module96/results.md) | 两套 96 格共 144 条规则，沪深 300 与本账等权篮子的净 beta 限额在相同账上如何影响收益与尾部 | [十组推荐](20261125_cn_module96/picks.csv) · [480 对比较](20261125_cn_module96/beta_pairs.csv) · [完整筛选](20261125_cn_module96/screen.csv) · [逐年记录](20261125_cn_module96/annual.csv) |
 | [42 号 · 整本 beta 限额](20261125_cn_beta_limits/results.md) | 1.5% 触发、回补到 0.75% 的风险收益代价，触发线和目标分别有何影响 | [十组推荐](20261125_cn_beta_limits/picks.csv) · [240 对开关](20261125_cn_beta_limits/pairs.csv) · [参数对照](20261125_cn_beta_limits/parameters.csv) |
 | [41 号 · 两种错峰排班与周末逐只减险](20261125_cn_weekend_risk_half/results.md) | 高波动优先排周五能多赚多少、周末尾损是否收窄 | [十组推荐](20261125_cn_weekend_risk_half/picks.csv) · [120 对排班](20261125_cn_weekend_risk_half/pairs.csv) · [逐年门槛](20261125_cn_weekend_risk_half/annual.csv) |
