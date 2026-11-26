@@ -1,0 +1,21 @@
+group,case,month,book_number,coverage,daily_net_gap_cny,stock_rows,per_stock_gap_cny,book_gap_cny,same_stock,same_day,rule_of_stock,rule_name_agrees,dates_agree,event_gap,event_gap_field,table_price_gap,interval_gap,etf_remainder_gap_cny
+r50,gain,201303,426,full,0.000000,50.000000,0.000000,0.000000,True,True,wedfri05,True,True,0.000000,mid_qfq,0.000000,0.000000,
+C03,gain,201304,143,daily side and prices only,0.000000,,,,,,,,True,0.000000,prev_close_qfq,0.000000,,
+C02,gain,201402,202,full,0.000000,50.000000,0.000000,0.000000,True,True,buy03sell08,True,True,0.000000,prev_close_qfq,0.000000,0.000000,
+highvol,loss,201404,43,full,0.000000,100.000000,0.000000,0.000000,True,True,wedfri05,True,True,0.000000,rule_before_shares,0.000000,0.000000,
+C04,loss,201406,123,full,0.000000,50.000000,0.000000,0.000000,True,True,period10_week0.05,True,True,0.000000,next_close_qfq,0.000000,0.000000,
+r100,loss,201502,463,stock leg,0.000000,100.000000,0.000000,0.000000,True,True,A15W,True,True,0.000000,daily_before_shares,0.000000,0.000000,0.000000
+C04,gain,201511,413,full,0.000000,50.000000,0.000000,0.000000,True,True,period10_week0.05,True,True,0.000000,delta,0.000000,0.000000,
+lowvol,gain,201602,67,daily side and prices only,0.000000,,,,,,,,True,0.000000,mid_qfq,0.000000,,
+C08,gain,201608,352,full,0.000000,50.000000,0.000000,0.000000,True,True,period5_week0.05,True,True,0.000000,units,0.000000,0.000000,
+C03,loss,201711,461,daily side and prices only,0.000000,,,,,,,,True,0.000000,mid_qfq,0.000000,,
+small,gain,201809,4,stock leg,0.000000,100.000000,0.000000,0.000000,True,True,A15W,True,True,0.000000,rule_before_shares,0.000000,0.000000,0.000002
+highvol,gain,201809,69,full,0.000000,100.000000,0.000000,0.000000,True,True,wedfri05,True,True,0.000000,gap_shares,0.000000,0.000000,
+r100,gain,201910,179,stock leg,0.000000,100.000000,0.000000,0.000000,True,True,A15W,True,True,0.000000,gap_value_cny,0.000000,0.000000,0.000003
+large,loss,202011,315,full,0.000000,100.000000,0.000000,0.000000,True,True,wedfri05,True,True,0.000000,units,0.000000,0.000000,
+large,gain,202202,213,full,0.000000,100.000000,0.000000,0.000000,True,True,wedfri05,True,True,0.000000,next_close_qfq,0.000000,0.000000,
+small,loss,202308,498,stock leg,0.000000,100.000000,0.000000,0.000000,True,True,A15W,True,True,0.000000,gap_value_cny,0.000000,0.000000,0.000001
+lowvol,loss,202311,319,daily side and prices only,0.000000,,,,,,,,True,0.000000,mid_qfq,0.000000,,
+C08,loss,202503,174,full,0.000000,50.000000,0.000000,0.000000,True,True,period5_week0.05,True,True,0.000000,gap_value_cny,0.000000,0.000000,
+C02,loss,202506,325,full,0.000000,50.000000,0.000000,0.000000,True,True,wedfri05,True,True,0.000000,gap_value_cny,0.000000,0.000000,
+r50,loss,202507,211,full,0.000000,50.000000,0.000000,0.000000,True,True,week05,True,True,0.000000,delta,0.000000,0.000000,
