@@ -1,5 +1,7 @@
 # 卖出个股 call 的组合对冲研究
 
+**当前十组推荐采用 34 号精简纯股票规则。** 原 497 个纯股票设置收至 7 个（含每日），十组实际使用 4 条。随机 50、随机 100 和低成交额 100 共用 15 日错峰加周末 WW；工业、原材料、可选消费回到每日。[十组规则与精简代价](studies/20261125_cn_simple_menu/results.md)
+
 [31 号随机 100 纯股票推荐](deliverables/31_cn_random100_stock_only.pdf)选 R21-287，15 日错峰回 Delta，周末加查 WW。每本平均比每日多 65.82 bp，13 个起息年均过关。[选择与实际仓位](studies/20261125_cn_random100_stock_only/results.md)
 
 [29 号随机 100 周末检查与错峰周期](studies/20261125_cn_random100_grid/results.md)比较 1–30 日的四种股票和 ETF 开关。13 日不加查 WW、周末做多创业板 ETF 在预设年度门槛内平均第一，比每日多 112.82 bp，同账亏差最深的 5% 平均落后 55.74 bp。两段节前后上涨贡献了 ETF 价格收益的 70.4%。[报告 PDF](deliverables/29_cn_random100_grid.pdf)
@@ -8,9 +10,9 @@
 
 [27 号十组推荐表和逐股案例](studies/20261125_cn_book_cases/results.md)把每组的收益与风险追到具体账本。每组各有一个领先和一个落后案例，列出规则相对每日实际多持或少持的股数、调仓后的涨跌、持仓损益、节费与两种尾部。[可打印报告](deliverables/27_cn_book_cases.pdf)
 
-要看每组具体跟踪哪一条规则，见 [26 号十组交易说明](deliverables/26_cn_portfolio_picks.pdf)。每组固定一条可解释的候选，按修正面板核对年度均值和尾部，并列出节费、持仓差及整月重抽结果。[固定选择与依据](studies/20261125_cn_portfolio_picks/results.md)
+26 号当时冻结的逐组方案见 [26 号十组交易说明](deliverables/26_cn_portfolio_picks.pdf)。每组固定一条可解释的候选，按修正面板核对年度均值和尾部，并列出节费、持仓差及整月重抽结果。[固定选择与依据](studies/20261125_cn_portfolio_picks/results.md)
 
-当前十组统一采用 23 号排名。每组比较全部 1,841 个设置，先筛 13 个起息年的平均净 PnL 和最差 5% 尾均，再按全期均值选择。随机 50、低成交额 100 分别比原规则每本多 29.84、69.00 万元，额外节费分别为 −16.51、+29.22 万元；其他八组沿用。[23 号报告与十组附录](deliverables/23_cn_full_library.pdf) · [新旧差额及复算](studies/20261124_cn_full_library/results.md)
+23 号记录了十组当时的全库排名。每组比较全部 1,841 个设置，先筛 13 个起息年的平均净 PnL 和最差 5% 尾均，再按全期均值选择。随机 50、低成交额 100 分别比原规则每本多 29.84、69.00 万元，额外节费分别为 −16.51、+29.22 万元；其他八组沿用。[23 号报告与十组附录](deliverables/23_cn_full_library.pdf) · [新旧差额及复算](studies/20261124_cn_full_library/results.md)
 
 22 号在 21 号相同账本上找到两条更好的年度候选。随机 100 的周末创业板 ETF 改为只做多，整月重抽 13 年双过从 61.0% 升到 87.0%。工业 50 改选 37 只慢调，每本净改善 +23.86 bp，最弱年度尾差 +0.21 bp，逐月双过反而少 4 个月。[22 号报告](deliverables/22_cn_tail_frontier.pdf) · [规则、归因和验证](studies/20261124_cn_tail_frontier/results.md)
 
@@ -35,7 +37,8 @@ Mac 和 Linux 把 `.venv/Scripts/python` 换成 `.venv/bin/python`。Windows 上
 
 | 命令 | 作用 |
 |---|---|
-| `python research.py status` | 从已入库的表格打印当前结果，只用标准库 |
+| `python research.py status` | 从已入库的表格打印当前十组纯股票推荐，只用标准库 |
+| `python research.py status --history` | 查看早期研究的状态摘要 |
 | `python research.py check` | 核对全部文档链接和已入库的表格 |
 | `python research.py check --books` | 另外从本地逐本缓存重新核对 04、06、07、08、09、10、11、12 的年度结果及归因、13 的两年对比、14 的逐类节费入选账、15 的全部年度均值与尾部约束及配对整月重抽、16 的 155 个起息月、组合相关性与最差批次持仓、17、18 的周五涨停补至 Delta 或 WW 带边的逐月现金账、19 的十类规则月度排名，以及两种执行方式下的逐类排名 |
 | `python research.py check --local` | 另外要求仓库上一级目录里的导航副本是最新的 |

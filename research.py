@@ -34,6 +34,7 @@ FULL_LIBRARY = STUDIES / "20261124_cn_full_library"
 PORTFOLIO_PICKS = STUDIES / "20261125_cn_portfolio_picks"
 BOOK_CASES = STUDIES / "20261125_cn_book_cases"
 MECHANISMS = STUDIES / "20261125_cn_mechanisms"
+SIMPLE_MENU = STUDIES / "20261125_cn_simple_menu"
 
 
 def rows(path):
@@ -42,7 +43,21 @@ def rows(path):
 
 
 def status():
-    """Current fixed rules that passed every issuance year against the board-lot daily benchmark."""
+    """Show only the current stock-only recommendations and explicitly mark daily fallbacks."""
+    menu = {row["sid"]: row for row in rows(SIMPLE_MENU / "menu.csv")}
+    names = {"r50": "随机 50", "r100": "随机 100", "large": "高成交额 100", "small": "低成交额 100",
+             "highvol": "高波动 100", "lowvol": "低波动 100", "C03": "工业 50", "C08": "信息技术 50",
+             "C02": "原材料 50", "C04": "可选消费 50"}
+    print("当前纯股票推荐（34 号），平均净增按整本名义 bp 计")
+    for row in rows(SIMPLE_MENU / "picks.csv"):
+        sid = row["sid"]
+        result = "无合格替代，沿用每日" if row["qualified"] == "0" else "13/13 起息年双过"
+        print(f'  {names[row["group"]]} | {sid} | {menu[sid]["operation"]} | '
+              f'{float(row["gain_bp"]):+.2f} bp | {result}')
+
+
+def historical_status():
+    """Reproduce the previously published study readout."""
     rank = next(r for r in rows(MECHANISMS / "industrial_summary.csv") if r["metric"] == "advantage_net_bp")
     print(f'Report 28: controlled tests of bands, scheduling and dependence. Same-count industrial '
           f'stock selection adds {float(rank["mean"]):.3f} bp per book versus uniform selection.')
@@ -445,6 +460,23 @@ def check(local, books=False):
     extra = ["--local"] if local else []
     subprocess.run([sys.executable, str(ROOT / "maintenance/workspace.py"), "check", *extra], check=True)
     subprocess.run([sys.executable, str(FULL_LIBRARY / "check23.py")], check=True)
+    menu = {r["sid"] for r in rows(SIMPLE_MENU / "menu.csv")}
+    scores = rows(SIMPLE_MENU / "screen.csv")
+    picks = rows(SIMPLE_MENU / "picks.csv")
+    groups = {r["group"] for r in picks}
+    assert len(picks) == len(groups) == 10
+    assert len(menu) == 7 and "R20-311" in menu
+    assert len(scores) == 60
+    assert {(r["group"],r["sid"]) for r in scores} == {(g,s) for g in groups for s in menu-{"R20-311"}}
+    for pick in picks:
+        eligible = [r for r in scores if r["group"]==pick["group"] and int(r["passed_years"])==13]
+        assert int(pick["qualified"]) == len(eligible)
+        best = min(eligible,key=lambda r:(-float(r["gain_bp"]),r["sid"])) if eligible else None
+        assert pick["sid"] == (best["sid"] if best else "R20-311")
+        if best:
+            assert all(pick[k]==v for k,v in best.items())
+        else:
+            assert all(float(pick[k])==0 for k in ("gain_bp","saved_bp","paired_es_bp"))
     check_book_cases()
     curves = rows(MECHANISMS / "path_summary.csv")
     assert len(curves) == 10
@@ -554,15 +586,21 @@ def check(local, books=False):
 
 
 def main():
+    if sys.platform == "win32" and not sys.stdout.isatty():
+        sys.stdout.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__)
     actions = parser.add_subparsers(dest="action", required=True)
-    actions.add_parser("status", help="Print the current results from the committed tables")
+    current = actions.add_parser("status", help="Print the active stock-only recommendations")
+    current.add_argument("--history", action="store_true", help="Show the previous research readout")
     command = actions.add_parser("check", help="Verify links and the committed tables offline")
     command.add_argument("--local", action="store_true", help="Also require current navigation copies beside the repository")
     command.add_argument("--books", action="store_true", help="Recompute joint rankings from local 04/06/07/08/09/10/11/12/13/14/15/16/17/18 book ledgers")
     args = parser.parse_args()
     if args.action == "status":
-        status()
+        if args.history:
+            historical_status()
+        else:
+            status()
     else:
         check(args.local, args.books)
 
