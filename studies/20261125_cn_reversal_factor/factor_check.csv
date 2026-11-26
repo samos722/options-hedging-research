@@ -1,0 +1,4 @@
+variant,signal_gap,return_gap,left_out_differs
+registered,1.724e-14,3.400e-16,0
+no_limit,5.773e-15,1.110e-16,0
+half_past_two,1.554e-14,1.839e-16,0
