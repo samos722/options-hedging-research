@@ -35,6 +35,7 @@ PORTFOLIO_PICKS = STUDIES / "20261125_cn_portfolio_picks"
 BOOK_CASES = STUDIES / "20261125_cn_book_cases"
 MECHANISMS = STUDIES / "20261125_cn_mechanisms"
 SIMPLE_MENU = STUDIES / "20261125_cn_simple_menu"
+FILTERED_LIBRARY = STUDIES / "20261125_cn_filtered_library"
 
 
 def rows(path):
@@ -49,6 +50,7 @@ def status():
              "highvol": "高波动 100", "lowvol": "低波动 100", "C03": "工业 50", "C08": "信息技术 50",
              "C02": "原材料 50", "C04": "可选消费 50"}
     print("当前纯股票推荐（34 号），平均净增按整本名义 bp 计")
+    print(f'当前全库可选范围为 {len(rows(FILTERED_LIBRARY / "active.csv"))} 个纯股票设置（含每日）。')
     for row in rows(SIMPLE_MENU / "picks.csv"):
         sid = row["sid"]
         result = "无合格替代，沿用每日" if row["qualified"] == "0" else "13/13 起息年双过"
@@ -462,6 +464,14 @@ def check(local, books=False):
     subprocess.run([sys.executable, str(ROOT / "maintenance/workspace.py"), "check", *extra], check=True)
     subprocess.run([sys.executable, str(FULL_LIBRARY / "check23.py")], check=True)
     menu = {r["sid"] for r in rows(SIMPLE_MENU / "menu.csv")}
+    active_rows = rows(FILTERED_LIBRARY / "active.csv")
+    excluded_rows = rows(FILTERED_LIBRARY / "excluded.csv")
+    active = {r["sid"] for r in active_rows}
+    excluded = {r["sid"] for r in excluded_rows}
+    assert len(active) == len(active_rows) == 404 and menu.issubset(active)
+    assert len(excluded) == len(excluded_rows) and active.isdisjoint(excluded)
+    assert active | excluded == {r["sid"] for r in rows(FULL_LIBRARY / "catalog.csv")}
+    assert Counter(r["status"] for r in excluded_rows) == {"ETF 暂停": 1344, "代码分组退出": 92, "抽样顺序分组退出": 1}
     scores = rows(SIMPLE_MENU / "screen.csv")
     picks = rows(SIMPLE_MENU / "picks.csv")
     groups = {r["group"] for r in picks}
