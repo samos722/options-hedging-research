@@ -31,26 +31,33 @@ def frozen_rules():
     return out
 
 
-def simulator():
+def simulator(module96=False, *, market_only=False):
     cp, _ = prev.gpu_setup()
     text = "#define DAILY_BETA\n" + (PREV / "greedy.cu").read_text(encoding="utf8")
+    if module96:
+        text = "#define MODULE96\n" + text
+    if market_only:
+        if not module96:
+            raise ValueError("market-only kernel requires the module grid")
+        text = "#define MARKET_BETA_ONLY\n" + text
     text = text.replace('#include "overlay.cuh"', (HERE / "overlay.cuh").read_text(encoding="utf8"))
     module = cp.RawModule(code=text, options=("--fmad=false",))
     return cp, {k: module.get_function(k) for k in ("pack", "packcov", "sim50", "sim100")}
 
 
-def replay(cp, ks, source, cov, week, z, ids, fixed):
+def replay(cp, ks, source, cov, week, z, ids, fixed, *, module96=False, market_beta=None, batch=40):
     days, _, names = source.shape
     nw = cov.shape[0]
     B, n = ids.shape
-    slots = prev.phases(z, ids)
-    weights = book_beta(z.hist, ids)
+    policies = 48 if market_beta is not None else 96 if module96 else 29
+    slots = np.ascontiguousarray(z.phase[ids], dtype=np.int32) if module96 else prev.phases(z, ids)
+    weights = book_beta(z.hist, ids) if market_beta is None else market_beta[ids]
     pad = (n + 31) // 32 * 32
-    raw = np.empty((B, 29, 4))
-    we = np.empty((B, 29, nw), np.float32)
-    stats = np.empty((B, 29, 3))
-    for start in range(0, B, 40):
-        span = slice(start, min(start + 40, B))
+    raw = np.empty((B, policies, 4))
+    we = np.empty((B, policies, nw), np.float32)
+    stats = None if module96 else np.empty((B, policies, 3))
+    for start in range(0, B, batch):
+        span = slice(start, min(start + batch, B))
         k = span.stop - start
         idx = cp.asarray(ids[span], np.int32)
         t = cp.empty((k, days, 14, pad))
@@ -61,11 +68,11 @@ def replay(cp, ks, source, cov, week, z, ids, fixed):
                 (256,),
                 (src, idx, dest, *map(np.int32, (names, nt, n, pad, k))),
             )
-        cash = cp.empty((k, 29, 4))
-        overnight = cp.empty((k, 29, nw), np.float32)
-        metrics = cp.empty((k, 29, 3))
+        cash = cp.empty((k, policies, 4))
+        overnight = cp.empty((k, policies, nw), np.float32)
+        metrics = cp.empty(1 if module96 else (k, policies, 3))
         ks["sim" + str(n)](
-            (8, k),
+            ((policies + 3) // 4, k),
             (128,),
             (
                 t,
@@ -81,7 +88,9 @@ def replay(cp, ks, source, cov, week, z, ids, fixed):
                 np.int32(z.dt - z.start),
             ),
         )
-        raw[span], we[span], stats[span] = cash.get(), overnight.get(), metrics.get()
+        raw[span], we[span] = cash.get(), overnight.get()
+        if stats is not None:
+            stats[span] = metrics.get()
     return raw, we, stats
 
 

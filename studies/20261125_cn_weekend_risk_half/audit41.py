@@ -32,7 +32,7 @@ def edge(h, goal, units, band):
     return 100 * lots / units
 
 
-def reference(z, ids, phase, period, action, gap, daily, overlay=None):
+def reference(z, ids, phase, period, action, gap, daily, overlay=None, *, weekend_action="W"):
     h = np.zeros(len(ids))
     last_quote = np.zeros(len(ids))
     last_goal = np.zeros(len(ids))
@@ -75,14 +75,13 @@ def reference(z, ids, phase, period, action, gap, daily, overlay=None):
             np.where(initial, edge(h, goal, units, 0.0), np.where(turn, regular, 0.0)),
         )
         is_week = z.p.week[z.ii[t]] and t < z.dt - z.start
-        if is_week:
+        if is_week and weekend_action is not None:
             end = z.p.ret_dates.get_loc(date)
             hist = z.p.ret[end - 60 : end, z.valid[ids]].T
             hist = hist - hist.mean(axis=1, keepdims=True)
             paths = ((h + q - last_goal) * last_quote) @ hist
-            probe = np.where(
-                signal & opened & ~turn & ~final, edge(h, goal, units, width), 0.0
-            )
+            band = 0.0 if weekend_action == "D" else 0.05 if weekend_action == "F" else width
+            probe = np.where(signal & opened & ~turn & ~final, edge(h, goal, units, band), 0.0)
             scenario_change = (probe * last_quote)[:, None] * hist
             count = 0
             while count < len(ids) // 2:

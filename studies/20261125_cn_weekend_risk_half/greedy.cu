@@ -67,6 +67,18 @@ __device__ void simulate(const double *data, const double *cov,
   constexpr int pad = 32 * S;
   int lane = threadIdx.x & 31,
       r = blockIdx.x * (blockDim.x / 32) + threadIdx.x / 32, b = blockIdx.y;
+#ifdef MODULE96
+#ifdef MARKET_BETA_ONLY
+  constexpr int policies = 48;
+  int cell = 2 * r + 1;
+#else
+  constexpr int policies = 96;
+  int cell = r;
+#endif
+  int a = (cell / 4) % 3, period = 5 * (1 + cell / 24);
+  bool stagger = (cell / 12) % 2, weekend_check = (cell / 2) % 2, beta_on = cell % 2;
+  BetaLimit<S> limit(beta + b*n,n,lane,0);
+#else
 #ifdef DAILY_BETA
   constexpr int policies = 29;
   if (r >= policies) return;
@@ -77,13 +89,19 @@ __device__ void simulate(const double *data, const double *cov,
   int rule = r;
 #endif
   int a = rule / 2 % 3, pi = rule / 6, period = 5 * (1 + pi), arm = rule % 2;
+  constexpr bool weekend_check = true, beta_on = true;
+#endif
   double h[S] = {}, lastpx[S] = {}, lastgoal[S] = {}, cost = 0., impact = 0.,
          fund = 0., stock = 0.;
   bool opened[S] = {}, retry[S] = {};
   int offset[S];
   for (int s = 0; s < S; s++) {
     int i = 32 * s + lane;
+#ifdef MODULE96
+    offset[s] = stagger && i < n ? phase[b * n + i] % period : 0;
+#else
     offset[s] = i < n ? phase[((b * 4 + pi) * 2 + arm) * n + i] : 0;
+#endif
   }
   for (int t = 0; t < days; t++) {
     const double *row = data + (b * days + t) * FIELDS * pad + lane;
@@ -111,7 +129,10 @@ __device__ void simulate(const double *data, const double *cov,
           double band = !opened[s] || a == 0 ? 0. : (a == 1 ? 0.05 : width);
           base = rounded(fmin(fmax(h[s], goal - band), goal + band) - h[s],
                          h[s], p[UNITS * pad]);
-        } else if (w >= 0) {
+        } else if (w >= 0 && weekend_check) {
+#ifdef MODULE96
+          width = a == 0 ? 0. : (a == 1 ? 0.05 : width);
+#endif
           test = rounded(fmin(fmax(h[s], goal - width), goal + width) - h[s],
                          h[s], p[UNITS * pad]);
         }
@@ -121,7 +142,7 @@ __device__ void simulate(const double *data, const double *cov,
       dx[s] = test * lastpx[s];
       x[s] = (h[s] + base - lastgoal[s]) * lastpx[s];
     }
-    if (w >= 0) {
+    if (w >= 0 && weekend_check) {
       const double *mat = cov + (b * nw + w) * n * pad;
       for (int s = 0; s < S; s++) {
         proj[s] = 0.;
@@ -165,7 +186,7 @@ __device__ void simulate(const double *data, const double *cov,
       }
     }
 #ifdef DAILY_BETA
-    if (t < live) limit.adjust(row,h,ord);
+    if (beta_on && t < live) limit.adjust(row,h,ord);
 #endif
     double overnight_pnl = 0.;
     for (int s = 0; s < S; s++) {
@@ -192,7 +213,7 @@ __device__ void simulate(const double *data, const double *cov,
       if (w >= 0)
         overnight_pnl += (h[s] - p[DAILY * pad]) * p[GAP * pad];
     }
-#ifdef DAILY_BETA
+#if defined(DAILY_BETA) && !defined(MODULE96)
     if (t < live) limit.measure(row,h,n);
 #endif
     if (w >= 0) {
@@ -212,7 +233,7 @@ __device__ void simulate(const double *data, const double *cov,
   left = sumwarp(left);
   if (lane == 0) {
     double *o = cash + (b * policies + r) * 4;
-#ifdef DAILY_BETA
+#if defined(DAILY_BETA) && !defined(MODULE96)
     limit.save(metrics + (b * policies + r) * 3);
 #endif
     o[0] = cost;

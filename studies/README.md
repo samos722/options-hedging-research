@@ -4,7 +4,8 @@
 
 | 研究 | 回答什么 | 结论入口 |
 |---|---|---|
-| [当前十组推荐 · 整本 beta 限额](20261125_cn_beta_limits/results.md) | 1.5% 触发、回补到 0.75% 的风险收益代价，触发线和目标分别有何影响 | [十组推荐](20261125_cn_beta_limits/picks.csv) · [240 对开关](20261125_cn_beta_limits/pairs.csv) · [参数对照](20261125_cn_beta_limits/parameters.csv) |
+| [44 号 · 十组当前推荐与两种 beta](20261125_cn_module96/results.md) | 两套 96 格共 144 条规则，沪深 300 与本账等权篮子的净 beta 限额在相同账上如何影响收益与尾部 | [十组推荐](20261125_cn_module96/picks.csv) · [480 对比较](20261125_cn_module96/beta_pairs.csv) · [完整筛选](20261125_cn_module96/screen.csv) · [逐年记录](20261125_cn_module96/annual.csv) |
+| [42 号 · 整本 beta 限额](20261125_cn_beta_limits/results.md) | 1.5% 触发、回补到 0.75% 的风险收益代价，触发线和目标分别有何影响 | [十组推荐](20261125_cn_beta_limits/picks.csv) · [240 对开关](20261125_cn_beta_limits/pairs.csv) · [参数对照](20261125_cn_beta_limits/parameters.csv) |
 | [41 号 · 两种错峰排班与周末逐只减险](20261125_cn_weekend_risk_half/results.md) | 高波动优先排周五能多赚多少、周末尾损是否收窄 | [十组推荐](20261125_cn_weekend_risk_half/picks.csv) · [120 对排班](20261125_cn_weekend_risk_half/pairs.csv) · [逐年门槛](20261125_cn_weekend_risk_half/annual.csv) |
 | [45 号 · 把股票仓差损益归因到反转因子](20261125_cn_reversal_factor/results.md) | 规则相对每日的改善能不能写成反转因子暴露乘因子收益，哪些年份因子失效 | [归因](20261125_cn_reversal_factor/attribution.csv) · [因子逐年](20261125_cn_reversal_factor/factor_years.csv) · [最差 5%](20261125_cn_reversal_factor/tail.csv) · [前一日涨跌与次日](20261125_cn_reversal_factor/next_day.csv) |
 | [43 号 · 股票仓差损益拆成大盘、组合共同和个股](20261125_cn_reversal_split/results.md) | 放慢对冲多赚的钱和同账尾部各来自哪一层，能不能靠分散获得 | [平均值](20261125_cn_reversal_split/parts.csv) · [最差 5%](20261125_cn_reversal_split/tail.csv) · [稳定性](20261125_cn_reversal_split/stability.csv) · [去掉大盘部分](20261125_cn_reversal_split/without_market.csv) |
