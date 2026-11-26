@@ -54,6 +54,7 @@ def status():
         result = "无合格替代，沿用每日" if row["qualified"] == "0" else "13/13 起息年双过"
         print(f'  {names[row["group"]]} | {sid} | {menu[sid]["operation"]} | '
               f'{float(row["gain_bp"]):+.2f} bp | {result}')
+    print("另行观察（36 号）：信息技术 50 的 R20-468；原材料 50 的 R20-462 不恢复。")
 
 
 def historical_status():
