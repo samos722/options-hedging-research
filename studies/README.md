@@ -4,6 +4,7 @@
 
 | 研究 | 回答什么 | 结论入口 |
 |---|---|---|
+| [49 号 · 历史留出期的两种 beta](20261126_cn_beta_holdout/results.md) | 固定早年选定的其他参数，账本 beta 与沪深 300 beta 在收益、同账尾均和原年度门槛上各有何差别 | [十组固定参数](20261126_cn_beta_holdout/frozen.csv) · [完整 480 对](20261126_cn_beta_holdout/pairs.csv) |
 | [48 号 · 错峰与同步的同账比较](20261126_cn_schedule_pairs/results.md) | 固定周期、条带、周末和 beta，错峰对收益及相对每日的尾部各有多大影响 | [720 对](20261126_cn_schedule_pairs/pairs.csv) · [后五年十组](20261126_cn_schedule_pairs/holdout.csv) |
 | [46 号 · 十组固定规则的历史留出](20261126_cn_time_split/results.md) | 2013–2019 年选中的规则在 2021–2025 年保留多少收益，五年都守住门槛的是哪几组 | [十组固定规则](20261126_cn_time_split/picks.csv) · [测试逐年](20261126_cn_time_split/test_years.csv) |
 | [44 号 · 十组当前推荐与两种 beta](20261125_cn_module96/results.md) | 两套 96 格共 144 条规则，沪深 300 与本账等权篮子的净 beta 限额在相同账上如何影响收益与尾部 | [十组推荐](20261125_cn_module96/picks.csv) · [480 对比较](20261125_cn_module96/beta_pairs.csv) · [完整筛选](20261125_cn_module96/screen.csv) · [逐年记录](20261125_cn_module96/annual.csv) |
