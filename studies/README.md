@@ -6,6 +6,7 @@
 |---|---|---|
 | [当前十组推荐 · 整本 beta 限额](20261125_cn_beta_limits/results.md) | 1.5% 触发、回补到 0.75% 的风险收益代价，触发线和目标分别有何影响 | [十组推荐](20261125_cn_beta_limits/picks.csv) · [240 对开关](20261125_cn_beta_limits/pairs.csv) · [参数对照](20261125_cn_beta_limits/parameters.csv) |
 | [41 号 · 两种错峰排班与周末逐只减险](20261125_cn_weekend_risk_half/results.md) | 高波动优先排周五能多赚多少、周末尾损是否收窄 | [十组推荐](20261125_cn_weekend_risk_half/picks.csv) · [120 对排班](20261125_cn_weekend_risk_half/pairs.csv) · [逐年门槛](20261125_cn_weekend_risk_half/annual.csv) |
+| [43 号 · 股票仓差损益拆成大盘、组合共同和个股](20261125_cn_reversal_split/results.md) | 放慢对冲多赚的钱和同账尾部各来自哪一层，能不能靠分散获得 | [平均值](20261125_cn_reversal_split/parts.csv) · [最差 5%](20261125_cn_reversal_split/tail.csv) · [稳定性](20261125_cn_reversal_split/stability.csv) · [去掉大盘部分](20261125_cn_reversal_split/without_market.csv) |
 | [40 号十组推荐 · 288 格统一网格](20261125_cn_factorial288/results.md) | 六项因子如何影响收益、同账尾部与真实股票仓差 | [十组推荐](20261125_cn_factorial288/picks.csv) · [逐年](20261125_cn_factorial288/annual.csv) · [周末与频率](20261125_cn_factorial288/timing.csv) · [排名减随机](20261125_cn_factorial288/correlation_pairs.csv) |
 | [38 号历史纯股票规则的排列组合](20261125_cn_rule_parameters/results.md) | 332 个 ID 的交易条件如何组合、哪些重复 | [297 组已测参数](20261125_cn_rule_parameters/combinations.csv) · [332 个原 ID 对照](20261125_cn_rule_parameters/parameters.csv) · [21 种结构](20261125_cn_rule_parameters/structures.csv) |
 | [37 号历史规则池](20261125_cn_filtered_library/results.md) | 暂停 ETF，移出按代码、抽样位置或收益自相关选股的规则后还剩多少 | [332 个有效设置](20261125_cn_filtered_library/active.csv) · [退出清单](20261125_cn_filtered_library/excluded.csv) |
