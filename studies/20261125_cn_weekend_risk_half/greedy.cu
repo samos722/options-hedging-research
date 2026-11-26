@@ -68,7 +68,16 @@ __device__ void simulate(const double *data, const double *cov,
   int lane = threadIdx.x & 31,
       r = blockIdx.x * (blockDim.x / 32) + threadIdx.x / 32, b = blockIdx.y;
 #ifdef MODULE96
-#ifdef MARKET_BETA_ONLY
+#ifdef SIZE_LIMIT_GRID
+  constexpr int policies = 36;
+  const int max_pct[] = {0, 10, 25, 50, 75, 100};
+  const int variants[] = {28, 24, 0, 25, 26, 27};
+  int cell = frozen;
+  int max_orders = n * max_pct[r / 6] / 100;
+  bool weekend_check = max_orders > 0, beta_on = r % 6 != 0;
+  BetaLimit<S> limit(beta + b*n,n,lane,variants[r % 6]);
+  int selected_total = 0, filled_local = 0, cap_hits = 0;
+#elif defined(MARKET_BETA_ONLY)
   constexpr int policies = 48;
   int cell = 2 * r + 1;
 #else
@@ -76,8 +85,11 @@ __device__ void simulate(const double *data, const double *cov,
   int cell = r;
 #endif
   int a = (cell / 4) % 3, period = 5 * (1 + cell / 24);
-  bool stagger = (cell / 12) % 2, weekend_check = (cell / 2) % 2, beta_on = cell % 2;
+  bool stagger = (cell / 12) % 2;
+#ifndef SIZE_LIMIT_GRID
+  bool weekend_check = (cell / 2) % 2, beta_on = cell % 2;
   BetaLimit<S> limit(beta + b*n,n,lane,0);
+#endif
 #else
 #ifdef DAILY_BETA
   constexpr int policies = 29;
@@ -90,6 +102,9 @@ __device__ void simulate(const double *data, const double *cov,
 #endif
   int a = rule / 2 % 3, pi = rule / 6, period = 5 * (1 + pi), arm = rule % 2;
   constexpr bool weekend_check = true, beta_on = true;
+#endif
+#ifndef SIZE_LIMIT_GRID
+  int max_orders = n / 2;
 #endif
   double h[S] = {}, lastpx[S] = {}, lastgoal[S] = {}, cost = 0., impact = 0.,
          fund = 0., stock = 0.;
@@ -108,6 +123,10 @@ __device__ void simulate(const double *data, const double *cov,
     int w = week[t];
     double ord[S], extra[S], dx[S], x[S], proj[S], diag[S];
     bool turn[S];
+#ifdef SIZE_LIMIT_GRID
+    bool selected[S] = {};
+    int selected_today = 0;
+#endif
     for (int s = 0; s < S; s++) {
       const double *p = row + 32 * s;
       int f = (int)p[FLAGS * pad];
@@ -154,7 +173,7 @@ __device__ void simulate(const double *data, const double *cov,
         for (int s = 0; s < S; s++)
           proj[s] += mat[j * pad + lane + 32 * s] * xj;
       }
-      for (int round = 0; round < n / 2; round++) {
+      for (int round = 0; round < max_orders; round++) {
         double best = 0.;
         int idx = pad;
         for (int s = 0; s < S; s++) {
@@ -174,6 +193,9 @@ __device__ void simulate(const double *data, const double *cov,
         }
         if (best <= 0.)
           break;
+#ifdef SIZE_LIMIT_GRID
+        selected_today++;
+#endif
         double step = __shfl_sync(0xffffffff, dx[idx / 32], idx % 32);
         for (int s = 0; s < S; s++) {
           int i = 32 * s + lane;
@@ -181,9 +203,16 @@ __device__ void simulate(const double *data, const double *cov,
           if (i == idx) {
             ord[s] = extra[s];
             dx[s] = 0.;
+#ifdef SIZE_LIMIT_GRID
+            selected[s] = true;
+#endif
           }
         }
       }
+#ifdef SIZE_LIMIT_GRID
+      selected_total += selected_today;
+      cap_hits += selected_today == max_orders;
+#endif
     }
 #ifdef DAILY_BETA
     if (beta_on && t < live) limit.adjust(row,h,ord);
@@ -197,6 +226,9 @@ __device__ void simulate(const double *data, const double *cov,
         bool blocked = q * p[LIMIT * pad] > 0.;
         retry[s] = turn[s] && blocked;
         if (q != 0. && !blocked) {
+#ifdef SIZE_LIMIT_GRID
+          filled_local += selected[s];
+#endif
           double value = fabs(q) * p[PRICE * pad],
                  part = sqrt(value * 3000000. / p[ADV * pad] + 1e-10);
           cost += value * (q > 0. ? 0.0002 : 0.0007);
@@ -213,7 +245,7 @@ __device__ void simulate(const double *data, const double *cov,
       if (w >= 0)
         overnight_pnl += (h[s] - p[DAILY * pad]) * p[GAP * pad];
     }
-#if defined(DAILY_BETA) && !defined(MODULE96)
+#if defined(DAILY_BETA) && (!defined(MODULE96) || defined(SIZE_LIMIT_GRID))
     if (t < live) limit.measure(row,h,n);
 #endif
     if (w >= 0) {
@@ -231,10 +263,21 @@ __device__ void simulate(const double *data, const double *cov,
   fund = sumwarp(fund);
   stock = sumwarp(stock);
   left = sumwarp(left);
+#ifdef SIZE_LIMIT_GRID
+  double filled = sumwarp(filled_local);
+#endif
   if (lane == 0) {
     double *o = cash + (b * policies + r) * 4;
 #if defined(DAILY_BETA) && !defined(MODULE96)
     limit.save(metrics + (b * policies + r) * 3);
+#endif
+#ifdef SIZE_LIMIT_GRID
+    double *outstats = metrics + (b * policies + r) * 5;
+    outstats[0] = selected_total;
+    outstats[1] = filled;
+    outstats[2] = cap_hits;
+    outstats[3] = limit.triggers;
+    outstats[4] = limit.total_abs_gap;
 #endif
     o[0] = cost;
     o[1] = impact;

@@ -460,6 +460,7 @@ def check_book_cases():
 
 
 def check(local, books=False):
+    subprocess.run([sys.executable, str(STUDIES / "20261126_cn_weekend_beta_size" / "check50.py")], check=True)
     subprocess.run([sys.executable, str(MODULE_GRID / "check44.py"), *(["--books"] if books else [])], check=True)
     extra = ["--local"] if local else []
     subprocess.run([sys.executable, str(BETA_LIMITS / "check42.py")], check=True)

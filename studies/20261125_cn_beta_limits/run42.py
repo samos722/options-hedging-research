@@ -31,11 +31,15 @@ def frozen_rules():
     return out
 
 
-def simulator(module96=False, *, market_only=False):
+def simulator(module96=False, *, market_only=False, size_grid=False):
     cp, _ = prev.gpu_setup()
     text = "#define DAILY_BETA\n" + (PREV / "greedy.cu").read_text(encoding="utf8")
     if module96:
         text = "#define MODULE96\n" + text
+    if size_grid:
+        if not module96 or market_only:
+            raise ValueError("size grid requires the fixed-module replay")
+        text = "#define SIZE_LIMIT_GRID\n" + text
     if market_only:
         if not module96:
             raise ValueError("market-only kernel requires the module grid")
@@ -45,17 +49,23 @@ def simulator(module96=False, *, market_only=False):
     return cp, {k: module.get_function(k) for k in ("pack", "packcov", "sim50", "sim100")}
 
 
-def replay(cp, ks, source, cov, week, z, ids, fixed, *, module96=False, market_beta=None, batch=40):
+def replay(
+    cp, ks, source, cov, week, z, ids, fixed, *, module96=False, market_beta=None, batch=40, size_grid=False
+):
     days, _, names = source.shape
     nw = cov.shape[0]
     B, n = ids.shape
-    policies = 48 if market_beta is not None else 96 if module96 else 29
+    if size_grid:
+        policies, stat_fields = 36, 5
+    else:
+        policies = 48 if market_beta is not None else 96 if module96 else 29
+        stat_fields = 0 if module96 else 3
     slots = np.ascontiguousarray(z.phase[ids], dtype=np.int32) if module96 else prev.phases(z, ids)
     weights = book_beta(z.hist, ids) if market_beta is None else market_beta[ids]
     pad = (n + 31) // 32 * 32
     raw = np.empty((B, policies, 4))
     we = np.empty((B, policies, nw), np.float32)
-    stats = None if module96 else np.empty((B, policies, 3))
+    stats = np.empty((B, policies, stat_fields)) if stat_fields else None
     for start in range(0, B, batch):
         span = slice(start, min(start + batch, B))
         k = span.stop - start
@@ -70,7 +80,7 @@ def replay(cp, ks, source, cov, week, z, ids, fixed, *, module96=False, market_b
             )
         cash = cp.empty((k, policies, 4))
         overnight = cp.empty((k, policies, nw), np.float32)
-        metrics = cp.empty(1 if module96 else (k, policies, 3))
+        metrics = cp.empty((k, policies, stat_fields) if stat_fields else 1)
         ks["sim" + str(n)](
             ((policies + 3) // 4, k),
             (128,),

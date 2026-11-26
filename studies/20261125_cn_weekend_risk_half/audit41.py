@@ -32,7 +32,10 @@ def edge(h, goal, units, band):
     return 100 * lots / units
 
 
-def reference(z, ids, phase, period, action, gap, daily, overlay=None, *, weekend_action="W"):
+def reference(
+    z, ids, phase, period, action, gap, daily, overlay=None, *,
+    weekend_action="W", weekend_cap=None, weekend_counts=None
+):
     h = np.zeros(len(ids))
     last_quote = np.zeros(len(ids))
     last_goal = np.zeros(len(ids))
@@ -44,6 +47,7 @@ def reference(z, ids, phase, period, action, gap, daily, overlay=None, *, weeken
     cost = impact = finance = stock = 0.0
     week = []
     peak = early = total = blocked = 0
+    max_orders = len(ids) // 2 if weekend_cap is None else weekend_cap
     for t, date in enumerate(z.p.dates[z.ii]):
         price = z.close[ids, t]
         mid = z.mid[ids, t]
@@ -75,7 +79,8 @@ def reference(z, ids, phase, period, action, gap, daily, overlay=None, *, weeken
             np.where(initial, edge(h, goal, units, 0.0), np.where(turn, regular, 0.0)),
         )
         is_week = z.p.week[z.ii[t]] and t < z.dt - z.start
-        if is_week and weekend_action is not None:
+        selected = []
+        if is_week and weekend_action is not None and max_orders > 0:
             end = z.p.ret_dates.get_loc(date)
             hist = z.p.ret[end - 60 : end, z.valid[ids]].T
             hist = hist - hist.mean(axis=1, keepdims=True)
@@ -84,7 +89,7 @@ def reference(z, ids, phase, period, action, gap, daily, overlay=None, *, weeken
             probe = np.where(signal & opened & ~turn & ~final, edge(h, goal, units, band), 0.0)
             scenario_change = (probe * last_quote)[:, None] * hist
             count = 0
-            while count < len(ids) // 2:
+            while count < max_orders:
                 eligible = np.flatnonzero(probe != 0)
                 if not len(eligible):
                     break
@@ -95,12 +100,14 @@ def reference(z, ids, phase, period, action, gap, daily, overlay=None, *, weeken
                 if reduction[best] <= 0:
                     break
                 win = eligible[best]
+                if weekend_counts is not None:
+                    selected.append(win)
                 q[win] = probe[win]
                 paths = paths + step[best]
                 probe[win] = 0.0
                 count += 1
             peak = max(peak, count)
-            early += count < len(ids) // 2
+            early += count < max_orders
             total += 1
         if overlay is not None and t < z.dt - z.start:
             q = overlay.adjust(h, q, goal, mid, units, signal & ~final)
@@ -110,6 +117,10 @@ def reference(z, ids, phase, period, action, gap, daily, overlay=None, *, weeken
         retry[signal] = (turn & reject)[signal]
         q[reject] = 0.0
         trade = q != 0.0
+        if is_week and weekend_counts is not None:
+            weekend_counts[0] += len(selected)
+            weekend_counts[1] += sum(bool(trade[i]) for i in selected)
+            weekend_counts[2] += bool(max_orders and len(selected) == max_orders)
         val = abs(q[trade]) * price[trade]
         part = np.sqrt(val * N / z.adv[ids[trade], t] + 1e-10)
         cost += (val * np.where(q[trade] > 0, 0.0002, 0.0007)).sum()

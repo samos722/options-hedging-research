@@ -4,6 +4,7 @@
 
 | 研究 | 回答什么 | 结论入口 |
 |---|---|---|
+| [50 号 · 周末加查数量与净 beta 定参](20261126_cn_weekend_beta_size/results.md) | 六档周末上限与六档净 beta 联合选择，早年锁定后实际成交几只、后五年能否守住尾部 | [逐组冻结结果](20261126_cn_weekend_beta_size/picks.csv) · [参数图](20261126_cn_weekend_beta_size/grid.png) · [相邻档配对](20261126_cn_weekend_beta_size/tradeoffs.csv) |
 | [49 号 · 历史留出期的两种 beta](20261126_cn_beta_holdout/results.md) | 固定早年选定的其他参数，账本 beta 与沪深 300 beta 在收益、同账尾均和原年度门槛上各有何差别 | [十组固定参数](20261126_cn_beta_holdout/frozen.csv) · [完整 480 对](20261126_cn_beta_holdout/pairs.csv) |
 | [48 号 · 错峰与同步的同账比较](20261126_cn_schedule_pairs/results.md) | 固定周期、条带、周末和 beta，错峰对收益及相对每日的尾部各有多大影响 | [720 对](20261126_cn_schedule_pairs/pairs.csv) · [后五年十组](20261126_cn_schedule_pairs/holdout.csv) |
 | [46 号 · 十组固定规则的历史留出](20261126_cn_time_split/results.md) | 2013–2019 年选中的规则在 2021–2025 年保留多少收益，五年都守住门槛的是哪几组 | [十组固定规则](20261126_cn_time_split/picks.csv) · [测试逐年](20261126_cn_time_split/test_years.csv) |
