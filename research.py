@@ -468,10 +468,13 @@ def check(local, books=False):
     excluded_rows = rows(FILTERED_LIBRARY / "excluded.csv")
     active = {r["sid"] for r in active_rows}
     excluded = {r["sid"] for r in excluded_rows}
-    assert len(active) == len(active_rows) == 404 and menu.issubset(active)
+    assert len(active) == len(active_rows) == 332 and menu.issubset(active)
+    assert not any("一阶自相关" in r["instruction"] for r in active_rows)
     assert len(excluded) == len(excluded_rows) and active.isdisjoint(excluded)
     assert active | excluded == {r["sid"] for r in rows(FULL_LIBRARY / "catalog.csv")}
-    assert Counter(r["status"] for r in excluded_rows) == {"ETF 暂停": 1344, "代码分组退出": 92, "抽样顺序分组退出": 1}
+    assert Counter(r["status"] for r in excluded_rows) == {
+        "ETF 暂停": 1344, "代码分组退出": 92, "抽样顺序分组退出": 1, "自相关选股退出": 72,
+    }
     scores = rows(SIMPLE_MENU / "screen.csv")
     picks = rows(SIMPLE_MENU / "picks.csv")
     groups = {r["group"] for r in picks}

@@ -1,4 +1,4 @@
-stage,total,etf_paused,code_removed,order_removed,active
-20,545,192,56,1,296
-21,624,576,24,0,24
-22,672,576,12,0,84
+stage,total,etf_paused,code_removed,order_removed,autocorr_removed,active
+20,545,192,56,1,0,296
+21,624,576,24,0,0,24
+22,672,576,12,0,72,12

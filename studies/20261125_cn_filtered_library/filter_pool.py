@@ -57,12 +57,18 @@ def main():
         etf = audit["etf"]
         assert etf in {"True", "False"}
         reason = assignment(stage, rule)
+        selector = rule.partition("-")[0]
+        autocorr = stage == "22" and selector.startswith(("raw", "res"))
+        assert autocorr == ("一阶自相关" in row["instruction"]), sid
         if etf == "True":
             status = "ETF 暂停"
         elif rule == "half5":
             status = "抽样顺序分组退出"
         elif reason:
             status = "代码分组退出"
+        elif autocorr:
+            status = "自相关选股退出"
+            reason = "原始收益一阶自相关" if selector.startswith("raw") else "残差收益一阶自相关"
         else:
             status = "保留"
         seen[stage, status] += 1
@@ -89,7 +95,8 @@ def main():
     for stage in ("20", "21", "22"):
         summary.append(dict(stage=stage, total=sum(n for (s,_),n in seen.items() if s==stage),
                             etf_paused=seen[stage,"ETF 暂停"], code_removed=seen[stage,"代码分组退出"],
-                            order_removed=seen[stage,"抽样顺序分组退出"], active=seen[stage,"保留"]))
+                            order_removed=seen[stage,"抽样顺序分组退出"],
+                            autocorr_removed=seen[stage,"自相关选股退出"], active=seen[stage,"保留"]))
     write(HERE / "counts.csv", list(summary[0]), summary)
     distinct = len({aliases.get(sid,sid) for sid in base_ids})
     print(summary)

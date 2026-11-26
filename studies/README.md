@@ -4,7 +4,7 @@
 
 | 研究 | 回答什么 | 结论入口 |
 |---|---|---|
-| [当前全库规则池](20261125_cn_filtered_library/results.md) | 暂停 ETF、删除按代码或抽样位置分配交易待遇后还剩多少 | [404 个有效设置](20261125_cn_filtered_library/active.csv) · [退出清单](20261125_cn_filtered_library/excluded.csv) |
+| [当前全库规则池](20261125_cn_filtered_library/results.md) | 暂停 ETF，移出按代码、抽样位置或收益自相关选股的规则后还剩多少 | [332 个有效设置](20261125_cn_filtered_library/active.csv) · [退出清单](20261125_cn_filtered_library/excluded.csv) |
 | [两个行业的相关性名单与同数量随机名单](20261125_cn_sector_corr/results.md) | 只换名单能多赚多少，整账和相对每日的尾部是否改善 | [逐年对照](20261125_cn_sector_corr/annual.csv) · [随机方案](20261125_cn_sector_corr/seeds.csv) · [均值与区间](20261125_cn_sector_corr/summary.csv) |
 | [当前十组推荐 · 精简纯股票规则](20261125_cn_simple_menu/results.md) | 删掉缺少交易依据的分组后，十组执行哪四条规则，均值和亏差改变多少 | [七个设置](20261125_cn_simple_menu/menu.csv) · [十组推荐](20261125_cn_simple_menu/picks.csv) · [全部候选筛选](20261125_cn_simple_menu/screen.csv) |
 | [精简菜单有没有减少过拟合](20261125_cn_menu_overfit/results.md) | 从 497 条里挑、从 6 条里挑、固定一条不挑，三种做法的前推成绩；34 号筛选表的复算 | [三种做法汇总](20261125_cn_menu_overfit/summary.csv) · [逐组年](20261125_cn_menu_overfit/walk_forward.csv) · [两条规则固定用在十组](20261125_cn_menu_overfit/fixed_rules.csv) |
