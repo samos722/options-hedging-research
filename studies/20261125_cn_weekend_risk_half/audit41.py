@@ -32,7 +32,7 @@ def edge(h, goal, units, band):
     return 100 * lots / units
 
 
-def reference(z, ids, phase, period, action, gap, daily):
+def reference(z, ids, phase, period, action, gap, daily, overlay=None):
     h = np.zeros(len(ids))
     last_quote = np.zeros(len(ids))
     last_goal = np.zeros(len(ids))
@@ -103,6 +103,8 @@ def reference(z, ids, phase, period, action, gap, daily):
             peak = max(peak, count)
             early += count < len(ids) // 2
             total += 1
+        if overlay is not None and t < z.dt - z.start:
+            q = overlay.adjust(h, q, goal, mid, units, signal & ~final)
         limits = z.p.limit[z.ii[t], z.valid[ids]]
         reject = q * limits > 0.0
         blocked += np.count_nonzero(reject)
@@ -120,6 +122,8 @@ def reference(z, ids, phase, period, action, gap, daily):
             * np.minimum(1.0, part / np.sqrt(0.001))
         ).sum()
         h += q
+        if overlay is not None and t < z.dt - z.start:
+            overlay.measure(h, goal, mid, signal & ~final)
         opened |= trade
         prev[alive], prevheld[alive] = price[alive], h[alive]
         if is_week:

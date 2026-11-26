@@ -39,6 +39,7 @@ FILTERED_LIBRARY = STUDIES / "20261125_cn_filtered_library"
 RULE_PARAMETERS = STUDIES / "20261125_cn_rule_parameters"
 FACTORIAL_GRID = STUDIES / "20261125_cn_factorial288"
 WEEKEND_SCHEDULE = STUDIES / "20261125_cn_weekend_risk_half"
+BETA_LIMITS = STUDIES / "20261125_cn_beta_limits"
 
 
 def rows(path):
@@ -48,11 +49,12 @@ def rows(path):
 
 def status():
     """Show only the current stock-only recommendations and explicitly mark daily fallbacks."""
-    print("当前纯股票推荐（41 号），12 种周期与动作各测两种排班，周末逐只重排，最多额外调半本。")
-    for row in rows(WEEKEND_SCHEDULE / "picks.csv"):
-        result = "无合格替代，沿用每日" if row["qualified"] == "0" else "13/13 起息年双过"
-        print(f'  {row["name"]} | {row["id"]} | {row["operation"]} | '
-              f'较每日 {float(row["chosen_gain_bp"]):+.2f} bp | {result}')
+    print("当前纯股票推荐（42 号），24 条错峰与周末规则各测整本 beta 限额开关，共 48 个候选。")
+    for row in rows(BETA_LIMITS / "picks.csv"):
+        result = "无合格替代，沿用每日" if row["base"] == "daily" else "13/13 起息年双过"
+        overlay = "关" if row["setting"] == "off" else row["setting"]
+        print(f'  {row["name"]} | {row["base"]} | {row["operation"]} | beta 限额{overlay} | '
+              f'较每日 {float(row["gain_vs_daily_bp"]):+.2f} bp | {result}')
 
 
 def historical_status():
@@ -457,6 +459,7 @@ def check_book_cases():
 
 def check(local, books=False):
     extra = ["--local"] if local else []
+    subprocess.run([sys.executable, str(BETA_LIMITS / "check42.py")], check=True)
     subprocess.run([sys.executable, str(WEEKEND_SCHEDULE / "check41.py")], check=True)
     subprocess.run([sys.executable, str(FACTORIAL_GRID / "check40.py"), *(["--books"] if books else [])], check=True)
     subprocess.run([sys.executable, str(ROOT / "maintenance/workspace.py"), "check", *extra], check=True)

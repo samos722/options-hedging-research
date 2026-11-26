@@ -52,14 +52,31 @@ __device__ double rounded(double q, double h, double units) {
     lots = -fmin(lots, floor(h * units / 100. + 1e-9));
   return 100. * lots / units;
 }
+#ifdef DAILY_BETA
+#include "overlay.cuh"
+#define EXTRA_ARGS , const double *beta, double *metrics, int frozen, int live
+#define FORWARD_ARGS , beta, metrics, frozen, live
+#else
+#define EXTRA_ARGS
+#define FORWARD_ARGS
+#endif
 template <int S>
 __device__ void simulate(const double *data, const double *cov,
                          const int *phase, const int *week, double *cash,
-                         float *overnight, int days, int n, int nw) {
+                         float *overnight, int days, int n, int nw EXTRA_ARGS) {
   constexpr int pad = 32 * S;
   int lane = threadIdx.x & 31,
       r = blockIdx.x * (blockDim.x / 32) + threadIdx.x / 32, b = blockIdx.y;
-  int a = r / 2 % 3, pi = r / 6, period = 5 * (1 + pi), arm = r % 2;
+#ifdef DAILY_BETA
+  constexpr int policies = 29;
+  if (r >= policies) return;
+  int rule = r < 24 ? r : frozen;
+  BetaLimit<S> limit(beta + b*n,n,lane,r);
+#else
+  constexpr int policies = 24;
+  int rule = r;
+#endif
+  int a = rule / 2 % 3, pi = rule / 6, period = 5 * (1 + pi), arm = rule % 2;
   double h[S] = {}, lastpx[S] = {}, lastgoal[S] = {}, cost = 0., impact = 0.,
          fund = 0., stock = 0.;
   bool opened[S] = {}, retry[S] = {};
@@ -147,6 +164,9 @@ __device__ void simulate(const double *data, const double *cov,
         }
       }
     }
+#ifdef DAILY_BETA
+    if (t < live) limit.adjust(row,h,ord);
+#endif
     double overnight_pnl = 0.;
     for (int s = 0; s < S; s++) {
       const double *p = row + 32 * s;
@@ -172,10 +192,13 @@ __device__ void simulate(const double *data, const double *cov,
       if (w >= 0)
         overnight_pnl += (h[s] - p[DAILY * pad]) * p[GAP * pad];
     }
+#ifdef DAILY_BETA
+    if (t < live) limit.measure(row,h,n);
+#endif
     if (w >= 0) {
       overnight_pnl = sumwarp(overnight_pnl);
       if (lane == 0)
-        overnight[(b * 24 + r) * nw + w] =
+        overnight[(b * policies + r) * nw + w] =
             (float)(overnight_pnl * (10000. / n));
     }
   }
@@ -188,7 +211,10 @@ __device__ void simulate(const double *data, const double *cov,
   stock = sumwarp(stock);
   left = sumwarp(left);
   if (lane == 0) {
-    double *o = cash + (b * 24 + r) * 4;
+    double *o = cash + (b * policies + r) * 4;
+#ifdef DAILY_BETA
+    limit.save(metrics + (b * policies + r) * 3);
+#endif
     o[0] = cost;
     o[1] = impact;
     o[2] = fund;
@@ -198,8 +224,8 @@ __device__ void simulate(const double *data, const double *cov,
 #define ENTRY(name, s)                                                         \
   extern "C" __global__ void name(const double *t, const double *c,            \
                                   const int *p, const int *w, double *out,     \
-                                  float *o, int d, int n, int nw) {            \
-    simulate<s>(t, c, p, w, out, o, d, n, nw);                                 \
+                                  float *o, int d, int n, int nw EXTRA_ARGS) { \
+    simulate<s>(t, c, p, w, out, o, d, n, nw FORWARD_ARGS);                    \
   }
 ENTRY(sim50, 2)
 ENTRY(sim100, 4)

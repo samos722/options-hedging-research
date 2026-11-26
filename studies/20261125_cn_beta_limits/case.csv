@@ -1,0 +1,2 @@
+group,month,book_one_based,base,trade_date,next_open,residual_before_overlay_pct,planned_residual_pct,executed_residual_pct,base_executed_residual_pct,changed_stock_orders,planned_changed_names,blocked_sell_names,stock_weekend_pnl_change_bp,incremental_fee_bp,largest_stock,largest_stock_share_change,largest_stock_open_return,largest_stock_pnl_bp
+r100,201506,1,15DR,2015-06-26,2015-06-29,-1.9005773577066003,-0.7481839577006326,-6.195382139115831,-6.31865374913548,7,84,77,-0.5143666666666676,0.012456855398431117,000423,-2900,0.027992277992278145,-0.14016666666666738
