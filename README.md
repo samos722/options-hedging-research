@@ -1,5 +1,7 @@
 # 卖出个股 call 的组合对冲研究
 
+[28 号机制归因](studies/20261125_cn_mechanisms/results.md)核对 WW 到边和全回 Delta 的差别、错峰的成交与尾部作用、相关性选股的预测力，以及 ETF 的实际风险抵消。[打印版](deliverables/28_cn_mechanisms.pdf)
+
 [27 号十组推荐表和逐股案例](studies/20261125_cn_book_cases/results.md)把每组的收益与风险追到具体账本。每组各有一个领先和一个落后案例，列出规则相对每日实际多持或少持的股数、调仓后的涨跌、持仓损益、节费与两种尾部。[可打印报告](deliverables/27_cn_book_cases.pdf)
 
 要看每组具体跟踪哪一条规则，见 [26 号十组交易说明](deliverables/26_cn_portfolio_picks.pdf)。每组固定一条可解释的候选，按修正面板核对年度均值和尾部，并列出节费、持仓差及整月重抽结果。[固定选择与依据](studies/20261125_cn_portfolio_picks/results.md)

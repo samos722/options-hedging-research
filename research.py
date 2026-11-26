@@ -33,6 +33,7 @@ TAIL_FRONTIER = STUDIES / "20261124_cn_tail_frontier"
 FULL_LIBRARY = STUDIES / "20261124_cn_full_library"
 PORTFOLIO_PICKS = STUDIES / "20261125_cn_portfolio_picks"
 BOOK_CASES = STUDIES / "20261125_cn_book_cases"
+MECHANISMS = STUDIES / "20261125_cn_mechanisms"
 
 
 def rows(path):
@@ -42,6 +43,9 @@ def rows(path):
 
 def status():
     """Current fixed rules that passed every issuance year against the board-lot daily benchmark."""
+    rank = next(r for r in rows(MECHANISMS / "industrial_summary.csv") if r["metric"] == "advantage_net_bp")
+    print(f'Report 28: controlled tests of bands, scheduling and dependence. Same-count industrial '
+          f'stock selection adds {float(rank["mean"]):.3f} bp per book versus uniform selection.')
     metrics = rows(BOOK_CASES / "metrics.csv")
     tails = [float(r["paired_es_bp"]) for r in metrics]
     print(f"Report 27: {len(metrics)} fixed rules, 20 cases traced to actual constituents. "
@@ -442,6 +446,23 @@ def check(local, books=False):
     subprocess.run([sys.executable, str(ROOT / "maintenance/workspace.py"), "check", *extra], check=True)
     subprocess.run([sys.executable, str(FULL_LIBRARY / "check23.py")], check=True)
     check_book_cases()
+    curves = rows(MECHANISMS / "path_summary.csv")
+    assert len(curves) == 10
+    for row in curves:
+        assert isclose(float(row["stock"]), float(row["inherited"])+float(row["changed"]), abs_tol=1e-7)
+        assert isclose(float(row["changed"]), sum(float(row[k]) for k in ("reversal","continuation","other_new")), abs_tol=1e-7)
+    controlled = {r["group"]:r for r in rows(MECHANISMS / "clock_controls.csv") if r["rule"] == "stagger_WW"}
+    annual_etf = [r for r in rows(MECHANISMS / "etf_annual_books.csv") if r["year"] == "all"]
+    assert len(controlled) == 2 and len(annual_etf) == 3
+    for r in rows(MECHANISMS / "pairwise_months.csv"):
+        assert isclose(float(r["low_corr_net_bp"]) - float(r["random_expected_net_bp"]),
+                       float(r["low_minus_random_net_bp"]), abs_tol=1e-7)
+    for row in annual_etf:
+        assert isclose(float(row["stock_only_mean_vs_daily_bp"]) + float(row["etf_net_bp"]),
+                       float(row["overlay_mean_vs_daily_bp"]), abs_tol=1e-7)
+        if row["group"] in controlled:
+            assert isclose(float(controlled[row["group"]]["paired_vs_daily_es_bp"]),
+                           float(row["stock_only_net_tail_vs_daily_bp"]), abs_tol=1e-7)
     check_tail_frontier()
     annual_new = defaultdict(list)
     for r in rows(TAIL_REPAIR / "annual.csv"):
