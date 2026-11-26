@@ -4,7 +4,7 @@
 
 | 研究 | 回答什么 | 结论入口 |
 |---|---|---|
-| [随机 100 停用 ETF 后的推荐](20261125_cn_random100_stock_only/results.md) | 在原库纯股票规则和新增错峰周期中择一，核对普通行情和反弹亏差 | [报告](../deliverables/31_cn_random100_stock_only.pdf) · [纯股票同口径排名](20261125_cn_random100_stock_only/stock_only.csv) |
+| [随机 100 停用 ETF 后的推荐](20261125_cn_random100_stock_only/results.md) | 在原库纯股票规则和新增错峰周期中择一，核对普通行情和反弹亏差 | [报告](../deliverables/31_cn_random100_stock_only.pdf) · [纯股票同口径排名](20261125_cn_random100_stock_only/stock_only.csv) · [1–30 日周末开关图表](../deliverables/31_cn_random100_frequency.pdf) |
 | [27 号的独立核查](20261125_cn_book_cases_check/results.md) | 27 号的十行表、归因和案例对不对；股票价差到底依赖什么 | [逐项核对](20261125_cn_book_cases_check/attribution_check.csv) · [按涨跌幅分档](20261125_cn_book_cases_check/buckets.csv) · [打乱日序](20261125_cn_book_cases_check/shuffle.csv) |
 | [随机 100 的周期、周末 WW 与创业板 ETF](20261125_cn_random100_grid/results.md) | 1–30 日各四种开关，哪些周期过年度门槛，盈亏来自哪笔股票和 ETF 交易 | [PDF](../deliverables/29_cn_random100_grid.pdf) · [120 格结果](20261125_cn_random100_grid/grid_summary.csv) · [ETF 持仓与空仓时段的损益](20261125_cn_random100_grid/case_holding_cash.csv) · [涨停成交压力](20261125_cn_random100_grid/stress_summary.csv) |
 | [WW 带、错峰与相关性假设](20261125_cn_mechanisms/results.md) | 从交易成本、反转和分散风险的理论预期出发，用同账对照检验各机制 | [报告](../deliverables/28_cn_mechanisms.pdf) · [同频时钟](20261125_cn_mechanisms/clock_controls.csv) · [工业选股预测力](20261125_cn_mechanisms/industrial_summary.csv) |
