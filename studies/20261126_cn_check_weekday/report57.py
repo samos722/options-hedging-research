@@ -125,6 +125,24 @@ def main():
     for d, r in dm.iterrows():
         w(f"| 周{d} | {int(r.days)} | {f(r.mean_bp)} | {r.sd_pct:.2f}% | {r.share_of_squares:.0%} | {f(r.next_day_corr, 2)} | {int(r.big_days)} | {f(r.next_after_big_pct, 2)}% |")
     w("\n周四到周五、周五到周一是延续的，周二到周三、周三到周四是反转的。这是样本内的描述，没有做显著性检验，也没有分时期看是否稳定。\n")
+    if (HERE / "years.csv").exists():
+        y = pd.read_csv(HERE / "years.csv")
+        cells = y.pivot_table(index=["group", "year"], columns="day", values="gain")[week]
+        avg = y.groupby(["year", "day"]).gain.mean().unstack()[LABEL]
+        my = pd.read_csv(HERE / "market_years.csv")
+        fm = my[(my.day == "五") & (my.year <= 2025)].set_index("year")
+        top = fm.product_bp.sort_values(ascending=False).head(2)
+        w("## 事后补充：分起息年\n")
+        w("这一节不在方案内，由 years57.py 生成。十组平均的净增，按起息年：\n")
+        w("| 起息年 | 末 | 周一 | 周二 | 周三 | 周四 | 周五 |")
+        w("|---|---:|---:|---:|---:|---:|---:|")
+        for year, r in avg.iterrows():
+            w(f"| {year} | " + " | ".join(f(r[d]) for d in LABEL) + " |")
+        diff = (cells["五"] - cells["一"]).groupby("year").mean()
+        w(f"\n- **周五好于周一是稳定的。** 十组 × 13 年共 130 格里 {int((cells['五'] > cells['一']).sum())} 格成立，十组平均的差每年都是正的，{diff.min():.0f} 到 {diff.max():.0f} bp。")
+        w(f"- **周五是五天里最好的，并不稳定。** 130 格里只有 {int((cells.idxmax(axis=1) == '五').sum())} 格周五最高；周五好于周三的有 {int((cells['五'] > cells['三']).sum())} 格。")
+        w(f"- **周五到周一的相关系数在 2013 至 2025 年里有 {int((fm.next_day_corr > 0.05).sum())} 年高于 0.05**，最低是 {int(fm.next_day_corr.idxmin())} 年的 {f(fm.next_day_corr.min(), 2)}。"
+          f"但量级很集中：周五与下周一涨跌的乘积之和，{int(top.index[0])} 年和 {int(top.index[1])} 年两年占 13 年合计的 {top.sum() / fm.product_bp.sum():.0%}。\n")
     w("## 我的看法\n")
     w("1. **用户的猜测是对的，我之前的判断是错的。** 周末检查起作用，不只是因为“每周清一次”，检查日的位置本身就值几十个 bp。")
     w("2. **周一查比完全不查还差。** 52 号里无保护的规则十组净增是 37 到 55 bp，周一查只有 −23 到 −3 bp。检查本身没有害处，害处在于它把一周里仓差最小的时刻放在了周一收盘，而把最大的仓差留给了周五到周一。")
