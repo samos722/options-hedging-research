@@ -4,6 +4,7 @@
 
 | 研究 | 回答什么 | 结论入口 |
 |---|---|---|
+| [60 号 · 每周查几次按每只股票的 Gamma 定](20261126_cn_gamma_checks/results.md) | 周三只查偏差速度高的股票，能不能替代周三全查，得到按股票特征自动定制的规则 | [各组各设置](20261126_cn_gamma_checks/metrics.csv) · [周三占比](20261126_cn_gamma_checks/shares.csv) |
 | [61 号 · 检查日直接全部回 Delta](20261126_cn_check_to_delta/results.md) | 周三和周末直接回 Delta 是否比查 WW 带好；去掉各组的排期会怎样 | [全表](20261126_cn_check_to_delta/metrics.csv) · [对账](20261126_cn_check_to_delta/reconciliation.csv) |
 | [59 号 · 带宽按每只股票自己的交易成本定](20261126_cn_stock_cost_band/results.md) | 不按组挑规则，改用一个以个股成本为输入的公式来定带宽，能不能得到有用的定制 | [各组各设置](20261126_cn_stock_cost_band/metrics.csv) · [各组的倍数](20261126_cn_stock_cost_band/multiples.csv) |
 | [58 号 · 周三和周末都按风险贡献选股](20261126_cn_risk_twice/results.md) | 按风险贡献选股做成一周两次，与一周两次查 WW 带正面比较 | [全表](20261126_cn_risk_twice/metrics.csv) · [对账](20261126_cn_risk_twice/reconciliation.csv) |
