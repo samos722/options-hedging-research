@@ -4,6 +4,7 @@
 
 | 研究 | 回答什么 | 结论入口 |
 |---|---|---|
+| [52 号 · 各组合的尾部保护规则](20261126_cn_tail_protection/results.md) | 各组用自己的对冲间隔时，八种尾部保护哪种有效，训练期选出来的在留出期是否站得住 | [净增与尾部图](20261126_cn_tail_protection/frontier.png) · [十组入选](20261126_cn_tail_protection/picks.csv) · [全表](20261126_cn_tail_protection/metrics.csv) · [对账](20261126_cn_tail_protection/reconciliation.csv) |
 | [51 号 · 方差比与理论上的最优对冲间隔](20261126_cn_variance_ratio/results.md) | 十个组合的方差比是多少，按理论各自该多久对冲一次，理论与回测对不对得上 | [方差比图](20261126_cn_variance_ratio/variance_ratio.png) · [预测与回测图](20261126_cn_variance_ratio/net_gain.png) · [最优间隔](20261126_cn_variance_ratio/optimum.csv) · [与回测比较](20261126_cn_variance_ratio/validation.csv) |
 | [50 号 · 周末加查数量与净 beta 定参](20261126_cn_weekend_beta_size/results.md) | 六档周末上限与六档净 beta 联合选择，早年锁定后实际成交几只、后五年能否守住尾部 | [逐组冻结结果](20261126_cn_weekend_beta_size/picks.csv) · [参数图](20261126_cn_weekend_beta_size/grid.png) · [相邻档配对](20261126_cn_weekend_beta_size/tradeoffs.csv) |
 | [49 号 · 历史留出期的两种 beta](20261126_cn_beta_holdout/results.md) | 固定早年选定的其他参数，账本 beta 与沪深 300 beta 在收益、同账尾均和原年度门槛上各有何差别 | [十组固定参数](20261126_cn_beta_holdout/frozen.csv) · [完整 480 对](20261126_cn_beta_holdout/pairs.csv) |
