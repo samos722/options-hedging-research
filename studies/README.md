@@ -4,6 +4,7 @@
 
 | 研究 | 回答什么 | 结论入口 |
 |---|---|---|
+| [55 号 · 信息技术与外围市场](20261126_cn_overseas_trigger/results.md) | 信息技术是否更受外围影响，外围大幅波动日加查一次能否改善尾部 | [外围与各组的关系](20261126_cn_overseas_trigger/link.csv) · [相对一周两次的变化](20261126_cn_overseas_trigger/effect.csv) · [触发日](20261126_cn_overseas_trigger/triggers.csv) |
 | [54 号 · 同一种保护，按组合取不同的力度](20261126_cn_protection_dial/results.md) | 把日历检查做成九档力度，按尾部预算各组各选是否比十组统一一档好 | [各组入选与统一档](20261126_cn_protection_dial/picks.csv) · [全表](20261126_cn_protection_dial/metrics.csv) · [预算敏感性](20261126_cn_protection_dial/budgets.csv) · [对账](20261126_cn_protection_dial/reconciliation.csv) |
 | [53 号 · 从理论出发的第二批尾部保护](20261126_cn_protection_theory/results.md) | 在周末检查之上再加八种有理论依据的保护哪种有用，周末检查为什么有效 | [净增与尾部图](20261126_cn_protection_theory/frontier.png) · [十组入选](20261126_cn_protection_theory/picks.csv) · [相对周末检查的变化](20261126_cn_protection_theory/effect.csv) · [按周几的次日关系](20261126_cn_protection_theory/weekday.csv) |
 | [52 号 · 各组合的尾部保护规则](20261126_cn_tail_protection/results.md) | 各组用自己的对冲间隔时，八种尾部保护哪种有效，训练期选出来的在留出期是否站得住 | [净增与尾部图](20261126_cn_tail_protection/frontier.png) · [十组入选](20261126_cn_tail_protection/picks.csv) · [全表](20261126_cn_tail_protection/metrics.csv) · [对账](20261126_cn_tail_protection/reconciliation.csv) |
