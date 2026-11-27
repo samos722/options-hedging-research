@@ -1,0 +1,11 @@
+group,budget_10,budget_15,budget_20,budget_30
+r50,3x0.5,2x0.5,2x0.5,2x0.5
+r100,2x0.5,2x0.5,2x0.5,2x0.5
+large,2x2,2x2,2x2,2x2
+small,2x0.5,2x0.5,2x0.5,2x0.5
+highvol,2x2,2x2,2x2,2x2
+lowvol,2x0.5,2x0.5,2x0.5,2x0.5
+C03,2x0.5,2x0.5,2x0.5,2x0.5
+C08,2x2,2x2,2x2,1x2
+C02,3x0.5,3x1,3x1,2x0.5
+C04,3x0.5,3x0.5,2x0.5,2x0.5
