@@ -4,6 +4,7 @@
 
 | 研究 | 回答什么 | 结论入口 |
 |---|---|---|
+| [59 号 · 带宽按每只股票自己的交易成本定](20261126_cn_stock_cost_band/results.md) | 不按组挑规则，改用一个以个股成本为输入的公式来定带宽，能不能得到有用的定制 | [各组各设置](20261126_cn_stock_cost_band/metrics.csv) · [各组的倍数](20261126_cn_stock_cost_band/multiples.csv) |
 | [58 号 · 周三和周末都按风险贡献选股](20261126_cn_risk_twice/results.md) | 按风险贡献选股做成一周两次，与一周两次查 WW 带正面比较 | [全表](20261126_cn_risk_twice/metrics.csv) · [对账](20261126_cn_risk_twice/reconciliation.csv) |
 | [56 号 · 用宏观状态决定周三查不查](20261126_cn_macro_states/results.md) | 八个状态变量里哪些能用更少的周三检查拿到大部分尾部改善，外部宏观变量有没有用 | [十组平均](20261126_cn_macro_states/pooled.csv) · [全表](20261126_cn_macro_states/metrics.csv) · [状态逐日取值](20261126_cn_macro_states/states.csv) · [随机抽样](20261126_cn_macro_states/random_draws.csv) |
 | [57 号 · 每周一次的检查放在星期几](20261126_cn_check_weekday/results.md) | 周末检查的好处是来自每周清一次，还是来自检查日在周末之前 | [各组各检查日](20261126_cn_check_weekday/weekdays.csv) · [大盘按星期几](20261126_cn_check_weekday/market_weekdays.csv) · [对账](20261126_cn_check_weekday/reconciliation.csv) |
