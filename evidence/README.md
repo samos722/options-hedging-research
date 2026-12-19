@@ -1,6 +1,6 @@
 # 数据字典和恢复步骤
 
-[项目首页](../README.md) · [答辩对照](review.md) · [复核方法](checks.md) · [原研究文件索引](inventory.csv) · [下载私有附件](https://github.com/samos722/options-hedging-research/releases/tag/research-75a0650-v1)
+[项目首页](../README.md) · [答辩对照](review.md) · [复核方法](checks.md) · [原研究文件索引](inventory.csv) · [下载数据附件](https://github.com/samos722/options-hedging-research/releases/tag/research-75a0650-v1)
 
 ## 怎么从结论查回账本
 
@@ -44,7 +44,7 @@
 
 ## 最短复算路径
 
-在已获访问权并登录 GitHub CLI 的环境中，从仓库根目录运行。建议 Python 3.12，恢复仅使用标准库，汇总只依赖 NumPy。目标文件系统需支持硬链接，例如 NTFS。若已有同名文件且内容不同，程序会保留原件并报错。
+可在发布页直接下载 ZIP，放到仓库根目录下的 downloads 文件夹，跳过 gh 命令。也可以登录 GitHub CLI 后从仓库根目录执行以下命令。建议 Python 3.12，恢复仅使用标准库，汇总只依赖 NumPy。目标文件系统需支持硬链接，例如 NTFS。若已有同名文件且内容不同，程序会保留原件并报错。
 
 ```powershell
 gh release download research-75a0650-v1 -R samos722/options-hedging-research -p "04-*.zip" -D downloads
