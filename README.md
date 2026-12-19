@@ -1,4 +1,47 @@
-# 卖出个股 call 的组合对冲研究
+# 少调仓对冲研究 · 从个股 Call 到组合与雪球
+
+**卖出期权以后，哪些仓位可以等，哪些风险需要整本一起管？** 这项研究把少调仓相对每日 Delta 对冲的净改善拆成节费、股票持仓损益差和融资差，再查最差一批账会损失多少。十组 Call 的历史账支持把周三和每周最后一个交易日作为关键对照。按行业定制间隔的额外价值仍缺证据。
+
+[研究脉络与答辩复核](evidence/review.md) · [75 个目录逐项导读](evidence/studies.md) · [答辩 PPT](deliverables/defense_call_snowball_1205.pptx) · [数据下载](https://github.com/samos722/options-hedging-research/releases/tag/research-75a0650-v1) · [数据字典与复算](evidence/README.md)
+
+## 直接看数据
+
+| 想核对什么 | 从哪里开始 |
+|---|---|
+| 答辩中每组 Call 和雪球的收益、节费和最差年份 | [PPT 第 17、32 页的 20 行原表转录](evidence/defense.csv) |
+| 哪些规则能经受逐年检验 | [28 项汇总](evidence/summary.csv) · [十组全期 280 行](evidence/full.csv) · [逐年 3,640 行](evidence/annual.csv) · [逐月 43,120 行](evidence/monthly.csv) |
+| 原始输入是否可靠 | [963 只股票年度核对](evidence/years.csv) · [逐股逐年](evidence/stock_years.csv) · [000998 修正记录](evidence/panel_fix.md) |
+| 哪笔交易造成了差额 | [27 号逐股案例](studies/20261125_cn_book_cases/results.md) · [43 号持仓差分解](studies/20261125_cn_reversal_split/results.md) · [现金账复核范围](evidence/checks.md) |
+| 找代码、报告、原始文件 | [研究索引](studies/README.md) · [报告目录](deliverables/README.md) · [历代版本与文献](evidence/library.md) · [附件内文件清单](evidence/files.csv) |
+
+## 哪个取舍最重要
+
+以 14:30 信号、收盘交易的 Call 账为例，十组等权，单位为整本名义金额的 bp。全部差值相对每日逐股 Delta。通过次数按十组、13 个起息年分别计数。
+
+| 策略 | 平均净增 | 其中节费 | 同账差额最差 5% 的均值 | 年度双过 |
+|---|---:|---:|---:|---:|
+| C1 每周末全回 Delta | +83.21 | 12.03 | −55.38 | 114/130 |
+| C2 周三和周末全回 | +67.37 | 8.07 | −16.07 | 128/130 |
+| D2 在 C2 上增加各组 7 至 11 个报价日的错峰排期 | +53.48 | 7.01 | −14.28 | 130/130 |
+| 62 号统一 11 日错峰，另加周三和周末全回 | +55.90 | 7.18 | −15.57 | 130/130 |
+
+从 C1 到 C2，多一次周三检查平均少赚 15.84 bp，但同账落后最重的 5% 平均少落后 39.31 bp。C2 仍有两次年度尾部未通过，分别是 2019 年可选消费 50 和 2024 年高成交额 100。统一 11 日也能全部通过，这是事后对照。重复使用历史样本限制了外推能力。
+
+**答辩的交易时钟和条款有变化。** 上表只覆盖仓库中的 Call 现金账。答辩采用收盘信号和收盘成交，并调整了终止条款。雪球有研究材料和估值表，缺少与最终方案逐笔对应的成交账，不能据此声称复现了答辩结果。
+
+## 项目怎样走到这里
+
+1. [带教原话](docs/带教的话.md)和[方法要求](docs/研究方法与要求.md)记录了单合约阶段的风险约束、带宽和预测探索。清理前的日志与代码保存在 [pre-prune-20261124](https://github.com/samos722/options-hedging-research/tree/pre-prune-20261124)。
+2. [组合目标](docs/GOAL.md)把问题转到整本账。先让策略和每日基准使用相同合约，再分别考察均值、各自尾部和同账亏差。[25 号修正](studies/20261125_cn_factor_fix/results.md)是核对跨版本差异的起点。
+3. [40 号统一网格](studies/20261125_cn_factorial288/results.md)和[44 号因子比较](studies/20261125_cn_module96/results.md)给出早期菜单。此后研究转向收益来源、[方差比](studies/20261126_cn_variance_ratio/results.md)、[保护方式](studies/20261126_cn_tail_protection/results.md)和[检查日选择](studies/20261126_cn_check_weekday/results.md)。
+4. 两个 61 号分别检验[直接全回 Delta](studies/20261126_cn_check_to_delta/results.md)与[按 Gamma 挑选名单](studies/20261126_cn_low_gamma_check/results.md)。[62 号](studies/20261126_cn_interval_placebo/results.md)进一步发现统一间隔也能达到逐年门槛。继续研究前请读[交接](HANDOFF.md)，命令 `research.py status` 仍显示 44 号阶段。
+5. [答辩复核](evidence/review.md)把这些结果与雪球正负 Gamma 分日、周三额外保护逐项对照。下一步要固定时钟和条款，在交易量接近的条件下比较指定名单和随机名单。
+
+---
+
+## 原研究仓库说明与阶段性推荐
+
+下文保留自 `75a0650`。其中“当前”指各阶段写作时点。行情和缓存在本私有仓库的 Releases 中单独保存，克隆代码后按[恢复步骤](evidence/README.md)取用。
 
 **44 号当前十组推荐**用 25 号修正数据，分别把沪深 300 和本账等权篮子作为净 beta 因子。两套 96 格共 144 个不同候选，九组有规则通过全部 13 年门槛，原材料 50 沿用每日。高成交额 100 选沪深 300 限额（较每日 +27.36 bp），低波动 100 和工业 50 选账本限额（+22.25、+60.93 bp），其余六个通过组关闭限额。同设置的 480 对里，从账本换成沪深 300 后平均净增变化 −0.83 bp，相对每日的同账最差 5% 均值变化 −3.77 bp。[十组规则与尾部](studies/20261125_cn_module96/results.md) · [480 对归因](studies/20261125_cn_module96/beta_pairs.csv)
 

@@ -1,0 +1,6 @@
+project,source,commit
+deep-hedging-research,https://github.com/rotmanfinhub/deep-hedging-research.git,b4d031a185fe2547dd81ad7a67081f6dbe52c5bc
+gamma-vega-rl-hedging,https://github.com/rotmanfinhub/gamma-vega-rl-hedging.git,77dc48326da000d983b1fb750edb2177e38c75fd
+Hedging_Neural_Networks,https://github.com/weiguanwang/Hedging_Neural_Networks.git,79d4641daac31c50e131a7820bc347c2469e3ec3
+NoTransactionBandNetwork,https://github.com/pfnet-research/NoTransactionBandNetwork.git,c061a1a673a82d63278ba6a3a4bf869a615a6c48
+pfhedge,https://github.com/pfnet-research/pfhedge.git,1fc08c73756bc6350f6a66977a5be97497d3bca0

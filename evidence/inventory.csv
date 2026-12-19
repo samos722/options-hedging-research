@@ -1,0 +1,966 @@
+﻿相对 cms 路径,文件类型,字节数,计数,单位,章节、列名或顶层函数节选
+studies/README.md,.md,24015,16364,字符数,研究索引
+studies/20261123_cn_book_risk/annual.csv,.csv,961044,3250,数据行数,group / rule / year / books / tail_books / names / mean_cny / daily_mean_cny / cost_cny / daily_cost_cny / gain_cny / saved_cny / other_cny / tail_cny / daily_tail_cny / tail_gain_cny / tail_saved_cny / tail_other_cny / tail_same_books_saved_cny / tail_cost_mix_cny / common_tail_books / fills_per_name
+studies/20261123_cn_book_risk/decision_table.csv,.csv,6483,10,数据行数,group / rule / names / books / passed / periods / worst_year / worst_tail_bp / gain_cny / recent_gain_cny / saved_cny / recent_saved_cny / other_cny / recent_other_cny / tail_gain_cny / recent_tail_gain_cny / tail_saved_cny / recent_tail_saved_cny / tail_other_cny / recent_tail_other_cny / tail_same_books_saved_cny / recent_tail_same_book
+studies/20261123_cn_book_risk/engine.py,.py,9006,3,函数数,calendar_inputs / book_beta / portfolio
+studies/20261123_cn_book_risk/explain_gain.py,.py,6646,3,函数数,flows / month_rows / main
+studies/20261123_cn_book_risk/gain_attribution.csv,.csv,21294,140,数据行数,group / rule / names / year / gain_cny / stock_cny / financing_saved_cny / trading_saved_cny / reversal_5_cny / continuation_5_cny / unclassified_5_cny / more_stock_cny / less_stock_cny
+studies/20261123_cn_book_risk/paired_tail.csv,.csv,84456,1000,数据行数,group / rule / segment / books / mean_gain_bp / cost_saved_bp / paired_tail_bp / share_behind_daily / daily_cost_budget_bp / within_budget
+studies/20261123_cn_book_risk/paired_tail.py,.py,2487,2,函数数,size / calculate
+studies/20261123_cn_book_risk/protocol.md,.md,2050,817,字符数,整本风险与交易成本归因 · 预先锁定
+studies/20261123_cn_book_risk/publish.py,.py,19578,11,函数数,fmt / tables / segments_passed / Report / render / markdown
+studies/20261123_cn_book_risk/ranking.csv,.csv,137052,250,数据行数,group / rule / names / books / passed / periods / worst_year / worst_tail_bp / gain_cny / recent_gain_cny / saved_cny / recent_saved_cny / other_cny / recent_other_cny / tail_gain_cny / recent_tail_gain_cny / tail_saved_cny / recent_tail_saved_cny / tail_other_cny / recent_tail_other_cny / tail_same_books_saved_cny / recent_tail_same_book
+studies/20261123_cn_book_risk/README.md,.md,4665,2292,字符数,A 股十类组合的整本风险调仓 / 平均净 P&L 的来源 / 复算
+studies/20261123_cn_book_risk/replay_books.py,.py,9273,4,函数数,periodic / monthly / fixed_band / main
+studies/20261123_cn_book_risk/results.md,.md,4409,2301,字符数,A 股十类组合 · 少调仓的历史结果与证据等级 / 怎么读这张表 / 四条新规则
+studies/20261123_cn_book_risk/summarize.py,.py,6253,5,函数数,calculate / ranking / choose / save / main
+studies/20261123_cn_book_risk/verify.py,.py,8175,4,函数数,charges / cash_replay / check_month / check_scores
+studies/20261123_cn_lowvol_daily/annual.csv,.csv,14998,132,数据行数,year / rule / books / tail_books / daily_tail_cny / tail_cny / tail_gain_bp / mean_gain_bp / fees_saved_bp / fills_per_name
+studies/20261123_cn_lowvol_daily/holdout2012.csv,.csv,329,2,数据行数,year / rule / books / tail_books / daily_tail_cny / tail_cny / tail_gain_bp / mean_gain_bp / fees_saved_bp / fills_per_name
+studies/20261123_cn_lowvol_daily/protocol.md,.md,2246,962,字符数,低波动 100 只账的逐年尾部复核
+studies/20261123_cn_lowvol_daily/README.md,.md,858,491,字符数,A 股低波动组合的每日调仓替代
+studies/20261123_cn_lowvol_daily/recheck.py,.py,10627,8,函数数,rolled_delta / next_holding / ledgers / score_month / annual / write / fit / holdout
+studies/20261123_cn_lowvol_daily/results.md,.md,2047,1101,字符数,低波动组合的小额调仓复核
+studies/20261123_cn_lowvol_daily/selection.json,.json,81,,,
+studies/20261123_cn_lowvol_daily/summary.csv,.csv,820,11,数据行数,rule / pass_years / worst_tail_bp / mean_gain_bp / fees_saved_bp / fills_per_name / worst_year
+studies/20261123_cn_lowvol_rotation/coverage2025.csv,.csv,786,12,数据行数,month / inception / due / settled_books / scheduled_books / status / last_settlement
+studies/20261123_cn_lowvol_rotation/development.csv,.csv,6004,50,数据行数,period / rule / books / tail_books / daily_tail_cny / tail_cny / tail_gain_bp / mean_gain_bp / fees_saved_bp / fills_per_name / last_settlement
+studies/20261123_cn_lowvol_rotation/dynamic.py,.py,12614,9,函数数,fee / lot_order / linear_fee / weekday_target / separate / priority / book_risk / score / pd_anniversary_session
+studies/20261123_cn_lowvol_rotation/frozen.json,.json,113,,,
+studies/20261123_cn_lowvol_rotation/interim2025.csv,.csv,14114,120,数据行数,period / rule / books / tail_books / daily_tail_cny / tail_cny / tail_gain_bp / mean_gain_bp / fees_saved_bp / fills_per_name / last_settlement
+studies/20261123_cn_lowvol_rotation/later.csv,.csv,8381,70,数据行数,period / rule / books / tail_books / daily_tail_cny / tail_cny / tail_gain_bp / mean_gain_bp / fees_saved_bp / fills_per_name / last_settlement
+studies/20261123_cn_lowvol_rotation/protocol.md,.md,2976,1282,字符数,A 股低波动账的动态调仓与 2025 年核验
+studies/20261123_cn_lowvol_rotation/ranking.csv,.csv,2235,30,数据行数,rule / years / passed / worst_tail_bp / mean_gain_bp / fills_per_name / worst_year / year_range / frozen
+studies/20261123_cn_lowvol_rotation/README.md,.md,2728,1386,字符数,低波动 100 股组合的动态对冲 / 复算 / 来源
+studies/20261123_cn_lowvol_rotation/results.md,.md,4899,2518,字符数,低波动组合可以按 LPR 调整对冲节奏 / 其他动态规则 / 模型采用的费用
+studies/20261123_cn_lowvol_rotation/run.py,.py,6277,8,函数数,write / summarize / checked / old_years / ranking / develop / later / recent
+studies/20261123_cn_lowvol_rotation/sources.py,.py,11467,9,函数数,fetch / csi300_closes / market_inputs / verified_table / november_quotes / quote_history / extend_november / prepare_2025
+studies/20261123_cn_lowvol_rotation/verify.py,.py,4353,3,函数数,cash_books / verify_period / main
+studies/20261123_cn_portfolio_recommendations/annual.csv,.csv,826586,4576,数据行数,year / group / term / clock / rule / names / books / tail_books / daily_tail_cny / tail_cny / tail_gain_cny / tail_gain_bp / mean_cny / mean_gain_cny / mean_gain_bp / fills_per_name / last_final_cashflow / pass_tail
+studies/20261123_cn_portfolio_recommendations/audit.csv,.csv,5866,144,数据行数,month / archive / contracts / available_first_session / max_daily_error_bp / max_ww_gain_error_bp
+studies/20261123_cn_portfolio_recommendations/candidate_scores.csv,.csv,38376,384,数据行数,group / term / clock / rule / years / passed_years / mean_gain_bp / min_tail_gain_bp / mean_gain_cny / min_tail_gain_cny / average_fills_per_name
+studies/20261123_cn_portfolio_recommendations/coverage.csv,.csv,20308,576,数据行数,year / group / term / clock / months / books / unfinished_books
+studies/20261123_cn_portfolio_recommendations/evaluate.py,.py,12139,9,函数数,memberships / allocations / score_month / annual_scores / ranked / recommend / write / candidate_scores / run
+studies/20261123_cn_portfolio_recommendations/inputs.py,.py,9560,7,函数数,date_label / load_archive / save_month / market_week_ends / source_quotes / supplemental / build
+studies/20261123_cn_portfolio_recommendations/make_pdf.py,.py,10362,6,函数数,read_csv / report
+studies/20261123_cn_portfolio_recommendations/protocol.md,.md,3123,1149,字符数,A 股逐类组合推荐方案
+studies/20261123_cn_portfolio_recommendations/README.md,.md,2307,1282,字符数,A 股逐类组合的年度对冲推荐 / 复算
+studies/20261123_cn_portfolio_recommendations/recommendations.csv,.csv,11349,48,数据行数,group / term / clock / years / year_list / eligible_alternatives / recommended / mean_gain_bp / min_tail_gain_bp / min_tail_year / fills_per_name / daily_fills / frozen_2024 / training_years / frozen_2024_tail_bp / frozen_2024_mean_bp
+studies/20261123_cn_portfolio_recommendations/results.md,.md,5812,2925,字符数,首轮十二类 A 股组合推荐（历史记录） / 调仓做法 / 哪些结论对选择敏感 / 覆盖与解释
+studies/20261123_cn_portfolio_recommendations/simulator.py,.py,4523,2,函数数,contract_terms / path_ledgers
+studies/20261123_cn_portfolio_recommendations/verify.py,.py,4231,2,函数数,match_old_engine / match_annual
+studies/20261123_cn_portfolio_rotation/compare.py,.py,10198,12,函数数,write / baseline_2025 / monthly / period_rows / collect / historic / ranked / prior_picks / choices / develop / later / recent
+studies/20261123_cn_portfolio_rotation/coverage2025.csv,.csv,2779,108,数据行数,group / month / books / status
+studies/20261123_cn_portfolio_rotation/coverage_development.csv,.csv,13885,540,数据行数,group / month / books / status
+studies/20261123_cn_portfolio_rotation/coverage_later.csv,.csv,19429,756,数据行数,group / month / books / status
+studies/20261123_cn_portfolio_rotation/decision_table.csv,.csv,1920,10,数据行数,group / names / years / original / recommended / mean_gain_bp / prior_gain_bp / extra_cny / min_tail_bp / min_year / fills / frozen / frozen_years / frozen_passed / frozen_worst_bp / stage_mean / stage_tail / stage_vs_old / stage_tail_vs_old
+studies/20261123_cn_portfolio_rotation/development.csv,.csv,131885,945,数据行数,group / period / rule / names / books / tail_books / daily_tail_cny / tail_cny / tail_gain_bp / mean_cny / mean_gain_bp / fills_per_name / last_settlement
+studies/20261123_cn_portfolio_rotation/frozen.csv,.csv,149,9,数据行数,group / rule
+studies/20261123_cn_portfolio_rotation/interim2025.csv,.csv,313551,2268,数据行数,group / period / rule / names / books / tail_books / daily_tail_cny / tail_cny / tail_gain_bp / mean_cny / mean_gain_bp / fills_per_name / last_settlement
+studies/20261123_cn_portfolio_rotation/later.csv,.csv,184663,1323,数据行数,group / period / rule / names / books / tail_books / daily_tail_cny / tail_cny / tail_gain_bp / mean_cny / mean_gain_bp / fills_per_name / last_settlement
+studies/20261123_cn_portfolio_rotation/protocol.md,.md,2802,1098,字符数,深市各类股票组合的动态对冲比较 / 检验方法
+studies/20261123_cn_portfolio_rotation/publish.py,.py,11191,7,函数数,decisions / render
+studies/20261123_cn_portfolio_rotation/ranking.csv,.csv,11599,189,数据行数,group / rule / years / passed / mean_gain_bp / worst_tail_bp / fills
+studies/20261123_cn_portfolio_rotation/README.md,.md,2471,1357,字符数,A 股组合动态对冲推荐（上一轮） / 复算
+studies/20261123_cn_portfolio_rotation/recommendations.csv,.csv,1319,9,数据行数,group / names / years / original / recommended / mean_gain_bp / prior_gain_bp / extra_cny / min_tail_bp / min_year / fills / frozen / frozen_years / frozen_passed / frozen_worst_bp
+studies/20261123_cn_portfolio_rotation/results.md,.md,5565,2927,字符数,九类组合中，七类的历史推荐发生变化 / 如何切换 / 2025 年是单独的阶段比较
+studies/20261123_cn_portfolio_rotation/verify.py,.py,7008,3,函数数,book_cash / verify_books / verify_picks
+studies/20261124_audit/autocorrelation.csv,.csv,155,6,数据行数,lag / all_days / excluding_limit_closes
+studies/20261124_audit/input_checks.py,.py,4752,4,函数数,raw_quotes / rebuild / limit_flags / roster
+studies/20261124_audit/legacy_imports.py,.py,3037,2,函数数,present / scan
+studies/20261124_audit/legacy_missing_modules.csv,.csv,5086,107,数据行数,missing_module / importing_scripts / example_importer
+studies/20261124_audit/README.md,.md,1795,1078,字符数,全仓库核查 · 2026-11-24 / 复算
+studies/20261124_audit/results.md,.md,6281,3052,字符数,核查结果 · 2026-11-24 / A 股年度报告 / 美股十日窗口 / 研究过程与可复现性 / 本次修正了什么
+studies/20261124_audit/shuffle_test.csv,.csv,1719,36,数据行数,month / contracts / real_same_close_bp / real_next_close_bp / shuffled_same_close_bp / shuffled_next_close_bp
+studies/20261124_audit/shuffle_test.py,.py,3962,2,函数数,ledger / main
+studies/20261124_audit/us_main_table.py,.py,3548,7,函数数,windows / es95 / column / mean_t / es_change / bootstrap / main
+studies/20261124_cn_1430_data/assemble.py,.py,16717,11,函数数,by_code / static / keyed / pos / read / extract / minute_candidates / coefficients / reconcile / outputs
+studies/20261124_cn_1430_data/bulk.py,.py,6392,4,函数数,request / collect / run
+studies/20261124_cn_1430_data/checks.json,.json,1013,,,
+studies/20261124_cn_1430_data/clock_check.py,.py,3298,1,函数数,aggregate
+studies/20261124_cn_1430_data/make_workbook.mjs,.mjs,3681,,,
+studies/20261124_cn_1430_data/market_days.csv,.csv,37106,3372,数据行数,calendar_date
+studies/20261124_cn_1430_data/marks.py,.py,4595,4,函数数,prove / parse / archived / minute
+studies/20261124_cn_1430_data/plan_gaps.py,.py,1445,0,函数数,
+studies/20261124_cn_1430_data/protocol.md,.md,1141,491,字符数,963 只深市股票的 14:30 与收盘行情核对
+studies/20261124_cn_1430_data/recent_actions_checked.csv,.csv,467,5,数据行数,code / ex_date / previous_close / declared_cash / cash_for_ex_price / bonus_shares_per_share / factor_ratio / reference_ex_price
+studies/20261124_cn_1430_data/recent_archive.py,.py,2472,1,函数数,year
+studies/20261124_cn_1430_data/results.md,.md,8524,4766,字符数,963 只深市股票的前复权盘中价与收盘价 / 哪些日子只有收盘价 / 前复权基准 / 如何解释 14:30 / 交付和复算 / 2026-11-25 修正
+studies/20261124_cn_1430_data/sources.py,.py,5152,7,函数数,roster / record / public_api / login / frame / meta / get
+studies/20261124_cn_1430_data/stock_listings.csv,.csv,48960,963,数据行数,code / name / ipo / bao_daily / bao_30m / tencent
+studies/20261124_cn_1430_data/validate_actions.py,.py,2532,0,函数数,
+studies/20261124_cn_1430_data/verify.py,.py,7297,1,函数数,verify
+studies/20261124_cn_1430_data/workbook_data.py,.py,2385,1,函数数,
+studies/20261124_cn_1430_data/years.csv,.csv,1235,14,数据行数,year / sessions / pre_listing / suspended / partial_halt / eligible / paired / missing_1430 / missing_close / missing_factor / missing_either / close_bar_match / bar_label_disagree / legacy_pairs / added_pairs / stocks_with_gaps
+studies/20261124_cn_2014_2017/annual.csv,.csv,11959,20,数据行数,group / year / mass_sell / mass_buy / sell_bp / buy_bp / gap_bp / index_sell / index_buy / index_gap / mid_sell / mid_buy / mid_gap / finance / saved / observations / abs_return / gap_quotes / limit_quotes / normal_quotes / gap_steps / limit_steps / normal_steps / holding / gain / index_bp / mid_bp / post_sell_bp / post_buy_bp / avg_abs_m
+studies/20261124_cn_2014_2017/diagnose.py,.py,10131,5,函数数,side_paths / replay_month / write / main
+studies/20261124_cn_2014_2017/difference.csv,.csv,2317,10,数据行数,group / delta_gain / delta_holding / delta_saved / delta_gap / delta_finance / delta_index / delta_mid / sell_mass_effect / sell_return_effect / buy_mass_effect / buy_return_effect / common_names / overlap_weight / matched_2014 / matched_2017
+studies/20261124_cn_2014_2017/event_note.md,.md,605,211,字符数,月度归因后的补查
+studies/20261124_cn_2014_2017/figures.py,.py,11517,8,函数数,absolute / months / monthly_values / timeline / mechanism / concentration / appendix / main
+studies/20261124_cn_2014_2017/issuance.csv,.csv,13531,240,数据行数,group / issued / gain / holding / saved
+studies/20261124_cn_2014_2017/protocol.md,.md,2390,880,字符数,13 · 2014 与 2017 起息账的对冲差异
+studies/20261124_cn_2014_2017/realized.csv,.csv,192760,541,数据行数,group / year / realized_month / mass_sell / mass_buy / sell_bp / buy_bp / gap_bp / index_sell / index_buy / index_gap / mid_sell / mid_buy / mid_gap / finance / saved / observations / abs_return / gap_quotes / limit_quotes / normal_quotes / gap_steps / limit_steps / normal_steps / holding / gain / index_bp / mid_bp
+studies/20261124_cn_2014_2017/results.md,.md,6376,3139,字符数,13 · 为什么 2014 起息账明显胜过每日，而 2017 优势变小 / 起息年与实际行情 / 多留和少持的股票，接下来走得不一样 / 2015 年三季度决定了多大一部分差距 / 复算
+studies/20261124_cn_2025_breakdown/analyze.py,.py,6883,8,函数数,save / calendar_months / daily_dependence / by_year / efficiency / index_close / signals / main
+studies/20261124_cn_2025_breakdown/calendar_months.csv,.csv,8586,167,数据行数,calendar_month / sessions / live_contracts / holding_bp / financing_bp / saved_bp / net_bp
+studies/20261124_cn_2025_breakdown/dependence_by_year.csv,.csv,1008,14,数据行数,calendar_year / lag1 / lag2 / lag3 / lag4 / lag5 / lags_1_to_5 / limit_close_share / daily_volatility
+studies/20261124_cn_2025_breakdown/diagnose.py,.py,5169,3,函数数,trace / cohort / main
+studies/20261124_cn_2025_breakdown/efficiency_buckets.csv,.csv,1127,15,数据行数,period / bucket / contracts / efficiency / log_return / gain_bp / holding_bp / saved_bp / daily_cost_bp / share
+studies/20261124_cn_2025_breakdown/issuance_months.csv,.csv,8932,155,数据行数,month / contracts / gain_bp / holding_bp / saved_bp / efficiency / log_return / up_share
+studies/20261124_cn_2025_breakdown/protocol.md,.md,3068,1249,字符数,2025 年起息的账为什么失效 · 事前方案 / 要回答的问题 / 计算 / 核对 / 事前预期
+studies/20261124_cn_2025_breakdown/README.md,.md,1048,571,字符数,2025 年起息的账为什么失效 / 复算
+studies/20261124_cn_2025_breakdown/results.md,.md,7217,3971,字符数,2025 年的失效是持仓差连续 18 个月停止累积 / 失效发生在哪些月份 / 短期反转是否消失 / 行情结构还是规则本身 / 能否事前识别 / 事前预期对照 / 这意味着什么 / 核对与限制
+studies/20261124_cn_2025_breakdown/signal_months.csv,.csv,10118,163,数据行数, / holding_bp / net_bp / reversal_60d / index_return_60d / limit_share_20d / abs_index_return_60d / reversal_60d_tercile / index_return_60d_tercile / abs_index_return_60d_tercile / limit_share_20d_tercile
+studies/20261124_cn_2025_breakdown/signals.csv,.csv,454,4,数据行数,signal / rank_correlation_2013_24 / holding_bp_tercile1_2013_24 / holding_bp_tercile2_2013_24 / holding_bp_tercile3_2013_24 / rank_correlation_2025_26 / months_tercile1_2025_26 / months_tercile2_2025_26 / months_tercile3_2025_26
+studies/20261124_cn_963_intraday/all_rules.csv,.csv,1373297,5450,数据行数,group / rule / gain_bp / saved_bp / linear_saved_bp / impact_saved_bp / holding_bp / mean_cny / cost_cny / mean_pass_years / tail_pass_years / joint_years / worst_mean_bp / worst_tail_bp / worst_mean_year / worst_tail_year / years / books / eligible / family / saved_share_pct / gain_cny / saved_cny
+studies/20261124_cn_963_intraday/annual.csv,.csv,19540858,70850,数据行数,group / year / rule / books / tail_books / mean_cny / tail_cny / cost_cny / linear_cny / mean_cny_daily / tail_cny_daily / cost_cny_daily / linear_cny_daily / gain_bp / tail_gain_bp / saved_bp / linear_saved_bp / impact_saved_bp / holding_bp / mean_pass / tail_pass / joint
+studies/20261124_cn_963_intraday/assemble_funds.py,.py,6962,5,函数数,daily / archived / build / main
+studies/20261124_cn_963_intraday/book_cash.py,.py,5694,5,函数数,selected / assemble / main
+studies/20261124_cn_963_intraday/book_risk_cash.py,.py,11657,3,函数数,run / tape / main
+studies/20261124_cn_963_intraday/cache_paths.py,.py,815,1,函数数,main
+studies/20261124_cn_963_intraday/check_fund_quotes.py,.py,2129,1,函数数,check
+studies/20261124_cn_963_intraday/checks.json,.json,206,,,
+studies/20261124_cn_963_intraday/cohorts.py,.py,4724,3,函数数,load / prepare
+studies/20261124_cn_963_intraday/decisions.csv,.csv,3621,10,数据行数,group / rule / gain_bp / saved_bp / linear_saved_bp / impact_saved_bp / holding_bp / mean_cny / cost_cny / mean_pass_years / tail_pass_years / joint_years / worst_mean_bp / worst_tail_bp / worst_mean_year / worst_tail_year / years / books / eligible / family / saved_share_pct / gain_cny / saved_cny / passing / etf_passing / etf_rule / etf
+studies/20261124_cn_963_intraday/decode_fund.cjs,.cjs,1055,,,
+studies/20261124_cn_963_intraday/etf_attribution.csv,.csv,4710,52,数据行数,year / rule / books / gain_bp / saved_bp / tail_gain_bp / net_vs_stock_bp / cost_vs_stock_bp
+studies/20261124_cn_963_intraday/etf_attribution.py,.py,4608,1,函数数,main
+studies/20261124_cn_963_intraday/etf_minute_crosscheck.csv,.csv,3674,74,数据行数,code / year / date / source / price / tdx / tick_difference
+studies/20261124_cn_963_intraday/etf_quote_exceptions.csv,.csv,579,13,数据行数,code / date / source / volume
+studies/20261124_cn_963_intraday/etf_quote_years.csv,.csv,2786,74,数据行数,code / year / sessions / observed_1430 / HF_14:30 / Sina_14:30 / TDX_14:30 / halt / market_closed_1430 / missing / missing_valuation_close
+studies/20261124_cn_963_intraday/etf_replay.py,.py,5962,5,函数数,execute / weights / fund / monthly / main
+studies/20261124_cn_963_intraday/family_leaders.csv,.csv,24714,100,数据行数,group / rule / gain_bp / saved_bp / linear_saved_bp / impact_saved_bp / holding_bp / mean_cny / cost_cny / mean_pass_years / tail_pass_years / joint_years / worst_mean_bp / worst_tail_bp / worst_mean_year / worst_tail_year / years / books / eligible / family / saved_share_pct / gain_cny / saved_cny
+studies/20261124_cn_963_intraday/fund_coverage.csv,.csv,935,28,数据行数,etf / year / sessions / intraday_quote / prior_reference / early_close / suspended / missing / no_close_volume
+studies/20261124_cn_963_intraday/fund_inputs.py,.py,257,0,函数数,
+studies/20261124_cn_963_intraday/fund_minutes.py,.py,3115,4,函数数,session / download / decoder / main
+studies/20261124_cn_963_intraday/fund_tdx.py,.py,2081,1,函数数,minute
+studies/20261124_cn_963_intraday/inputs.sha256.json,.json,6189,,,
+studies/20261124_cn_963_intraday/inventory_attribution.csv,.csv,2379,24,数据行数,month / under_down / under_up / over_down / over_up / funding / saved
+studies/20261124_cn_963_intraday/market_sources.py,.py,2143,1,函数数,download
+studies/20261124_cn_963_intraday/panel.py,.py,5644,2,函数数,build
+studies/20261124_cn_963_intraday/passing.csv,.csv,14285,56,数据行数,group / rule / gain_bp / saved_bp / linear_saved_bp / impact_saved_bp / holding_bp / mean_cny / cost_cny / mean_pass_years / tail_pass_years / joint_years / worst_mean_bp / worst_tail_bp / worst_mean_year / worst_tail_year / years / books / eligible / family / saved_share_pct / gain_cny / saved_cny
+studies/20261124_cn_963_intraday/position_example.csv,.csv,1021,16,数据行数,date / code / raw_close / daily_shares / candidate_shares / chosen_path
+studies/20261124_cn_963_intraday/protocol.md,.md,1744,676,字符数,963 只、十类组合的盘中 Delta 对冲
+studies/20261124_cn_963_intraday/provenance.py,.py,2409,2,函数数,sha / main
+studies/20261124_cn_963_intraday/report.py,.py,9664,2,函数数,write_results / main
+studies/20261124_cn_963_intraday/report_evidence.py,.py,5838,2,函数数,paired / main
+studies/20261124_cn_963_intraday/results.md,.md,8469,4602,字符数,20 · 963 只深市标的的盘中 Delta 对冲 / 高波动组合的 ETF 贡献 / 规则、来源与可比范围 / 复算
+studies/20261124_cn_963_intraday/retry_cash.py,.py,4643,2,函数数,independent / main
+studies/20261124_cn_963_intraday/rulebook.py,.py,14186,4,函数数,rid / band / dest / setting
+studies/20261124_cn_963_intraday/rules.py,.py,5878,1,函数数,add
+studies/20261124_cn_963_intraday/sample.csv,.csv,7825,155,数据行数,cohort / eligible / r50 / r100 / large / small / highvol / lowvol / C03 / C08 / C02 / C04
+studies/20261124_cn_963_intraday/score_intraday.py,.py,8042,5,函数数,months / score_store / family / summarize / main
+studies/20261124_cn_963_intraday/selected_tail_attribution.csv,.csv,13408,130,数据行数,group / year / rule / tail_books / strategy / daily / cost_saving / option_mix / hedge_including_funding
+studies/20261124_cn_963_intraday/stability.csv,.csv,583,10,数据行数,group / rule / selected / joint_months / tail_months / sampled_months / replicates / all13_rate
+studies/20261124_cn_963_intraday/stability.py,.py,3850,3,函数数,resampled_es / main
+studies/20261124_cn_963_intraday/stock_ledger.py,.py,10755,4,函数数,schedule / edge / simulate / replay
+studies/20261124_cn_963_intraday/trader_pdf.py,.py,26207,14,函数数,Page / cash / bp / weighted / best / render
+studies/20261124_cn_963_intraday/unused_stocks.csv,.csv,348,10,数据行数,code / name / ipo
+studies/20261124_cn_963_intraday/verify.py,.py,6314,3,函数数,etf_scalar / inputs / results
+studies/20261124_cn_963_intraday/verify_pdf.py,.py,3046,1,函数数,main
+studies/20261124_cn_963_intraday/winner_months.csv,.csv,85972,1540,数据行数,group / rule / cohort / mean_diff_bp / tail_diff_bp
+studies/20261124_cn_annual_objective/annual.csv,.csv,475665,5070,数据行数,group / rule / year / books / tail_books / names / mean_bp / gain_bp / saved_bp / other_bp / tail_bp / tail_gain_bp / fills_per_name
+studies/20261124_cn_annual_objective/decision_table.csv,.csv,3524,10,数据行数,group / names / full_new / full_new_eligible / full_merged / full_merged_eligible / robust / robust_eligible / rolling_new_gain_bp / rolling_new_passed / rolling_new_worst_tail_bp / rolling_new_daily_years / rolling_report_gain_bp / rolling_report_passed / rolling_report_worst_tail_bp / rolling_report_daily_years / rolling_merged_gain_bp
+studies/20261124_cn_annual_objective/monitor.py,.py,3900,5,函数数,names_in / months / signal / books / main
+studies/20261124_cn_annual_objective/monitor_annual.csv,.csv,51600,1040,数据行数,group / year / plan / books / switched_months / gain_bp / tail_gain_bp
+studies/20261124_cn_annual_objective/monitor_summary.csv,.csv,716,8,数据行数,plan / gain_bp / periods_passed / periods / worst_tail_bp / gain_2025_bp / passed_2025 / switched_share / useful
+studies/20261124_cn_annual_objective/outside.csv,.csv,10052,192,数据行数,group / rule / year / gain_bp / saved_bp / tail_gain_bp / shuffled_tail_gain_bp
+studies/20261124_cn_annual_objective/protocol.md,.md,8365,3616,字符数,尾部不差于每日的前提下，平均 P&L 最高的规则 · 事前方案 / 目标 / 写方案时已经知道的 / 理论 / 规则菜单 / 样本和账本 / 怎么选 / 报告什么 / 事前预期 / 核对
+studies/20261124_cn_annual_objective/protocol_stage2.md,.md,2640,1291,字符数,第二轮：周末带的参数敏感性和保护做法 · 事前方案 / 第一轮已知的事实 / 要回答的问题 / 规则菜单 / 怎么判 / 事前预期 / 核对
+studies/20261124_cn_annual_objective/protocol_stage3.md,.md,1950,829,字符数,第三轮：规律变弱时的切换监控 · 事前方案 / 问题 / 监控量 / 菜单 / 怎么判 / 事前预期 / 限制
+studies/20261124_cn_annual_objective/publish.py,.py,16727,5,函数数,Report / tables / passed / render / narrative
+studies/20261124_cn_annual_objective/ranking.csv,.csv,59785,390,数据行数,group / rule / names / books / passed / periods / mean_bp / gain_bp / saved_bp / other_bp / tail_bp / tail_gain_bp / worst_year / worst_tail_bp / recent_gain_bp / recent_other_bp / recent_tail_gain_bp / fills_per_name / stress_cells / stress_passed / stress_gain_bp / stress_tail_mean_bp / stress_tail_sd_bp / stress_tail_min_bp
+studies/20261124_cn_annual_objective/README.md,.md,2967,1847,字符数,尾部不差于每日时，平均 P&L 最高的规则 / 文件 / 复算
+studies/20261124_cn_annual_objective/results.md,.md,12989,6730,字符数,周末 0.05 带在十类组合中的历史表现 / 固定周末带的十组对照（含未过关组合） / 逐年滚动选择与固定周末带 / 净增从哪里来 / 规律消失时 / 新想法的结果 / 第二轮：带宽和保护做法 / 第三轮：规律变弱时自动切换，没有用 / 事前预期对照 / 核对与限制
+studies/20261124_cn_annual_objective/rolling.csv,.csv,19710,300,数据行数,menu / group / year / known_years / eligible / rule / gain_bp / tail_gain_bp / week05_gain_bp / week05_tail_gain_bp
+studies/20261124_cn_annual_objective/run.py,.py,16074,14,函数数,phi / ledger / tenor / moneyness / factor / check_days / replay / reconcile / roster_month / outside_month / save / second_roster / second_outside / main
+studies/20261124_cn_annual_objective/second_annual.csv,.csv,148289,1560,数据行数,group / rule / year / books / tail_books / names / mean_bp / gain_bp / saved_bp / other_bp / tail_bp / tail_gain_bp / fills_per_name
+studies/20261124_cn_annual_objective/second_outside.csv,.csv,7752,144,数据行数,group / rule / year / gain_bp / saved_bp / tail_gain_bp / shuffled_tail_gain_bp
+studies/20261124_cn_annual_objective/second_ranking.csv,.csv,20602,120,数据行数,group / rule / names / books / passed / periods / mean_bp / gain_bp / saved_bp / other_bp / tail_bp / tail_gain_bp / worst_year / worst_tail_bp / recent_gain_bp / recent_other_bp / recent_tail_gain_bp / fills_per_name / stress_cells / stress_passed / stress_gain_bp / stress_tail_mean_bp / stress_tail_sd_bp / stress_tail_min_bp
+studies/20261124_cn_annual_objective/second_stress.csv,.csv,227417,4680,数据行数,group / rule / path / year / gain_bp / saved_bp / tail_gain_bp
+studies/20261124_cn_annual_objective/second_verdict.csv,.csv,630,10,数据行数,rule / r50_passed / r50_gain_share / r50_stress_sd_share / r100_passed / r100_gain_share / r100_stress_sd_share / replaces_week05
+studies/20261124_cn_annual_objective/settlements.py,.py,1712,1,函数数,training_calendar
+studies/20261124_cn_annual_objective/stress.csv,.csv,297091,6240,数据行数,group / rule / path / year / gain_bp / saved_bp / tail_gain_bp
+studies/20261124_cn_annual_objective/summarize.py,.py,11215,15,函数数,names_in / months / load / read_months / load_second / score / yearly / outside / weighted / ranking / rolling / decide / second_round / save / main
+studies/20261124_cn_annual_objective/training_calendar.csv,.csv,2310,110,数据行数,group / year / available_after_close
+studies/20261124_cn_annual_objective/variance_ratio.csv,.csv,3754,180,数据行数,year / part / sessions / variance_ratio
+studies/20261124_cn_annual_objective/weekday.py,.py,5792,4,函数数,year_table / variance_ratios / index_table / main
+studies/20261124_cn_annual_objective/weekday_index.csv,.csv,481,15,数据行数,check_day / period / share_of_daily_variance / years / years_positive
+studies/20261124_cn_annual_objective/weekday_pairs.csv,.csv,32708,1080,数据行数,year / part / lag / weekday / sessions / names / share_of_daily_variance
+studies/20261124_cn_book_trigger/annual.csv,.csv,127012,650,数据行数,group / rule / year / names / books / tail_books / mean_cny / tail_cny / cost_cny / gain_bp / saved_bp / other_bp / tail_gain_bp / uplift_bp / incremental_saved_bp / incremental_other_bp / tail_vs_current_bp
+studies/20261124_cn_book_trigger/bootstrap_annual.csv,.csv,38941,650,数据行数,group / rule / year / pass_rate / tail_p025_bp / tail_p975_bp
+studies/20261124_cn_book_trigger/protocol.md,.md,2771,1163,字符数,组合风险触发与累计 Gamma · 事前登记 / 固定规则 / 抽样与归因
+studies/20261124_cn_book_trigger/publish_trigger.py,.py,8916,4,函数数,Report / build
+studies/20261124_cn_book_trigger/README.md,.md,3307,1876,字符数,11 · 组合风险触发与累计 Gamma / 逐本复算 / 分支移植的来源和边界
+studies/20261124_cn_book_trigger/replay_trigger.py,.py,11923,6,函数数,risk_archive / inputs / select_risk / replay / monthly
+studies/20261124_cn_book_trigger/results.md,.md,4106,2281,字符数,11 · 组合风险触发与累计 Gamma 的逐本比较 / 低成交额 100 股 / 十类全表
+studies/20261124_cn_book_trigger/score_trigger.py,.py,6534,4,函数数,monthly_books / resampled_tail / fmt_csv / main
+studies/20261124_cn_book_trigger/summary.csv,.csv,13752,50,数据行数,group / rule / current_rule / books / passed / worst_year / worst_tail_bp / mean_cny / tail_cny / gain_bp / saved_bp / other_bp / tail_gain_bp / uplift_bp / incremental_saved_bp / incremental_other_bp / saved_pct / incremental_saved_pct / tail_all_rate / mean_win_rate / joint_rate / uplift_p025_bp / uplift_p975_bp / replacement_candidate
+studies/20261124_cn_book_trigger/verify_trigger.py,.py,5068,2,函数数,reference / verify
+studies/20261124_cn_cni_monthly/fixed_capacity.py,.py,3547,2,函数数,load_membership / main
+studies/20261124_cn_cni_monthly/monthly.csv,.csv,33032,775,数据行数,起息日 / 行业代码 / 国证一级行业 / 已上市 / 起息日有收盘价 / 起息日同时有两价 / 纳入行业组合
+studies/20261124_cn_cni_monthly/protocol.md,.md,1341,505,字符数,五个国证一级行业的逐月抽样容量
+studies/20261124_cn_cni_monthly/results.md,.md,2527,1282,字符数,963 只深市标的的十个组合 / 四个单行业的逐月容量
+studies/20261124_cn_cni_monthly/snapshot.sha256,.sha256,65,,,
+studies/20261124_cn_electronics_rotation/annual.csv,.csv,199402,936,数据行数,group / rule / year / names / books / tail_books / mean_cny / tail_cny / daily_tail_cny / tail_gain_cny / tail_gain_bp / gain_bp / saved_bp / other_bp / paired_tail_bp / tail_same_book_saved_bp / tail_cost_mix_bp / tail_other_bp
+studies/20261124_cn_electronics_rotation/decision.csv,.csv,334,1,数据行数,group / rule / periods / passed / books / worst_year / worst_tail_bp / mean_cny / gain_bp / saved_bp / other_bp / tail_cny / tail_gain_bp / saved_share_pct / saved_cny / eligible / status
+studies/20261124_cn_electronics_rotation/electronics.py,.py,5125,6,函数数,prepare / cutoffs / stock_path / monthly / run_months
+studies/20261124_cn_electronics_rotation/mixing.py,.py,4239,3,函数数,intent / split_contracts / monthly
+studies/20261124_cn_electronics_rotation/month_omission.csv,.csv,17155,465,数据行数,rule / year / omit_month / books / tail_books / tail_gain_bp
+studies/20261124_cn_electronics_rotation/protocol.md,.md,2359,939,字符数,电子信息 50 股的条带与轮换调仓 / 冻结的 48 种设置 / 判定和报告
+studies/20261124_cn_electronics_rotation/protocol_stage2.md,.md,1900,752,字符数,第二轮：同一本账内固定组合两条调仓规则
+studies/20261124_cn_electronics_rotation/publish.py,.py,9570,4,函数数,label / Report / appendix / build
+studies/20261124_cn_electronics_rotation/results.md,.md,5226,2673,字符数,电子信息 50 股有三条固定规则逐年通过 / 扩展过程与敏感性 / 复算
+studies/20261124_cn_electronics_rotation/summarize.py,.py,4824,4,函数数,books / yearly / diagnostics / main
+studies/20261124_cn_electronics_rotation/summary.csv,.csv,12302,72,数据行数,group / rule / periods / passed / books / worst_year / worst_tail_bp / mean_cny / gain_bp / saved_bp / other_bp / tail_cny / tail_gain_bp / saved_share_pct / saved_cny
+studies/20261124_cn_electronics_rotation/verify.py,.py,8641,5,函数数,hand_replay / split_physical / verify_split_endpoints / verify_books / main
+studies/20261124_cn_execution/annual.csv,.csv,195199,1040,数据行数,group / rule / mode / year / names / books / expected / tail_books / complete / mean_cny / gain_bp / saved_bp / other_bp / cost_pct / daily_tail_cny / tail_cny / tail_gain_bp / paired_tail_bp / daily_cost_bp
+studies/20261124_cn_execution/capacity.csv,.csv,109677,520,数据行数,group / rule / year / regular_orders / regular_cny / weekend_regular_cny / over_1pct_adv / over_5pct_adv / close5_orders / over_1pct_close5 / over_5pct_close5 / over_10pct_close5 / weekend_regular_cny_pct / over_1pct_adv_pct / over_5pct_adv_pct / close5_orders_pct / over_1pct_close5_pct / over_5pct_close5_pct / over_10pct_close5_pct
+studies/20261124_cn_execution/coverage.csv,.csv,42215,1550,数据行数,group / month / requested / complete / names / missing_contracts
+studies/20261124_cn_execution/execution.py,.py,11500,4,函数数,replay / replay_menu / month / main
+studies/20261124_cn_execution/protocol.md,.md,2389,900,字符数,整手成交与周末收盘容量 · 事前方案
+studies/20261124_cn_execution/publish.py,.py,8948,5,函数数,fmt / fraction / Report / main
+studies/20261124_cn_execution/quote_checks.csv,.csv,105,3,数据行数,year / overlap / within_1cent / added
+studies/20261124_cn_execution/quotes.py,.py,4255,2,函数数,Quotes
+studies/20261124_cn_execution/README.md,.md,2236,1196,字符数,A 股个股整手与周末收盘执行
+studies/20261124_cn_execution/results.md,.md,3572,1770,字符数,100 股整手与周末收盘成交 / 随机 50 股 / 订单集中度 / 证据边界
+studies/20261124_cn_execution/summarize.py,.py,5486,4,函数数,write / ratio / score / main
+studies/20261124_cn_execution/summary.csv,.csv,7734,40,数据行数,group / rule / continuous_gain_bp / continuous_saved_bp / continuous_other_bp / continuous_passed / continuous_nperiods / continuous_worst_tail_bp / continuous_recent_tail_bp / covered_books / lots_gain_bp / lots_saved_bp / lots_other_bp / lots_passed / lots_nperiods / lots_worst_tail_bp / lots_recent_tail_bp / lots_delta_bp / lots_cost_p
+studies/20261124_cn_execution/supplement.py,.py,2923,2,函数数,checked / fallback
+studies/20261124_cn_execution/verify.py,.py,4895,2,函数数,cash_path / check
+studies/20261124_cn_fee_annual_pnl/bootstrap.csv,.csv,1243,14,数据行数,group / rule / mean_all13_rate / tail_all13_rate / joint_all13_rate / saved_p025 / saved_p975
+studies/20261124_cn_fee_annual_pnl/bootstrap_annual.csv,.csv,21189,182,数据行数,group / rule / year / mean_rate / tail_rate / joint_rate / mean_p025 / mean_p975 / tail_p025 / tail_p975
+studies/20261124_cn_fee_annual_pnl/decisions.csv,.csv,4407,10,数据行数,group / rule / prior_rule / changed / tested / tail_eligible / eligible / passed / worst_mean_bp / worst_mean_year / worst_tail_bp / worst_tail_year / gain_bp / saved_bp / saved_cny / linear_saved_bp / impact_saved_bp / holding_finance_bp / pct_cost_saved / fee_share_of_net_pct / prior_saved_bp / saving_given_up_bp / pnl_vs_prior_bp / pri
+studies/20261124_cn_fee_annual_pnl/protocol.md,.md,1374,541,字符数,15 · 逐年净 P&L 与尾部双约束下的节费排名
+studies/20261124_cn_fee_annual_pnl/report.py,.py,10639,7,函数数,numeric / overview / replacements / heatmap / incomplete_funds / appendix / main
+studies/20261124_cn_fee_annual_pnl/results.md,.md,5941,3503,字符数,15 · 同时约束年度平均净 P&L 与尾部时的节费排名 / 三个旧规则在哪里失效 / 排名范围及稳健性 / 复算
+studies/20261124_cn_fee_annual_pnl/rolling.csv,.csv,8508,100,数据行数,group / year / known_years / rule / gain_bp / tail_gain_bp / saved_bp / mean_ok / tail_ok / joint_ok
+studies/20261124_cn_fee_annual_pnl/score.py,.py,8376,7,函数数,aggregate / choices / rolling / month_tests / write / main
+studies/20261124_cn_fee_annual_pnl/selected_annual.csv,.csv,24451,130,数据行数,group / year / rule / books / tail_books / mean_cny / tail_cny / cost_cny / linear_cny / gain_bp / saved_bp / linear_saved_bp / impact_saved_bp / tail_gain_bp / tail_bp
+studies/20261124_cn_fee_annual_pnl/summary.csv,.csv,1327810,5740,数据行数,group / rule / mean_cny / tail_cny / cost_cny / linear_cny / gain_bp / saved_bp / linear_saved_bp / impact_saved_bp / tail_gain_bp / books / years / tail_passed / worst_tail_bp / worst_tail_year / scope / new_rule / worst_mean_year / worst_mean_bp / mean_passed / passed
+studies/20261124_cn_fee_annual_pnl/verify.py,.py,6095,3,函数数,read / close / check
+studies/20261124_cn_fee_objective/annual.csv,.csv,14197090,74620,数据行数,group / year / rule / books / tail_books / mean_cny / tail_cny / cost_cny / linear_cny / gain_bp / saved_bp / linear_saved_bp / impact_saved_bp / tail_gain_bp / tail_bp
+studies/20261124_cn_fee_objective/archived.py,.py,4248,3,函数数,replay / menu / monthly
+studies/20261124_cn_fee_objective/archived_etf_tables.csv,.csv,427757,1985,数据行数,part / etf / rule / n / mean / q05 / p_even / worst / cost / cost_daily / n_batch / beta_missing / etf_pnl / etf_fin / etf_fee / etf_imp / etf_turn / etf_gross / source_table / saved_bp_archive / H / etf_trades / M / variant / book / leg / ver / chk / nwin / nbook
+studies/20261124_cn_fee_objective/bootstrap_annual.csv,.csv,6615,130,数据行数,group / year / tail_pass / p025 / p975
+studies/20261124_cn_fee_objective/calendar_grid.py,.py,1648,1,函数数,monthly
+studies/20261124_cn_fee_objective/decisions.csv,.csv,4243,10,数据行数,group / rule / prior_rule / tested / stock_only_rule / stock_only_saved_bp / with_retrospective_rule / with_retrospective_saved_bp / eligible / passed / daily_cost_bp / saved_bp / saved_cny / pct_cost_saved / linear_saved_bp / impact_saved_bp / gain_bp / holding_finance_bp / prior_saved_bp / extra_saved_bp / gain_vs_prior_bp / prior_worst
+studies/20261124_cn_fee_objective/fund_annual.csv,.csv,5254505,43296,数据行数,code / group / year / rule / books / full_cohort / mean_cny / tail_cny / saved_bp / gain_bp / tail_gain_bp
+studies/20261124_cn_fee_objective/fund_coverage.csv,.csv,2232,65,数据行数,code / year / available_months / planned_months / omitted_months
+studies/20261124_cn_fee_objective/fund_scores.py,.py,3598,2,函数数,archive / partial
+studies/20261124_cn_fee_objective/fund_sources.csv,.csv,922,6,数据行数,code / first / last / trading_rows / halt_rows / valued_dates / yahoo_gap_repairs / overlap / tencent_qfq_vs_local_median_bp / tencent_qfq_vs_local_p99_bp / median_cash_turnover_proxy_ratio / sha256
+studies/20261124_cn_fee_objective/fund_sources.py,.py,7162,4,函数数,fetch / total_return_prices / main
+studies/20261124_cn_fee_objective/fund_summary.csv,.csv,465067,3936,数据行数,code / group / rule / saved_bp / gain_bp / mean_cny / tail_cny / books / full_years / full_years_passed / worst_observed_bp
+studies/20261124_cn_fee_objective/funds.py,.py,6742,3,函数数,fund_data / fund_ledger / monthly
+studies/20261124_cn_fee_objective/historical.py,.py,5955,6,函数数,policy_flags / macro_masks / branch / overlay / index_series
+studies/20261124_cn_fee_objective/legacy_catalog.csv,.csv,39801,522,数据行数,archive_file / rule_fields / fee_fields / pnl_fields / tail_fields / year_field
+studies/20261124_cn_fee_objective/legacy_catalog.py,.py,1861,1,函数数,catalog
+studies/20261124_cn_fee_objective/paths.py,.py,10854,6,函数数,put / paths / prepared / save / monthly / book_month
+studies/20261124_cn_fee_objective/protocol.md,.md,2403,942,字符数,14 · 原费率下的节费目标（计算前登记）
+studies/20261124_cn_fee_objective/publish.py,.py,14546,15,函数数,ccolor / Report / load_data / overview / stability / candidates / appendix / fund_page / main
+studies/20261124_cn_fee_objective/README.md,.md,2619,1648,字符数,14 · 每年保护尾部时的节费研究 / 复算
+studies/20261124_cn_fee_objective/results.md,.md,5883,3226,字符数,14 · 13 个起息年逐年保尾的节费结果 / 三个有实际区别的结果 / ETF 和覆盖边界 / 怎样解读稳健性
+studies/20261124_cn_fee_objective/rolling.csv,.csv,6909,100,数据行数,group / year / known_years / rule / saved_bp / gain_bp / tail_gain_bp
+studies/20261124_cn_fee_objective/scope.md,.md,7459,3318,字符数,费用、执行口径与历史规则覆盖 / 计量和验收 / 可复算的菜单 / 实际 ETF 行情与执行 / 稳健性
+studies/20261124_cn_fee_objective/score_fees.py,.py,10963,12,函数数,scope / complete_funds / year_cash / unit / annual_ledger / aggregate / choose / decisions / rolling / bootstrap / csv / main
+studies/20261124_cn_fee_objective/sleeves.py,.py,6006,4,函数数,rotations / monthly
+studies/20261124_cn_fee_objective/summary.csv,.csv,1191073,5740,数据行数,group / rule / mean_cny / tail_cny / cost_cny / linear_cny / gain_bp / saved_bp / linear_saved_bp / impact_saved_bp / tail_gain_bp / books / years / passed / worst_tail_bp / worst_year / scope / new_rule
+studies/20261124_cn_fee_objective/verify.py,.py,3832,4,函数数,read / close / verify / check_books
+studies/20261124_cn_frequency_frontier/annual.csv,.csv,103659,2432,数据行数,sample / group / path / year / rule / gain_bp / tail_gain_bp
+studies/20261124_cn_frequency_frontier/choose.py,.py,6424,4,函数数,books / score / save / main
+studies/20261124_cn_frequency_frontier/frontier.csv,.csv,10073,96,数据行数,sample / rule / kind / fills / saved_bp / holding_bp / gain_bp / paired_tail_bp / worst_cell_tail_bp / share_behind_daily / daily_cost_bp / cells / cells_within_budget / years / years_above_daily / worst_year_tail_gain_bp
+studies/20261124_cn_frequency_frontier/frontier.py,.py,7044,4,函数数,ledger / reorder / cohort / main
+studies/20261124_cn_frequency_frontier/paired.csv,.csv,86112,896,数据行数,sample / group / path / segment / rule / books / fills / saved_bp / holding_bp / gain_bp / paired_tail_bp / share_behind_daily / daily_cost_bp / within_budget
+studies/20261124_cn_frequency_frontier/protocol.md,.md,4486,1817,字符数,不依赖反转的对冲频率曲线 · 事前方案 / 问题 / 规则菜单 / 样本 / 打乱的做法 / 怎么选 / 报告什么 / 事前预期 / 核对
+studies/20261124_cn_frequency_frontier/README.md,.md,1244,601,字符数,不依赖反转的对冲频率曲线 / 复算
+studies/20261124_cn_frequency_frontier/results.md,.md,6895,3795,字符数,单靠降低对冲频率，省 1 bp 要多担约 9 bp 的尾部 / 打乱路径上的频率曲线 / 与理论比例的对照 / 分散化能帮多少 / 放回真实行情 / 事前预期对照 / 核对与限制
+studies/20261124_cn_frequency_frontier/scaling.csv,.csv,7343,90,数据行数,sample / group / rule / fills / saved_bp / paired_tail_bp / daily_cost_bp / tail_per_bp_saved / interval / saving_scale_bp / tail_scale_bp / tail_100_over_50
+studies/20261124_cn_frequency_frontier/scaling.py,.py,1870,1,函数数,main
+studies/20261124_cn_frequency_frontier/selection.csv,.csv,1247,15,数据行数,rule / cells / cells_within_budget / saved_bp / holding_bp / paired_tail_bp / worst_cell_tail_bp / daily_cost_bp / fills / eligible / chosen
+studies/20261124_cn_friday_limit_retry/annual.csv,.csv,6067,13,数据行数,year / books / tail_books / daily_mean / daily_tail / daily_cost / daily_linear_cost / old_cost / old_linear_cost / old_mean / old_tail / old_gain / old_tail_gain / old_saved / old_saved_linear / old_saved_impact / old_pre_cost_gain / retry_cost / retry_linear_cost / retry_mean / retry_tail / retry_gain / retry_tail_gain / retry_saved / r
+studies/20261124_cn_friday_limit_retry/monthly.csv,.csv,69361,155,数据行数,issued / books / tail_books / daily_mean / daily_tail / daily_cost / daily_linear_cost / old_cost / old_linear_cost / old_mean / old_tail / old_gain / old_tail_gain / old_saved / old_saved_linear / old_saved_impact / old_pre_cost_gain / retry_cost / retry_linear_cost / retry_mean / retry_tail / retry_gain / retry_tail_gain / retry_saved /
+studies/20261124_cn_friday_limit_retry/pooled.csv,.csv,878,1,数据行数,books / tail_books / daily_mean / daily_tail / daily_cost / daily_linear_cost / old_cost / old_linear_cost / old_mean / old_tail / old_gain / old_tail_gain / old_saved / old_saved_linear / old_saved_impact / old_pre_cost_gain / retry_cost / retry_linear_cost / retry_mean / retry_tail / retry_gain / retry_tail_gain / retry_saved / retry_sa
+studies/20261124_cn_friday_limit_retry/protocol.md,.md,1493,558,字符数,17 · 周五涨停买单的下一可买日补仓
+studies/20261124_cn_friday_limit_retry/replay.py,.py,6628,5,函数数,audit_events / relative_holdings / replay_block / save_checkpoint / simulate
+studies/20261124_cn_friday_limit_retry/report.py,.py,7255,4,函数数,page / overview / case_page / appendix
+studies/20261124_cn_friday_limit_retry/results.md,.md,4715,2427,字符数,周五涨停买单补仓的逐月结果 / 原来失守的六个月 / 还省多少，退步来自哪里 / 300641 与执行假设 / 复算
+studies/20261124_cn_friday_limit_retry/score.py,.py,5069,3,函数数,metrics / save / score
+studies/20261124_cn_friday_limit_retry/ticket_300641.csv,.csv,692,7,数据行数,date / limit / event / delta_signal / close / daily_shares / old_shares / retry_shares
+studies/20261124_cn_friday_ww_edge/annual.csv,.csv,8162,13,数据行数,year / books / tail_books / daily_mean / daily_tail / daily_cost / daily_linear_cost / old_cost / old_linear_cost / old_mean / old_tail / old_gain / old_tail_gain / old_saved / old_saved_linear / old_saved_impact / old_pre_cost_gain / full_cost / full_linear_cost / full_mean / full_tail / full_gain / full_tail_gain / full_saved / full_sav
+studies/20261124_cn_friday_ww_edge/monthly.csv,.csv,93218,155,数据行数,issued / books / tail_books / daily_mean / daily_tail / daily_cost / daily_linear_cost / old_cost / old_linear_cost / old_mean / old_tail / old_gain / old_tail_gain / old_saved / old_saved_linear / old_saved_impact / old_pre_cost_gain / full_cost / full_linear_cost / full_mean / full_tail / full_gain / full_tail_gain / full_saved / full_s
+studies/20261124_cn_friday_ww_edge/pooled.csv,.csv,1185,1,数据行数,books / tail_books / daily_mean / daily_tail / daily_cost / daily_linear_cost / old_cost / old_linear_cost / old_mean / old_tail / old_gain / old_tail_gain / old_saved / old_saved_linear / old_saved_impact / old_pre_cost_gain / full_cost / full_linear_cost / full_mean / full_tail / full_gain / full_tail_gain / full_saved / full_saved_line
+studies/20261124_cn_friday_ww_edge/protocol.md,.md,1513,588,字符数,18 · 周五涨停买单在下一可买日报到最新 WW 带边
+studies/20261124_cn_friday_ww_edge/report_edge.py,.py,5051,3,函数数,table / start / yearly
+studies/20261124_cn_friday_ww_edge/results.md,.md,4405,2367,字符数,周五涨停后，仅补至最新 WW 下边界 / 原来未过的六个月 / 节费与持仓 / 单笔核对 / 复算
+studies/20261124_cn_friday_ww_edge/run_edge.py,.py,1594,1,函数数,simulate
+studies/20261124_cn_friday_ww_edge/score_edge.py,.py,3984,3,函数数,summary / verify_controls / score
+studies/20261124_cn_friday_ww_edge/ticket_300641.csv,.csv,1123,7,数据行数,date / limit / event / delta_signal / close / daily_shares / old_shares / edge_shares / half_width / lower_edge / edge_order_shares / full_shares
+studies/20261124_cn_full_library/aliases.csv,.csv,756,46,数据行数,sid / same_results_as
+studies/20261124_cn_full_library/all_rules.csv,.csv,2858973,18410,数据行数,group / sid / mean_cny / tail_cny / gain_bp / tail_gain_bp / saved_bp / linear_saved_bp / holding_bp / min_tail_bp / min_mean_bp / weak_year / mean_years / tail_years / joint_years
+studies/20261124_cn_full_library/annual.csv.gz,.gz,11576082,,,
+studies/20261124_cn_full_library/catalog.csv,.csv,493729,1841,数据行数,sid / stage / rule / instruction
+studies/20261124_cn_full_library/check23.py,.py,3036,3,函数数,rows / eq / main
+studies/20261124_cn_full_library/decisions.csv,.csv,4425,10,数据行数,group / stocks / previous / winner / changed / passing / distinct_passing / gain_bp / saved_bp / holding_bp / previous_gain_bp / previous_saved_bp / min_tail_bp / previous_min_tail_bp / weak_year / min_mean_bp / previous_rule / winner_rule / gain_cny / saved_cny / saved_share / increment_gain_bp / increment_gain_cny / increment_saved_bp /
+studies/20261124_cn_full_library/library23.py,.py,1799,2,函数数,folder / main
+studies/20261124_cn_full_library/monthly.csv,.csv,100249,1540,数据行数,group / month / previous_gain_bp / gain_bp / previous_tail_bp / tail_bp
+studies/20261124_cn_full_library/protocol.md,.md,1959,804,字符数,23 · 十组统一规则库
+studies/20261124_cn_full_library/rank23.py,.py,10141,7,函数数,save / catalog / complete_year / annual / summarize / winner / main
+studies/20261124_cn_full_library/recheck23.py,.py,7146,4,函数数,locations / accruals / main
+studies/20261124_cn_full_library/report23.py,.py,21117,9,函数数,bp / percentage / short / terms_key / Paper / note / read / main
+studies/20261124_cn_full_library/results.md,.md,11608,6459,字符数,23 · 十个组合的统一对冲规则排名 / 十组结果 / 参数敏感性 / 可解释的纯股票候选 / 数据、筛选和归因 / 稳定性与复核 / 复算
+studies/20261124_cn_full_library/stability.csv,.csv,758,10,数据行数,group / prior_boot / winner_boot / paired_gain_positive / uplift_p05_bp / uplift_p95_bp / prior_joint_months / joint_months
+studies/20261124_cn_full_library/verification.csv,.csv,781,10,数据行数,group / winner / year / books / tail_books / cash_replay_books / max_error_cny / tail_win_cny / prior_tail_win_cny
+studies/20261124_cn_full_universe/annual.csv,.csv,113390,1440,数据行数,sample / pool / group / rule / year / months / books / gain_bp / saved_bp / daily_cost_bp / tail_gain_bp / holding_bp
+studies/20261124_cn_full_universe/contracts_by_month.csv,.csv,99819,1780,数据行数,month / pool / rule / contracts / gain_bp / saved_bp / daily_cost_bp / sample
+studies/20261124_cn_full_universe/coverage.csv,.csv,3950,89,数据行数,month / first_session / contracts / in_roster / archived_roster / no_history / special_treatment / not_surviving / unsettled / blocked_at_expiry
+studies/20261124_cn_full_universe/input_comparison.csv,.csv,5521,89,数据行数,month / roster_contracts / same_quote_dates / price_path_median_gap / price_path_p95_gap / sd_median_gap / adv_median_gap / limit_flag_agreement
+studies/20261124_cn_full_universe/paired_tail.csv,.csv,53617,720,数据行数,sample / pool / group / rule / segment / books / mean_gain_bp / paired_tail_bp / share_behind_daily / daily_cost_budget_bp / within_budget
+studies/20261124_cn_full_universe/protocol.md,.md,4708,1951,字符数,把 A 股年度比较从 711 只扩到全部存续深市股票 · 事前方案 / 问题 / 样本 / 股票池 / 合约与输入 / 规则 / 组合 / 报告什么 / 事前预期 / 核对
+studies/20261124_cn_full_universe/README.md,.md,1254,719,字符数,全部存续深市股票上的 A 股年度比较 / 复算
+studies/20261124_cn_full_universe/replay.py,.py,10080,6,函数数,load_panel / calendar_returns / month_inputs / replay / compare_with_archive / main
+studies/20261124_cn_full_universe/results.md,.md,6492,3547,字符数,名册外的股票上，少调仓的净增更大 / 主样本：2019–2024 年起息 / 哪些行情里不过 / 事前预期对照 / 核对与限制
+studies/20261124_cn_full_universe/roster_reconciliation.csv,.csv,24151,360,数据行数,group / rule / year / gain_bp / old_gain_bp / saved_bp / old_saved_bp / tail_gain_bp / old_tail_gain_bp
+studies/20261124_cn_full_universe/summarize.py,.py,7116,6,函数数,draw / book_ledgers / score / reconcile / save / main
+studies/20261124_cn_full_universe/summary.csv,.csv,10297,180,数据行数,pool / group / rule / gain_bp / saved_bp / holding_bp / annual_passed / worst_tail_gain_bp / paired_passed
+studies/20261124_cn_index_overlay/annual.csv,.csv,25641,494,数据行数,sample / group / year / rule / gain_bp / tail_gain_bp
+studies/20261124_cn_index_overlay/choose.py,.py,7793,7,函数数,variants / load / book_series / score / save / main
+studies/20261124_cn_index_overlay/fee_sensitivity.csv,.csv,1277,24,数据行数,rule / fee_bp / net_saved_bp / paired_tail_bp / cells_within_budget
+studies/20261124_cn_index_overlay/frontier.csv,.csv,19731,156,数据行数,sample / group / rule / kind / stock_saved_bp / index_fee_bp / net_saved_bp / holding_bp / gain_bp / paired_tail_bp / worst_cell_tail_bp / share_behind_daily / cells / cells_within_budget / tail_100_over_50 / years / years_above_daily / worst_year_tail_gain_bp
+studies/20261124_cn_index_overlay/overlay.py,.py,12217,10,函数数,positions / by_market_day / book_mean / index_returns / betas / overlay / cohort / cohorts / main
+studies/20261124_cn_index_overlay/paired.csv,.csv,354096,2912,数据行数,sample / group / path / segment / rule / fee_bp / books / stock_saved_bp / index_fee_bp / net_saved_bp / holding_bp / gain_bp / paired_tail_bp / share_behind_daily / daily_cost_bp / within_budget
+studies/20261124_cn_index_overlay/protocol.md,.md,4998,2057,字符数,共同部分用指数对冲、个股部分放慢 · 事前方案 / 问题 / 做法 / 规则菜单 / 样本、打乱和选择 / 报告什么 / 事前预期 / 核对
+studies/20261124_cn_index_overlay/README.md,.md,1010,567,字符数,共同部分用指数对冲、个股部分放慢 / 复算
+studies/20261124_cn_index_overlay/results.md,.md,7463,3927,字符数,指数能对冲掉约一半的偏差，仍不足以让慢对冲过关 / 打乱路径上的 13 条规则 / 放回真实行情 / 事前预期对照 / 这意味着什么 / 核对与限制
+studies/20261124_cn_index_overlay/selection.csv,.csv,1438,13,数据行数,rule / cells / cells_within_budget / stock_saved_bp / index_fee_bp / net_saved_bp / holding_bp / paired_tail_bp / worst_cell_tail_bp / daily_cost_bp / tradable / eligible / chosen
+studies/20261124_cn_low_turnover_case/analyze.py,.py,10205,9,函数数,width_scale / recorded / paired_month / replay_month / describe / save / analyze
+studies/20261124_cn_low_turnover_case/annual.csv,.csv,4229,13,数据行数,year / books / daily_mean / rule_mean / net / daily_loss / rule_loss / underperform / loss_and_behind / paired_es / rule_es / daily_es / tail_gain / holding / financing / linear / impact / skipped_sell / skipped_buy / last_fill_gap / more_up / more_down / less_up / less_down
+studies/20261124_cn_low_turnover_case/calendar.csv,.csv,30037,167,数据行数,realized_month / holding / financing / linear / impact / skipped_sell / skipped_buy / last_fill_gap / more_up / more_down / less_up / less_down / net / csi300_pct / full_window
+studies/20261124_cn_low_turnover_case/carry_comparison.csv,.csv,176,2,数据行数,year / holding / financing / linear / impact / net
+studies/20261124_cn_low_turnover_case/case_pages.py,.py,9974,5,函数数,execution / bridge / regimes / losses / add_case
+studies/20261124_cn_low_turnover_case/inventory.py,.py,7290,7,函数数,benchmark / moments / waiting / example / replay / distributions / score
+studies/20261124_cn_low_turnover_case/inventory_figure.py,.py,5024,3,函数数,draw
+studies/20261124_cn_low_turnover_case/inventory_path.csv,.csv,2881,15,数据行数,date / price / csi300 / signal_date / target_delta / target_shares / half_shares / week_check / limit_flag / daily_shares / ww_shares / daily_order / ww_order / gap_shares / holding_difference_cny / cumulative_cny / daily_filled_shares / ww_filled_shares / filled_gap
+studies/20261124_cn_low_turnover_case/inventory_stats.csv,.csv,1842,14,数据行数,year / stock_prior5 / index_prior5 / stock_next / index_next / stock_reversal / market_adjusted_next / weighted_intervals / matched_waits / unmatched_waits / median_sessions / p90_sessions / within5_share
+studies/20261124_cn_low_turnover_case/market_correlations.csv,.csv,127,2,数据行数,feature / months / pearson / spearman
+studies/20261124_cn_low_turnover_case/protocol.md,.md,4690,1757,字符数,低成交额 · 15 号入选规则的现金归因
+studies/20261124_cn_low_turnover_case/results.md,.md,11417,5719,字符数,低成交额 100 股的周末 WW 条带到底赚哪一段钱 / 给交易员的比较 / 交易与价格路径 / 同一份合约的时差、行情与仓差 / 三个实际盈亏发生月 / 绝对亏损与相对落后
+studies/20261124_cn_low_turnover_case/summary.csv,.csv,675,1,数据行数,books / daily_mean / rule_mean / net / daily_loss / rule_loss / underperform / loss_and_behind / paired_es / rule_es / daily_es / tail_gain / premium / payoff / stock / funding / cost / holding / financing / linear / impact / skipped_sell / skipped_buy / last_fill_gap / more_up / more_down / less_up / less_down / issue_months / losing_coh
+studies/20261124_cn_low_turnover_case/timing.py,.py,3910,3,函数数,displaced_trades / timing_cash / write_results
+studies/20261124_cn_low_turnover_case/timing_control.csv,.csv,3096,14,数据行数,year / sell_exposure / buy_exposure / sell_cash / buy_cash / anchor_cash / control_sell / control_buy / control_anchor / post_sell_return_bp / post_buy_return_bp / control_sell_return_bp / control_buy_return_bp / holding / control_holding / timing_difference
+studies/20261124_cn_low_turnover_case/trade_examples.csv,.csv,227,2,数据行数,code / sell_close / next_close / shares / price / next_price / stock_difference_cny
+studies/20261124_cn_low_turnover_case/trade_examples.py,.py,2870,1,函数数,build
+studies/20261124_cn_low_turnover_case/trader_brief.py,.py,13862,6,函数数,execution / inventory_pages / years / conviction / appendix / add_case
+studies/20261124_cn_low_turnover_case/variance_risk.csv,.csv,781,4,数据行数,band / books / share / daily_mean / rule_mean / rule_loss / underperform / net / premium / payoff / stock / funding / cost
+studies/20261124_cn_low_turnover_monthly/bridge.csv,.csv,626,2,数据行数,sample / size / daily / rule / paired / saved / daily_tail_set_adjustment / holding / funding / linear / impact / slow_sell / slow_buy / residual / more_up / more_down / less_up / less_down
+studies/20261124_cn_low_turnover_monthly/corr_april.csv,.csv,1968,21,数据行数,date / stock_index / rest_index / csi300_index / stock_cash_bp / rest_cash_bp / total_cash_bp
+studies/20261124_cn_low_turnover_monthly/corr_associations.csv,.csv,1003,18,数据行数,block_months / metric / estimate / low / high
+studies/20261124_cn_low_turnover_monthly/corr_months.csv,.csv,22889,155,数据行数,issued / rho / valid_names_min / valid_names_mean / mean_gain / tail_gain / low_rho / low_mean_gain / low_tail_gain / high_rho / high_mean_gain / high_tail_gain / third
+studies/20261124_cn_low_turnover_monthly/correlation_protocol.md,.md,1454,564,字符数,16 号原条带的组合相关性图解
+studies/20261124_cn_low_turnover_monthly/correlations.py,.py,9213,9,函数数,book_correlations / earlier_archive / history_for / cross_section / cohorts / correlations / associations / april_case / case_stats
+studies/20261124_cn_low_turnover_monthly/daily_path.csv,.csv,58621,244,数据行数,date / holding / funding / linear / impact / slow_sell / slow_buy / residual / more_up / more_down / less_up / less_down / basket / daily_stock_pct / rule_stock_pct / csi300 / gap_pct / cum_holding / cum_net
+studies/20261124_cn_low_turnover_monthly/monthly.csv,.csv,22882,155,数据行数,issued / books / tail_books / daily_mean / rule_mean / mean_gain / daily_tail / rule_tail / tail_gain / saved / pre_cost_gain / overlap / mean_loss / tail_loss / pass_both
+studies/20261124_cn_low_turnover_monthly/monthly.py,.py,10946,5,函数数,score_months / load_cohort / cash_steps / replay / save
+studies/20261124_cn_low_turnover_monthly/protocol.md,.md,1358,519,字符数,16 · 周末 WW 在 155 个起息月逐月验收
+studies/20261124_cn_low_turnover_monthly/realized_months.csv,.csv,2565,13,数据行数,period / holding / funding / linear / impact / slow_sell / slow_buy / residual / more_up / more_down / less_up / less_down / basket_pct / csi300_pct / net
+studies/20261124_cn_low_turnover_monthly/report.py,.py,14756,8,函数数,page / grid / overview / cohort_chart / single_chart / april_correlation / cohort_correlations / appendix
+studies/20261124_cn_low_turnover_monthly/results.md,.md,8038,4105,字符数,低成交额周末 WW 在 155 个起息月的表现 / 最差起息月内，哪批账亏在哪里 / 行情与持仓 / 股票同步程度与对冲亏差 / 复算
+studies/20261124_cn_low_turnover_monthly/stock_example.csv,.csv,489,1,数据行数,code / start / end / weight / price_before / price_after / daily_shares / rule_shares / return_pct / contract_holding_cny / book_contribution_bp / tail_books_holding_name / all_books_holding_name / stock_month_contribution_bp / stock_life_contribution_bp / holding_at_raw_closes_cny / adjusted_minus_raw_cny
+studies/20261124_cn_low_turnover_monthly/stock_path.csv,.csv,2798,20,数据行数,date / code / price / daily_shares / rule_shares / daily_order / rule_order / weekend_check / limit_flag / delta_signal / half_width
+studies/20261124_cn_monthly_gates/all_rules.csv,.csv,698630,5430,数据行数,group / rule / months / mean_pass / tail_pass / joint_pass / joint_cent / gain_bp / saved_bp / worst_month_mean_bp / worst_month_tail_bp / annual_pass / worst_year_mean_bp / worst_year_tail_bp
+studies/20261124_cn_monthly_gates/decisions.csv,.csv,1598,10,数据行数,group / pnl_rule / annual_pass / pnl_months / pnl_mean_months / pnl_tail_months / eligible_annual / monthly_perfect / monthly_tail_perfect / both_perfect / monthly_cent_perfect / max_months_any / best_rule / best_months / best_mean_months / best_tail_months / best_gain_bp / best_saved_bp / best_worst_month_mean_bp / best_worst_month_tail_
+studies/20261124_cn_monthly_gates/monthly_gates.py,.py,6168,3,函数数,cash_rows / grade / store
+studies/20261124_cn_monthly_gates/protocol.md,.md,921,363,字符数,逐起息月检验原有 A 股对冲规则
+studies/20261124_cn_monthly_gates/report.py,.py,4653,2,函数数,overview / portfolio
+studies/20261124_cn_monthly_gates/results.md,.md,4556,2569,字符数,19 · 逐年达标的 A 股对冲规则能否逐月达标 / 如何判定 / 155 个起息月各通过多少 / 低成交额的两条 153 月规则 / 复算
+studies/20261124_cn_monthly_gates/selected_months.csv,.csv,270304,3100,数据行数,group / rule / issued / mean_gain / tail_gain / saved / mean_ok / tail_ok / joint / joint_cent
+studies/20261124_cn_one_sided/annual.csv,.csv,22406,570,数据行数,sample / group / year / rule / tail_gain_bp
+studies/20261124_cn_one_sided/by_move.csv,.csv,8320,144,数据行数,sample / move / rule / contracts / gain_bp / saved_bp
+studies/20261124_cn_one_sided/choose.py,.py,7449,4,函数数,books / score / save / main
+studies/20261124_cn_one_sided/frontier.csv,.csv,24226,180,数据行数,sample / group / rule / kind / fills / saved_bp / holding_bp / gain_bp / paired_tail_bp / centred_tail_bp / worst_cell_tail_bp / share_behind_daily / excess_holding_bp / cells / cells_within_budget / tail_100_over_50 / years / years_above_daily / worst_year_tail_gain_bp
+studies/20261124_cn_one_sided/one_sided.py,.py,6050,3,函数数,ledger / cohort / main
+studies/20261124_cn_one_sided/paired.csv,.csv,103117,840,数据行数,sample / group / path / segment / rule / books / fills / saved_bp / holding_bp / gain_bp / paired_tail_bp / centred_tail_bp / share_behind_daily / excess_holding_bp / daily_cost_bp / within_budget
+studies/20261124_cn_one_sided/protocol.md,.md,3852,1555,字符数,只放慢一个方向的对冲 · 事前方案 / 问题 / 规则菜单 / 样本、打乱和选择 / 报告什么 / 事前预期 / 核对
+studies/20261124_cn_one_sided/README.md,.md,917,520,字符数,只放慢一个方向的对冲 / 复算
+studies/20261124_cn_one_sided/results.md,.md,7008,3970,字符数,只放慢卖出的 0.03 带过关，一年省约 4 bp / 打乱路径上的 15 条规则 / 放回真实行情 / 净增里有多少是方向 / 事前预期对照 / 核对与限制
+studies/20261124_cn_one_sided/selection.csv,.csv,1915,15,数据行数,rule / cells / cells_within_budget / fills / saved_bp / holding_bp / paired_tail_bp / centred_tail_bp / worst_cell_tail_bp / excess_holding_bp / daily_cost_bp / one_sided / eligible / chosen / tail_per_bp_saved
+studies/20261124_cn_portfolio_uplift/annual.csv,.csv,1812146,11219,数据行数,group / rule / year / names / books / tail_books / mean_cny / tail_cny / daily_tail_cny / gain_bp / saved_bp / other_bp / tail_gain_bp / tail_vs_prior_bp
+studies/20261124_cn_portfolio_uplift/asymmetric.py,.py,3925,3,函数数,prior_choices / simulate
+studies/20261124_cn_portfolio_uplift/decisions.csv,.csv,3437,10,数据行数,group / rule / periods / passed / books / worst_year / worst_tail_bp / mean_cny / gain_bp / saved_bp / other_bp / tail_cny / tail_gain_bp / saved_share_pct / saved_cny / eligible / status / prior_rule / prior_gain_bp / prior_worst_bp / uplift_bp / incremental_saved_bp / incremental_other_bp / incremental_saved_pct / tail_better_than_prior
+studies/20261124_cn_portfolio_uplift/evaluate_uplift.py,.py,8974,9,函数数,rules_for / annual_books / annual_scores / decisions / omission_diagnostics / rolling_test / check_prior / main
+studies/20261124_cn_portfolio_uplift/month_omission.csv,.csv,62906,1550,数据行数,group / rule / year / omit_month / tail_gain_bp
+studies/20261124_cn_portfolio_uplift/portfolio_paths.py,.py,4981,7,函数数,contract_paths / correlation_ranks / mix_books / monthly
+studies/20261124_cn_portfolio_uplift/protocol.md,.md,3150,1282,字符数,十类组合在逐年尾部约束下再提高平均净损益 / 49 条候选，每类相同 / 选择与核验
+studies/20261124_cn_portfolio_uplift/protocol_stage2.md,.md,1549,619,字符数,第二轮：周末买卖带宽与固定的部分替换
+studies/20261124_cn_portfolio_uplift/publish.py,.py,12061,6,函数数,label / Report / appendix / roll_summary / build
+studies/20261124_cn_portfolio_uplift/results.md,.md,6540,3469,字符数,八类组合在逐年尾部约束下提高平均净损益 / 规则怎样执行 / 收益改善与尾部余量 / 历史选择与验证
+studies/20261124_cn_portfolio_uplift/rolling.csv,.csv,24069,300,数据行数,group / year / menu / known_years / rule / books / gain_bp / tail_gain_bp / saved_bp
+studies/20261124_cn_portfolio_uplift/round1_decisions.csv,.csv,3306,10,数据行数,group / rule / periods / passed / books / worst_year / worst_tail_bp / mean_cny / gain_bp / saved_bp / other_bp / tail_cny / tail_gain_bp / saved_share_pct / saved_cny / eligible / status / prior_rule / prior_gain_bp / prior_worst_bp / uplift_bp / incremental_saved_bp / incremental_other_bp / incremental_saved_pct / tail_better_than_prior
+studies/20261124_cn_portfolio_uplift/summary.csv,.csv,148154,863,数据行数,group / rule / periods / passed / books / worst_year / worst_tail_bp / mean_cny / gain_bp / saved_bp / other_bp / tail_cny / tail_gain_bp / saved_share_pct / saved_cny
+studies/20261124_cn_portfolio_uplift/verify_uplift.py,.py,8945,4,函数数,physical / check_paths / check_tails
+studies/20261124_cn_recheck/choices.csv,.csv,1642,20,数据行数,group / mode / rule / gain_bp / saved_bp / other_bp / worst_year_tail_bp / recent_tail_bp / eligible_alternatives / tested
+studies/20261124_cn_recheck/protocol.md,.md,799,303,字符数,复核范围
+studies/20261124_cn_recheck/README.md,.md,4975,2589,字符数,十类 A 股组合的逐本复核 / 滚动选择的时间修正 / 如何复算
+studies/20261124_cn_recheck/verify_ledgers.py,.py,7836,5,函数数,scores / compare / check_training / main
+studies/20261124_cn_shenwan/classify.py,.py,13482,10,函数数,dictionary / vintage / series / quote_dates / read_quotes / classify / alternate / csv / main
+studies/20261124_cn_shenwan/cni_l1_counts.csv,.csv,280,11,数据行数,排名 / 一级行业编码 / 一级行业名称 / 股票数
+studies/20261124_cn_shenwan/crosswalk.csv,.csv,868,7,数据行数,原分组 / 交通运输 / 传媒 / 公用事业 / 农林牧渔 / 医药生物 / 商贸零售 / 国防军工 / 基础化工 / 家用电器 / 建筑材料 / 建筑装饰 / 有色金属 / 机械设备 / 汽车 / 煤炭 / 环保 / 电力设备 / 电子 / 石油石化 / 社会服务 / 纺织服饰 / 综合 / 美容护理 / 计算机 / 轻工制造 / 通信 / 钢铁 / 银行 / 非银金融 / 食品饮料
+studies/20261124_cn_shenwan/current_counts.csv,.csv,553,31,数据行数,申万一级行业 / 清单股票数 / 原其他股票数
+studies/20261124_cn_shenwan/industry_size_sources.json,.json,26972,,,
+studies/20261124_cn_shenwan/industry_sizes.py,.py,5708,5,函数数,fetch / save_counts / cni / shenwan
+studies/20261124_cn_shenwan/month_checks.csv,.csv,5658,155,数据行数,date / 有收盘价 / 有两价 / 有收盘价但无行业 / 一致 / 主源无记录 / 存异 / 比较源无记录
+studies/20261124_cn_shenwan/monthly_capacity.csv,.csv,165375,4426,数据行数,起息日 / 一级行业代码 / 当期行业名称 / 有收盘价只数 / 14时30及收盘均有价只数 / 剔除已知跨源分类分歧后只数
+studies/20261124_cn_shenwan/protocol.md,.md,1423,535,字符数,963 只股票的申万一级行业归属
+studies/20261124_cn_shenwan/results.md,.md,6798,3352,字符数,用申万一级行业重分 963 只深市标的 / 50 只一组时，申万二级和国证一级的容量 / 申万一级概览 / 原“其他”去了哪里 / 哪些行业足够单独组 50 只 / 数据、时点与核验
+studies/20261124_cn_shenwan/source_hashes.json,.json,8703,,,
+studies/20261124_cn_shenwan/sources.py,.py,3221,2,函数数,download
+studies/20261124_cn_shenwan/sw_l2_counts.csv,.csv,5015,134,数据行数,排名 / 二级行业代码 / 一级行业名称 / 二级行业名称 / 股票数
+studies/20261124_cn_strict_annual/annual.csv,.csv,352613,2470,数据行数,group / rule / year / books / tail_books / names / mean_cny / tail_cny / daily_tail_cny / gain_bp / saved_bp / other_bp / tail_gain_bp
+studies/20261124_cn_strict_annual/decisions.csv,.csv,1951,10,数据行数,group / rule / periods / passed / books / worst_year / worst_tail_bp / mean_cny / gain_bp / saved_bp / other_bp / tail_cny / tail_gain_bp / saved_share_pct / saved_cny / eligible / status
+studies/20261124_cn_strict_annual/protocol.md,.md,1377,571,字符数,逐组合的严格年度验收
+studies/20261124_cn_strict_annual/publish.py,.py,5798,2,函数数,Report / build
+studies/20261124_cn_strict_annual/replay.py,.py,3966,2,函数数,month / main
+studies/20261124_cn_strict_annual/results.md,.md,3261,1852,字符数,九类组合找到逐年通过的整手对冲规则 / 复算
+studies/20261124_cn_strict_annual/score.py,.py,3973,3,函数数,save / yearly / compile_tables
+studies/20261124_cn_strict_annual/summary.csv,.csv,31427,190,数据行数,group / rule / periods / passed / books / worst_year / worst_tail_bp / mean_cny / gain_bp / saved_bp / other_bp / tail_cny / tail_gain_bp / saved_share_pct / saved_cny
+studies/20261124_cn_strict_annual/verify.py,.py,4840,2,函数数,physical / main
+studies/20261124_cn_tail_frontier/all_rules.csv,.csv,277489,1344,数据行数,group / rule / gain_bp / saved_bp / linear_saved_bp / holding_bp / mean_cny / tail_cny / daily_mean_cny / daily_tail_cny / joint_years / mean_years / tail_years / min_gain_bp / weak_gain_bp_year / min_tail_gain_bp / weak_tail_gain_bp_year / is_overlay
+studies/20261124_cn_tail_frontier/annual.csv,.csv,3275516,17472,数据行数,group / year / rule / books / tail_books / mean_cny / tail_cny / daily_mean_cny / daily_tail_cny / gain_bp / tail_gain_bp / saved_bp / linear_saved_bp / holding_bp / joint
+studies/20261124_cn_tail_frontier/counts.csv,.csv,112,2,数据行数,group / settings / pass13 / joint_better / pass_stock / pass_overlay / early_pass
+studies/20261124_cn_tail_frontier/decisions.csv,.csv,3592,10,数据行数,group / rule / gain_bp / saved_bp / linear_saved_bp / holding_bp / mean_cny / tail_cny / daily_mean_cny / daily_tail_cny / joint_years / mean_years / tail_years / min_gain_bp / weak_gain_bp_year / min_tail_gain_bp / weak_tail_gain_bp_year / is_overlay / idx / role / train_gain_bp / later_pass / later_gain_bp / later_worst_tail_bp / later_
+studies/20261124_cn_tail_frontier/families22.py,.py,7126,6,函数数,autocorr / weights / trend_flags / active_dates / fund_modes / month
+studies/20261124_cn_tail_frontier/instructions.csv,.csv,180536,672,数据行数,id / rule / instruction
+studies/20261124_cn_tail_frontier/protocol.md,.md,2739,1097,字符数,22 · 随机 100 与工业 50 的调仓规则 / 候选 / 验收与排名
+studies/20261124_cn_tail_frontier/publish22.py,.py,17343,9,函数数,desc / short_select / load / pct / bp / Paper / paragraph / panel / main
+studies/20261124_cn_tail_frontier/rank22.py,.py,8053,6,函数数,save / pick / selections / diagnose / main
+studies/20261124_cn_tail_frontier/results.md,.md,6485,3458,字符数,22 · 随机 100 与工业 50 的周末 ETF 和错峰选股 / 两组怎样交易，净改善来自哪里 / 稳健性与证据边界 / 复算
+studies/20261124_cn_tail_frontier/verification.csv,.csv,221,2,数据行数,group / rule / year / books / tail_books / tail_gain_cny_cent_rounded / max_cash_error_cny
+studies/20261124_cn_tail_frontier/verify_frontier.py,.py,4246,4,函数数,subset / replay / main
+studies/20261124_cn_tail_frontier/winner_months.csv,.csv,47570,770,数据行数,group / rule / month / gain_bp / tail_gain_bp
+studies/20261124_cn_tail_frontier/winning_legs.csv,.csv,9426,65,数据行数,group / rule / year / tail_cent_rounded_cny / stock_net_bp / etf_net_bp / etf_cost_bp / same_tail_hold_bp / same_tail_saved_bp / tail_selection_bp / tail_gain_bp / same_tail_books
+studies/20261124_cn_tail_repair/all_rules.csv,.csv,258106,1248,数据行数,group / rule / gain_bp / saved_bp / linear_saved_bp / holding_bp / mean_cny / tail_cny / daily_mean_cny / daily_tail_cny / joint_years / mean_years / tail_years / min_gain_bp / weak_gain_bp_year / min_tail_gain_bp / weak_tail_gain_bp_year / is_overlay
+studies/20261124_cn_tail_repair/annual.csv,.csv,3055298,16224,数据行数,group / year / rule / books / tail_books / mean_cny / tail_cny / daily_mean_cny / daily_tail_cny / gain_bp / tail_gain_bp / saved_bp / linear_saved_bp / holding_bp / joint
+studies/20261124_cn_tail_repair/clock_bridge.csv,.csv,5509,39,数据行数,clock / year / books / gain_bp / tail_gain_bp / saved_bp / mean_cny / daily_mean_cny / tail_cny / daily_tail_cny
+studies/20261124_cn_tail_repair/clock_bridge.py,.py,3470,2,函数数,run / main
+studies/20261124_cn_tail_repair/decisions.csv,.csv,734,2,数据行数,group / rule / gain_bp / saved_bp / linear_saved_bp / holding_bp / mean_cny / tail_cny / daily_mean_cny / daily_tail_cny / joint_years / mean_years / tail_years / min_gain_bp / weak_gain_bp_year / min_tail_gain_bp / weak_tail_gain_bp_year / is_overlay / qualifiers / overlay_qualifiers / joint_months / bootstrap_rate
+studies/20261124_cn_tail_repair/diagnose.py,.py,5675,1,函数数,main
+studies/20261124_cn_tail_repair/hybrid_ledger.py,.py,8124,9,函数数,key / catalog / stocks / stock_run / book_weights / fund_inputs / fund_path / etf_batch / cached
+studies/20261124_cn_tail_repair/instructions.csv,.csv,180208,624,数据行数,setting_id / rule / instruction
+studies/20261124_cn_tail_repair/old_tail.csv,.csv,611,2,数据行数,group / year / rule / books / tail_books / shared / mean_bp / tail_bp / selection_bp / paired_bp / under_down / under_up / over_down / over_up / stock_funding / stock_saved / etf_move / etf_funding / etf_saved
+studies/20261124_cn_tail_repair/old_tail_calendar.csv,.csv,7293,50,数据行数,group / year / calendar_month / paired_bp / under_down / under_up / over_down / over_up / stock_funding / stock_saved / etf_move / etf_funding / etf_saved
+studies/20261124_cn_tail_repair/old_tail_cohorts.csv,.csv,882,24,数据行数,group / year / cohort / strategy_tail / daily_tail / paired_loss_bp_contribution
+studies/20261124_cn_tail_repair/protocol.md,.md,2939,1185,字符数,随机 100 与工业 50 的年度尾部复测
+studies/20261124_cn_tail_repair/publish_tail.py,.py,21313,10,函数数,inputs / money / signed / pct / tags / describe / Report / table / main
+studies/20261124_cn_tail_repair/results.md,.md,5987,3130,字符数,21 · 随机 100 与工业 50 的错峰条带和 ETF / 原候选为何失守 / 随机 100 以前通过的那条规则 / 同一股票腿上加入 ETF 的增量 / 证据和复算
+studies/20261124_cn_tail_repair/run_hybrids.py,.py,3735,2,函数数,month / main
+studies/20261124_cn_tail_repair/score.py,.py,8060,4,函数数,store / score / sensitivity
+studies/20261124_cn_tail_repair/tail_verification.csv,.csv,280,2,数据行数,group / rule / year / books / tail_books / max_independent_error_cny / tail_gain_cny / tail_gain_after_rounding_to_fen
+studies/20261124_cn_tail_repair/verify_cash.py,.py,5228,4,函数数,charge / single / replay / main
+studies/20261124_cn_tail_repair/verify_tail.py,.py,6293,3,函数数,stock / book / main
+studies/20261124_cn_tail_repair/winner_months.csv,.csv,19865,308,数据行数,group / rule / month / gain_bp / tail_gain_bp
+studies/20261124_cn_tail_repair/winning_legs.csv,.csv,3609,26,数据行数,group / rule / year / books / same_books_cost_bp / same_books_holding_bp / selection_bp / common_books / matched_stock_gain_bp / etf_net_bp / etf_cost_bp / etf_tail_contribution_bp
+studies/20261124_cn_winner_attribution/annual.csv,.csv,55856,130,数据行数,group / year / books / rule / names / daily_mean_cny / chosen_mean_cny / daily_tail_cny / chosen_tail_cny / tail_gain_bp / tail_resort / holding / financing / linear / impact / level / lag5 / reversal / continuation / flat / last_fill_gap / skipped_1 / skipped_2_5 / skipped_6_plus / skipped_buy / skipped_sell / tail_holding / tail_financi
+studies/20261124_cn_winner_attribution/attribute.py,.py,4299,1,函数数,measure
+studies/20261124_cn_winner_attribution/protocol.md,.md,2813,1034,字符数,12 · 已选规则的净损益归因与选样风险 / 现金归因 / 过拟合检查
+studies/20261124_cn_winner_attribution/publish.py,.py,12478,11,函数数,page / note / tidy / table / barlabels / cash_page / trades_page / year_page / risk_page / appendix / main
+studies/20261124_cn_winner_attribution/realized_months.csv,.csv,375105,1670,数据行数,group / realized_month / holding / financing / linear / impact / level / lag5 / reversal / continuation / flat / last_fill_gap / skipped_1 / skipped_2_5 / skipped_6_plus / skipped_buy / skipped_sell / gain / residual
+studies/20261124_cn_winner_attribution/results.md,.md,5054,2318,字符数,12 · 现行对冲规则的持仓收益来自哪里 / 从每日减仓到后续实际价格变动 / 均值、尾部和过拟合风险 / 复算
+studies/20261124_cn_winner_attribution/selection.csv,.csv,2166,10,数据行数,group / rule / prior / menu / lift / lift_saved / lift_other / fixed_gain / rolling_gain / rolling_saved / rolling_pass / rolling_matched / tail_boot / low12 / high12 / p12 / low24 / high24 / p24
+studies/20261124_cn_winner_attribution/selection.py,.py,3547,3,函数数,save / circular_weights / measure
+studies/20261124_cn_winner_attribution/summary.csv,.csv,4550,10,数据行数,group / rule / books / holding / financing / linear / impact / level / lag5 / reversal / continuation / flat / last_fill_gap / skipped_1 / skipped_2_5 / skipped_6_plus / skipped_buy / skipped_sell / residual / gain / saved / tail_gain_bp / tail_resort / tail_holding / tail_financing / tail_linear / tail_impact / top3_bp / top3_months / wi
+studies/20261124_cn_winner_attribution/trace.py,.py,10418,4,函数数,positions / components / assignments / monthly
+studies/20261124_cn_winner_attribution/trade_diagnostic.md,.md,1169,402,字符数,补充归因 · 逐笔定位与每日基准分岔的时间
+studies/20261125_cn_beta_limits/annual.csv,.csv,576166,6760,数据行数,group / base / setting / year / books / gain_vs_daily_bp / own_es_bp / daily_es_bp / tail_margin_bp / passed
+studies/20261125_cn_beta_limits/audit42.py,.py,4713,5,函数数,CheckLimit / audit / stress
+studies/20261125_cn_beta_limits/case.csv,.csv,570,1,数据行数,group / month / book_one_based / base / trade_date / next_open / residual_before_overlay_pct / planned_residual_pct / executed_residual_pct / base_executed_residual_pct / changed_stock_orders / planned_changed_names / blocked_sell_names / stock_weekend_pnl_change_bp / incremental_fee_bp / largest_stock / largest_stock_share_change / large
+studies/20261125_cn_beta_limits/case42.py,.py,3634,5,函数数,Event / run
+studies/20261125_cn_beta_limits/check42.py,.py,4113,3,函数数,read / near / check
+studies/20261125_cn_beta_limits/industrial42.py,.py,3468,1,函数数,main
+studies/20261125_cn_beta_limits/industrial_annual.csv,.csv,3432,78,数据行数,year / setting / gain_vs_daily_bp / tail_margin_bp / passed
+studies/20261125_cn_beta_limits/industrial_parameters.csv,.csv,686,6,数据行数,group / base / setting / years_passed / gain_vs_daily_bp / net_change_bp / fee_change_bp / daily_trigger_days / weekend_es_bp / weekend_es_change_bp
+studies/20261125_cn_beta_limits/overlay.cuh,.cuh,2095,,,
+studies/20261125_cn_beta_limits/pairs.csv,.csv,16510,240,数据行数,group / base / net_change_bp / fees_change_bp / weekend_es_change_bp / off_passed / on_passed / trigger_days
+studies/20261125_cn_beta_limits/parameters.csv,.csv,10758,60,数据行数,group / base / setting / net_change_bp / extra_fee_impact_bp / stock_change_bp / funding_change_bp / weekend_es_bp / weekend_es_change_bp / gain_vs_daily_bp / years_passed / years_net_above_off / trigger_days / trigger_share / avg_abs_beta_gap_pct / rms_beta_gap_pct / book_days / book_weekends
+studies/20261125_cn_beta_limits/picks.csv,.csv,1751,10,数据行数,group / name / base / setting / operation / books / on_qualified / off_qualified / mean_net_bp / gain_vs_daily_bp / frozen / original_net_change_bp / original_fee_change_bp / original_weekend_change_bp / original_trigger_days / original_passed
+studies/20261125_cn_beta_limits/protocol.md,.md,2545,1000,字符数,42 · 整本 beta 限额的触发线与回补幅度
+studies/20261125_cn_beta_limits/results.md,.md,5849,3269,字符数,42 · 1.5% 的整本 beta 限额是否合适 / 十组结果 / 触发线与调仓目标
+studies/20261125_cn_beta_limits/run42.py,.py,5569,4,函数数,frozen_rules / simulator / replay / run
+studies/20261125_cn_beta_limits/screen.csv,.csv,33643,520,数据行数,group / base / setting / official / years_passed / mean_net_bp / gain_vs_daily_bp / weekend_es_bp
+studies/20261125_cn_beta_limits/stress.csv,.csv,875,10,数据行数,group / median_issuance_q95_abs_return_pct / median_stress_loss_bp / p10_stress_bp / p90_stress_bp
+studies/20261125_cn_beta_limits/summary42.py,.py,14292,3,函数数,save / summarize / report
+studies/20261125_cn_beta_limits/validation.csv,.csv,7245,80,数据行数,month / group / book / base / variant / cash_error_cny / weekend_error_bp / metrics_error
+studies/20261125_cn_book_cases/bridge.py,.py,6081,6,函数数,write / components / positive_weight / near_median / run
+studies/20261125_cn_book_cases/case_books_cny.csv,.csv,6135,20,数据行数,group / case / month / book_number / gain / linear_saved / impact_saved / stock / over / under / etf / stock_funding / etf_funding / daily_net / rule_net / first_code / positive_stocks / negative_stocks / negative_stock_sum / positive_stock_sum / worst_three / worst_three_codes
+studies/20261125_cn_book_cases/case_signals.csv,.csv,6161,20,数据行数,group / case / month / book_number / code / date / stock_rule / weekday / week_end / target_delta / rule_prior_delta / rule_gap_delta / daily_prior_delta / daily_gap_delta / bandwidth_delta / band_checked / band_breach / quote_index / period / phase / rotation_due / retry_due / goal_delta / limit / rule_order_shares / rule_blocked / rule_
+studies/20261125_cn_book_cases/case_signals.py,.py,8051,6,函数数,lots / clock_state / book_risk / explain / one / main
+studies/20261125_cn_book_cases/case_stock_cny.csv,.csv,134129,1500,数据行数,code / price_cny / over / under / name / group / case / month / book_number
+studies/20261125_cn_book_cases/case_trades.csv,.csv,8721,20,数据行数,group / case / month / book_number / code / date / prev_date / next_date / prev_close_qfq / mid_qfq / close_qfq / next_close_qfq / units / delta / daily_before_shares / rule_before_shares / daily_trade_shares / rule_trade_shares / daily_after_shares / rule_after_shares / gap_shares / gap_value_cny / next_stock_cny / stock_rule / limit / e
+studies/20261125_cn_book_cases/case_trades.py,.py,6237,2,函数数,chosen_stock / run
+studies/20261125_cn_book_cases/check_stock_paths.py,.py,2110,1,函数数,main
+studies/20261125_cn_book_cases/etf_paths.py,.py,5695,5,函数数,corrected_panel / etf_path / components / trace / main
+studies/20261125_cn_book_cases/gain_cases.csv,.csv,231,10,数据行数,group / case / month / book0
+studies/20261125_cn_book_cases/ledger_metrics.py,.py,5056,4,函数数,check_all_gates / es / median_tail_book / build
+studies/20261125_cn_book_cases/loss_cases.csv,.csv,234,10,数据行数,group / case / month / book0
+studies/20261125_cn_book_cases/max_book_error_cny.csv,.csv,560,10,数据行数,group / daily / linear / cost / net
+studies/20261125_cn_book_cases/metrics.csv,.csv,2172,10,数据行数,group / sid / cny_per_bp / eligible_settings / joint_years / books / gain_bp / saved_bp / linear_saved_bp / impact_saved_bp / gross_incl_funding_bp / abs_worst_year / abs_rule_es_bp / abs_daily_es_bp / paired_es_bp / paired_count / weak_margin_year / min_year_es_margin_bp / min_year_mean_gain_bp
+studies/20261125_cn_book_cases/monthly_attribution_cny.csv,.csv,242737,1540,数据行数,group / month / gain / linear_saved / impact_saved / stock / over / under / etf / stock_funding / etf_funding
+studies/20261125_cn_book_cases/protocol.md,.md,1943,704,字符数,27 · 十个组合的实际持仓与同账亏差
+studies/20261125_cn_book_cases/publish.py,.py,19307,8,函数数,signed / month_name / wan / order / load / describe_case / build / markdown
+studies/20261125_cn_book_cases/render_pdf.py,.py,10707,15,函数数,wrap / Sheet / overview / blocks / prepare_block / draw_block / portfolio / methods / build
+studies/20261125_cn_book_cases/results.md,.md,37398,18593,字符数,27 · 十个组合的固定对冲规则与实际持仓损益 / 随机 50 · R20-496 / 随机 100 · R22-045 / 高成交额 100 · R20-500 / 低成交额 100 · R22-045 / 高波动 100 · R20-500 / 低波动 100 · R20-440 / 工业 50 · R22-590 / 信息技术 50 · R20-454 / 原材料 50 · R20-464 / 可选消费 50 · R20-445 / 口径与复算
+studies/20261125_cn_book_cases/sources.csv,.csv,3776,10,数据行数,group / main / side / gain_bp / linear_saved_bp / impact_saved_bp / stock_bp / over_bp / under_bp / etf_bp / stock_funding_bp / etf_funding_bp / tail_gain_bp / tail_linear_saved_bp / tail_impact_saved_bp / tail_stock_bp / tail_over_bp / tail_under_bp / tail_etf_bp / tail_stock_funding_bp / tail_etf_funding_bp / tail_over_negative / tail_u
+studies/20261125_cn_book_cases/stock_contributions_cny.csv,.csv,515590,9630,数据行数,code / over / under / stock / group
+studies/20261125_cn_book_cases/stock_paths.py,.py,13364,11,函数数,load_panel / positions / standard / assignments / prior_prices / attribution / risk_inputs / risk_book / evaluate_month / case_tape / main
+studies/20261125_cn_book_cases/stock_reconciliation.csv,.csv,9791,154,数据行数,month / contracts / stock_settings / max_net_cny / max_total_cost_cny / max_linear_cost_cny / max_etf_stock_position_units
+studies/20261125_cn_book_cases_check/attribution_check.csv,.csv,7749,92,数据行数,group / item / mine / study27 / gap / tail_mine / tail_study27 / tail_gap
+studies/20261125_cn_book_cases_check/buckets.csv,.csv,1323,32,数据行数,group / next_move / over_bp / under_bp / total_bp
+studies/20261125_cn_book_cases_check/case_check.csv,.csv,2854,20,数据行数,group / case / month / book_number / coverage / daily_net_gap_cny / stock_rows / per_stock_gap_cny / book_gap_cny / same_stock / same_day / rule_of_stock / rule_name_agrees / dates_agree / event_gap / event_gap_field / table_price_gap / interval_gap / etf_remainder_gap_cny
+studies/20261125_cn_book_cases_check/case_shown_intervals.csv,.csv,2039,16,数据行数,group / case / month / book_number / code / date / next_move_pct / shown_cny / stock_total_cny / book_stock_cny / shown_share_of_book_pct / book_from_moves_9pct_up_cny / book_from_moves_below_5pct_cny / intervals_with_gap / intervals_9pct_up
+studies/20261125_cn_book_cases_check/cases30.py,.py,9753,3,函数数,tape / pick_event / main
+studies/20261125_cn_book_cases_check/compare30.py,.py,8666,6,函数数,es / stack / gates / table / reconcile / attribution
+studies/20261125_cn_book_cases_check/gate_check.csv,.csv,846,10,数据行数,group / sid / years_passed / qualifying / qualifying_27 / min_tail_gain_bp / min_tail_27 / weak_year / weak_year_27 / min_mean_gain_bp / min_mean_27
+studies/20261125_cn_book_cases_check/protocol.md,.md,4077,1793,字符数,30 · 对 27 号“十组固定规则与实际持仓损益”的独立核查 / 核对项 / 补充归因 / 事前预期 / 口径 / 判定
+studies/20261125_cn_book_cases_check/reconciliation.csv,.csv,456,8,数据行数,group / sid / coverage / books / daily_gap_cny / rule_gap_cny
+studies/20261125_cn_book_cases_check/replay30.py,.py,8006,8,函数数,one / parts / arrays / run / choice / books / main
+studies/20261125_cn_book_cases_check/results.md,.md,13200,7226,字符数,30 · 对 27 号“十组固定规则与实际持仓损益”的独立核查 / 结论 / 一、核对结果 / 二、按随后涨跌幅分档 / 三、打乱日序 / 四、案例区间的代表性 / 五、对照要求看 27 号 / 六、对名单的看法 / 事前预期 / 没有做的 / 复算
+studies/20261125_cn_book_cases_check/shuffle.csv,.csv,2091,32,数据行数,group / path / saved_bp / stock_bp / over_bp / under_bp / funding_bp / stock_leg_gain_bp
+studies/20261125_cn_book_cases_check/table_check.csv,.csv,3619,60,数据行数,group / item / mine / study27 / gap
+studies/20261125_cn_factor_fix/affected_months.json,.json,768,,,
+studies/20261125_cn_factor_fix/change_by_group.csv,.csv,276,10,数据行数,group / max_gain / max_tail / flipped
+studies/20261125_cn_factor_fix/change_by_year.csv,.csv,345,13,数据行数,year / max_gain / max_tail / flipped
+studies/20261125_cn_factor_fix/diff25.py,.py,7964,6,函数数,months / place / folder / stats / table / main
+studies/20261125_cn_factor_fix/fix_raw25.py,.py,6510,4,函数数,sha / fmt / off_reference / main
+studies/20261125_cn_factor_fix/flipped_cells.csv,.csv,1287,14,数据行数,group / year / sid / rule / gain_bp / gain_new / tail_gain_bp / tail_new / ok / ok_new
+studies/20261125_cn_factor_fix/largest_changes.csv,.csv,3848,40,数据行数,group / year / sid / rule / gain_bp / gain_new / tail_gain_bp / tail_new / d_tail
+studies/20261125_cn_factor_fix/panel25.py,.py,6248,3,函数数,steps / rescale / main
+studies/20261125_cn_factor_fix/panel_report.json,.json,457,,,
+studies/20261125_cn_factor_fix/protocol.md,.md,3299,1380,字符数,25 · 按交易所参考价修正复权因子并量出全库差异 / 登记前已经看过的结果 / 取数规则 / 重跑范围 / 验收 / 报告什么 / 事前预期 / 之后怎么处理
+studies/20261125_cn_factor_fix/raw_fix_report.json,.json,633,,,
+studies/20261125_cn_factor_fix/replaced_steps.csv,.csv,402,5,数据行数,code / name / date / close_raw / pre_close / vendor / exchange
+studies/20261125_cn_factor_fix/rerun25.py,.py,4060,4,函数数,affected_months / call / main
+studies/20261125_cn_factor_fix/results.md,.md,7752,4394,字符数,25 · 按交易所参考价修正复权因子后的全库差异 / 结论 / 面板 / 重跑与验收 / 全库差异 / 翻转的 14 格 / 十组入选规则 / 事前预期 / 原始价格表已改正 / 没有做的 / 复算
+studies/20261125_cn_factor_fix/summary.json,.json,1330,,,
+studies/20261125_cn_factor_fix/verification.json,.json,365,,,
+studies/20261125_cn_factor_fix/verify25.py,.py,2755,1,函数数,main
+studies/20261125_cn_factor_fix/winners.csv,.csv,1276,10,数据行数,group / published / published_rule / years_before / years_after / gain_before / gain_after / min_tail_before / min_tail_after / weak_year_after / passing_before / passing_after / best_after / best_gain_after / same_winner
+studies/20261125_cn_factorial288/annual.csv,.csv,4148990,37440,数据行数,group / id / year / books / mean_gain_bp / mean_net_bp / daily_mean_net_bp / own_es_bp / daily_es_bp / margin_bp / passed
+studies/20261125_cn_factorial288/attribution40.py,.py,10934,4,函数数,split_prices / risk_parts / one_case / attribute
+studies/20261125_cn_factorial288/audit40.py,.py,8215,4,函数数,replay / inputs / test_set / validate
+studies/20261125_cn_factorial288/case_ids.csv,.csv,498,18,数据行数,group / id / kind / month / book
+studies/20261125_cn_factorial288/cases.csv,.csv,6209,18,数据行数,group / kind / month / book / code / net_book_cny / stock_book_cny / stock_name_cny / top3_same_sign_share / date / previous_date / next_date / prior_close_qfq / mid_qfq / delta / close_qfq / next_qfq / next_pct / daily_trade_shares / rule_trade_shares / relative_shares / interval_cny / aligned_peers / quoted_peers / aligned_peer_cny / we
+studies/20261125_cn_factorial288/check40.py,.py,4101,5,函数数,read / same / check / books
+studies/20261125_cn_factorial288/correlation_pairs.csv,.csv,126629,1440,数据行数,group / ranked / random / side / ranked_gain_over_random_bp / own_es_change_bp / paired_daily_es_change_bp / ranked_minus_random_es_bp / ranked_years / random_years
+studies/20261125_cn_factorial288/direction_months.csv,.csv,248595,2772,数据行数,group / month / subset / books / more_up / more_down / less_up / less_down
+studies/20261125_cn_factorial288/factors.csv,.csv,8622,90,数据行数,group / pick / axis / alternative / alternative_setting / gain_vs_alternative_bp / saved_vs_alternative_bp / own_es_change_bp / change_in_paired_daily_es_bp / pick_minus_alternative_es_bp
+studies/20261125_cn_factorial288/grid.csv,.csv,13544,288,数据行数,id / period / schedule / action / weekend / wed / beta / candidate
+studies/20261125_cn_factorial288/picks.csv,.csv,3243,10,数据行数,group / name / id / operation / books / years_passed / gain_bp / mean_net_bp / daily_mean_net_bp / saved_bp / linear_saved_bp / impact_saved_bp / financing_bp / stock_bp / gain_cny / paired_es_bp / worst_year / own_es_bp / daily_es_bp / weak_year / min_tail_margin_bp / min_mean_gain_bp / qualified / random_passed / best_years
+studies/20261125_cn_factorial288/protocol.md,.md,2550,1031,字符数,40 · 十个组合的 288 格纯股票对冲实验
+studies/20261125_cn_factorial288/publish40.py,.py,24563,10,函数数,signed / order / episode / trade / data / timing_page / pdf / publish
+studies/20261125_cn_factorial288/results.md,.md,33663,16941,字符数,40 · 288 条纯股票对冲规则的十组合回测 / 随机 50 · G267 / 随机 100 · G249 / 高成交额 100 · G189 / 低成交额 100 · G281 / 高波动 100 · G267 / 低波动 100 · G251 / 工业 50 · G253 / 信息技术 50 · G285 / 原材料 50 · R20-311 / 可选消费 50 · G237 / 口径与复算
+studies/20261125_cn_factorial288/risk.cu,.cu,5729,,,
+studies/20261125_cn_factorial288/run40.py,.py,10696,10,函数数,menu / tape / lists / stock_paths / aggregate / gpu_setup / overlay / cash_parts / history_checks / run
+studies/20261125_cn_factorial288/screen.csv,.csv,875324,2880,数据行数,group / name / id / operation / books / years_passed / gain_bp / mean_net_bp / daily_mean_net_bp / saved_bp / linear_saved_bp / impact_saved_bp / financing_bp / stock_bp / gain_cny / paired_es_bp / worst_year / own_es_bp / daily_es_bp / weak_year / min_tail_margin_bp / min_mean_gain_bp / candidate
+studies/20261125_cn_factorial288/selected_months.csv,.csv,124164,1540,数据行数,group / month / id / gain_bp / linear_saved_bp / impact_saved_bp / financing_bp / stock_bp
+studies/20261125_cn_factorial288/selected_stocks.csv,.csv,247084,6065,数据行数,group / code / stock_cny / contribution_bp
+studies/20261125_cn_factorial288/summary40.py,.py,10905,5,函数数,es / describe / read_group / summary
+studies/20261125_cn_factorial288/timing.csv,.csv,9823,108,数据行数,group / pick / id / period / stagger / weekend / action / wed / beta / gain_bp / saved_bp / paired_es_bp / passed_years
+studies/20261125_cn_factorial288/validation.csv,.csv,3955,60,数据行数,month / group / book / reference_books / reference_r20440_max_cny / max_component_error_cny
+studies/20261125_cn_filtered_library/active.csv,.csv,63336,332,数据行数,sid / stage / rule / instruction
+studies/20261125_cn_filtered_library/counts.csv,.csv,139,3,数据行数,stage / total / etf_paused / code_removed / order_removed / autocorr_removed / active
+studies/20261125_cn_filtered_library/excluded.csv,.csv,88404,1509,数据行数,sid / stage / rule / status / assignment
+studies/20261125_cn_filtered_library/filter_pool.py,.py,4694,4,函数数,read / write / assignment / main
+studies/20261125_cn_filtered_library/protocol.md,.md,1217,450,字符数,37 · 去掉 ETF 与按代码分组后的规则池
+studies/20261125_cn_filtered_library/results.md,.md,2369,1310,字符数,37 · 当前研究规则池共 332 条
+studies/20261125_cn_library_audit/data24.py,.py,7848,3,函数数,rounded / main
+studies/20261125_cn_library_audit/data24_etf.py,.py,2024,0,函数数,
+studies/20261125_cn_library_audit/data24_factors.py,.py,1717,0,函数数,
+studies/20261125_cn_library_audit/data24_moves.py,.py,3256,0,函数数,
+studies/20261125_cn_library_audit/data24_reference.py,.py,1879,0,函数数,
+studies/20261125_cn_library_audit/data24_sources.py,.py,3082,0,函数数,
+studies/20261125_cn_library_audit/data_checks.csv,.csv,1578,25,数据行数,check / value / detail
+studies/20261125_cn_library_audit/data_factor_sources.csv,.csv,4301,58,数据行数,code / name / date / prev_raw / pre_close / exchange_step / tushare_step / sina_step
+studies/20261125_cn_library_audit/data_return_gaps.csv,.csv,714,10,数据行数,code / date / close_raw / clsprc / dretwd / mine / diff
+studies/20261125_cn_library_audit/impact24.py,.py,2832,2,函数数,corrected / main
+studies/20261125_cn_library_audit/impact_000998.csv,.csv,47693,420,数据行数,group / year / rule / books / gain_bp / tail_gain_bp / saved_bp / ok / books_fixed / gain_bp_fixed / tail_gain_bp_fixed / saved_bp_fixed / ok_fixed / gain_shift / tail_shift
+studies/20261125_cn_library_audit/protocol.md,.md,4419,1931,字符数,24 · 规则库核查与简单规则的稳健性 / 登记前已经看过的结果 / 一、核查，不产生新排名 / 二、从库里筛候选 / 三、固定候选，十组同一条 / 四、新回测，全部用独立回放 / 事前预期 / 判断规则
+studies/20261125_cn_library_audit/reconcile24.py,.py,2402,1,函数数,main
+studies/20261125_cn_library_audit/reconciliation.csv,.csv,21449,154,数据行数,month / stocks / greeks / books / a15w_books / stock_daily / stock_week05 / stock_week00 / stock_wedfri05 / stock_C2t / stock_C2h / stock_buy02sell06 / stock_buy03sell08 / stock_every15 / stock_ww300 / stock_band03_slow_sells
+studies/20261125_cn_library_audit/replay24.py,.py,7997,9,函数数,rule / greeks / charge / board / ledger / run / books / annual / summary
+studies/20261125_cn_library_audit/rescore.csv,.csv,268,8,数据行数, / value
+studies/20261125_cn_library_audit/rescore24.py,.py,3899,4,函数数,months / folder / stats / main
+studies/20261125_cn_library_audit/results.md,.md,16424,8912,字符数,24 · 规则库核查与简单规则的稳健性 / 结论 / 一、核查 / 二、库内筛选，样本内描述 / 三、T1 邻域：换星期、换带宽 / 四、T2 换起息日 / 五、T3 打乱日序 / 事前预期与判断 / 六、输入数据与账表复算（补充） / 没有做的 / 复算
+studies/20261125_cn_library_audit/screen.csv,.csv,603962,1841,数据行数,sid / passed / since2017 / mean_ok / min_years / groups_13 / gain_bp / saved_bp / worst_tail_bp / worst_mean_bp / stage / rule / instruction / simple / etf
+studies/20261125_cn_library_audit/screen24.py,.py,2717,1,函数数,main
+studies/20261125_cn_library_audit/t1_annual.csv,.csv,126314,2080,数据行数,group / year / rule / books / gain_bp / tail_gain_bp / saved_bp / ok
+studies/20261125_cn_library_audit/t1_summary.csv,.csv,1705,16,数据行数,rule / group_years / passed / mean_ok / min_years / gain_bp / saved_bp / worst_tail_bp / fails
+studies/20261125_cn_library_audit/t2_annual.csv,.csv,53050,910,数据行数,group / year / rule / books / gain_bp / tail_gain_bp / saved_bp / ok
+studies/20261125_cn_library_audit/t2_skipped.csv,.csv,14,0,数据行数,month / reason
+studies/20261125_cn_library_audit/t2_summary.csv,.csv,732,7,数据行数,rule / group_years / passed / mean_ok / min_years / gain_bp / saved_bp / worst_tail_bp / fails
+studies/20261125_cn_library_audit/t3_annual.csv,.csv,164867,2730,数据行数,group / year / rule / books / gain_bp / tail_gain_bp / saved_bp / ok / seed
+studies/20261125_cn_library_audit/t3_summary.csv,.csv,2937,21,数据行数,rule / group_years / passed / mean_ok / min_years / gain_bp / saved_bp / worst_tail_bp / fails / seed
+studies/20261125_cn_library_audit/tables24.py,.py,4720,1,函数数,main
+studies/20261125_cn_library_audit/tests24.py,.py,4149,6,函数数,collect / finish / neighbours / midmonth / shuffled / shuffle
+studies/20261125_cn_mechanisms/clock_band_examples.csv,.csv,1269,2,数据行数,group / month / book_number / code / date / next_date / eligible_events / signal_px_qfq / close_qfq / next_close_qfq / next_return / delta / half_width / prior_delta / prior_shares / prior_gap / edge_target_delta / actual_daily_after_shares / hold_order_shares / hold_post_delta / hold_cost_cny / hold_next_vs_daily_stock_cny / hold_next_vs
+studies/20261125_cn_mechanisms/clock_contrasts.csv,.csv,1221,6,数据行数,group / contrast / net_bp / stock_bp / funding_bp / cost_saved_bp / paired_vs_control_es_bp / paired_vs_phase_avg_es_bp / positive_control_outcome_share / negative_control_outcome_share / positive_same_book_share / negative_same_book_share / positive_months / negative_months
+studies/20261125_cn_mechanisms/clock_controls.csv,.csv,3043,10,数据行数,group / rule / ledgers / phases / gain_bp / stock_delta_bp / funding_delta_bp / saved_bp / linear_saved_bp / impact_saved_bp / cost_paid_bp / linear_paid_bp / impact_paid_bp / paired_vs_daily_es_bp / mean_phase_es_bp / mean_book_over_phases_es_bp / positive_vs_daily_share / weekend_abs_residual_bp / execution_books / max_ref_error_cny / p
+studies/20261125_cn_mechanisms/clock_sync_phases.csv,.csv,8444,30,数据行数,group / rule / ledgers / phases / gain_bp / stock_delta_bp / funding_delta_bp / saved_bp / linear_saved_bp / impact_saved_bp / cost_paid_bp / linear_paid_bp / impact_paid_bp / paired_vs_daily_es_bp / mean_phase_es_bp / mean_book_over_phases_es_bp / positive_vs_daily_share / weekend_abs_residual_bp / execution_books / max_ref_error_cny / p
+studies/20261125_cn_mechanisms/clocks.py,.py,12540,9,函数数,instrument / weights / execution / month / es / csv / local_examples / aggregate / main
+studies/20261125_cn_mechanisms/etf_active_intervals.csv,.csv,769,3,数据行数,group / active_book_intervals / corr_xy / sd_stock_bp / sd_with_etf_bp / sd_ratio / stock_mean_bp / etf_mean_bp / with_etf_mean_bp / stock_tail_bp / with_etf_tail_bp / added_on_stock_tail_bp / etf_tail_bp / both_lose_intervals / stock_loss_intervals / etf_positive_on_stock_loss
+studies/20261125_cn_mechanisms/etf_annual_books.csv,.csv,8096,42,数据行数,group / year / books / stock_only_mean_vs_daily_bp / overlay_mean_vs_daily_bp / stock_only_net_tail_vs_daily_bp / overlay_net_tail_vs_daily_bp / stock_only_absolute_tail_bp / overlay_absolute_tail_bp / daily_absolute_tail_bp / stock_only_pass / overlay_pass / add_on_stock_only_relative_tail_bp / etf_gross_bp / etf_funding_bp / etf_cost_bp
+studies/20261125_cn_mechanisms/etf_cases.csv,.csv,1562,6,数据行数,group / case / month / book_number / stock_code / first / last / shares_after_start_close / etf_value_after_start_cny / active_book_intervals / market_intervals / all_stock_difference_bp / cited_stock_bp / etf_move_bp / nearest_etf_close / nearest_etf_shares / nearest_etf_next_date / nearest_etf_next_move_bp / nearest_all_stock_difference
+studies/20261125_cn_mechanisms/etf_monthly_books.csv,.csv,86030,462,数据行数,group / books / stock_only_mean_vs_daily_bp / overlay_mean_vs_daily_bp / stock_only_net_tail_vs_daily_bp / overlay_net_tail_vs_daily_bp / stock_only_absolute_tail_bp / overlay_absolute_tail_bp / daily_absolute_tail_bp / stock_only_pass / overlay_pass / add_on_stock_only_relative_tail_bp / etf_gross_bp / etf_funding_bp / etf_cost_bp / etf_
+studies/20261125_cn_mechanisms/industrial.py,.py,8674,7,函数数,residual_rho / rank_ic / returns_and_selection / cash_comparison / month / summarize / main
+studies/20261125_cn_mechanisms/industrial_cases.csv,.csv,551,2,数据行数,month / book_number / case / code / name / rank_of_50 / pre_rho / future_rho / frozen_rho / future_start / future_end / trade_date / next_date / gap_shares / price_move / interval_stock_cny / year_stock_cny
+studies/20261125_cn_mechanisms/industrial_market_cases.csv,.csv,408,2,数据行数,month / book / code / date / next_date / rho_known / beta_known / factor_return / stock_return / market_part / rest / market_cny / rest_cny
+studies/20261125_cn_mechanisms/industrial_months.csv,.csv,75279,154,数据行数,month / pre_start / pre_end / future_start / future_end / actual_codes / finite_pre_post / complete_codes / rho_ic / book_rho_ic_mean / frozen_beta_ic / complete_ic / max_cash_error_cny / selected_price_bp / selected_fees_bp / selected_funding_bp / selected_net_bp / random_price_bp / random_fees_bp / random_funding_bp / random_net_bp / ad
+studies/20261125_cn_mechanisms/industrial_summary.csv,.csv,869,10,数据行数,metric / months / mean / median / positive_months / negative_months / block12_p025 / block12_p975
+studies/20261125_cn_mechanisms/market_cases.py,.py,1629,1,函数数,run
+studies/20261125_cn_mechanisms/netting.csv,.csv,2037,16,数据行数,segment / book_days / mean_abs_net_pct / mean_gross_pct / min_gross_pct / max_gross_pct / mean_max_name_pct / next_mean_bp / next_sd_bp / next_es_bp / pre2020_cut_pct
+studies/20261125_cn_mechanisms/netting_cases.csv,.csv,282,2,数据行数,month / asof / end / net_pct / gross_pct / max_name_pct / next_bp / case / code / date / book_number
+studies/20261125_cn_mechanisms/overlay.py,.py,8759,8,函数数,paths / lower / metrics / annual / event_row / month / write / main
+studies/20261125_cn_mechanisms/pairwise.py,.py,7900,5,函数数,score / cash / calc_month / summarize / main
+studies/20261125_cn_mechanisms/pairwise_books.csv,.csv,581,4,数据行数,month / book_number / code / prior_score / prior_rank / future_score / extra_check_net_cny / extra_check_cost_saved_cny / extra_check_price_cny / extra_check_funding_cny
+studies/20261125_cn_mechanisms/pairwise_months.csv,.csv,91947,154,数据行数,month / books / names_in_each / prior_start / prior_end / future_start / future_end / prior_low_score / prior_rest_score / future_low_score / future_rest_score / future_low_minus_rest / future_low_below_rest_share / future_group_overlap / forward_ic / complete_name_ic / complete_frac / zero_pre / zero_post / rank_vs_extra_check_net_ic / m
+studies/20261125_cn_mechanisms/pairwise_summary.csv,.csv,5497,41,数据行数,metric / monthly_mean / median / min_month / p05_month / p95_month / max_month / positive_months / negative_months / block12_p025 / block12_p975
+studies/20261125_cn_mechanisms/path_diagnostics.py,.py,8385,6,函数数,prices / split_inventory / netting / run
+studies/20261125_cn_mechanisms/path_months.csv,.csv,204610,1540,数据行数,group / month / stock / inherited / changed / reversal / continuation / other_new / aligned_value / reversal_value / continuation_value
+studies/20261125_cn_mechanisms/path_summary.csv,.csv,1707,10,数据行数,group / stock / inherited / changed / reversal / continuation / other_new / aligned_value / reversal_value / continuation_value / reversal_net_bp / reversal_net_positive_months / reversal_exposure_share
+studies/20261125_cn_mechanisms/protocol.md,.md,3066,1179,字符数,28 · 对冲规则的理论机制与可检验条件 / 第一轮归因后的补充检验
+studies/20261125_cn_mechanisms/render.py,.py,8585,7,函数数,text_runs / parse / style / table / Report / furniture / main
+studies/20261125_cn_mechanisms/results.md,.md,20982,10221,字符数,28 · 对冲规则为什么有效，又在哪里失效 / 一、WW 带该省哪笔钱 / 二、错峰改变成交集中度和尾部 / 三、股票间的相关性有延续，个股反转排名较弱 / 四、ETF 补的是哪种相关风险 / 五、净 beta 很小，为什么单股风险仍然大 / 六、十组收益里有多少与随后反转对得上 / 七、交易前看什么，事后如何判断
+studies/20261125_cn_menu_overfit/check_34.csv,.csv,152,5,数据行数,rows / 60
+studies/20261125_cn_menu_overfit/fixed_rules.csv,.csv,2907,20,数据行数,group / sid / gain_bp / saved_bp / years_passed / min_mean_gain_bp / min_tail_margin_bp / weak_year / abs_worst_year / abs_rule_es_bp / abs_daily_es_bp / paired_es_bp / months_gain_positive / boot_pass / failed
+studies/20261125_cn_menu_overfit/menu_screen.csv,.csv,3804,60,数据行数,group / sid / rule / passed_years / gain_bp / saved_bp / min_tail_bp / weak_year
+studies/20261125_cn_menu_overfit/overfit35.py,.py,5197,2,函数数,pick / main
+studies/20261125_cn_menu_overfit/passed_by_group.csv,.csv,322,8,数据行数,way / r50 / r100 / large / small / highvol / lowvol / C03 / C08 / C02 / C04
+studies/20261125_cn_menu_overfit/passed_by_year.csv,.csv,325,8,数据行数,way / 2017 / 2018 / 2019 / 2020 / 2021 / 2022 / 2023 / 2024 / 2025
+studies/20261125_cn_menu_overfit/protocol.md,.md,3112,1292,字符数,35 · 精简菜单有没有减少过拟合 / 比较什么 / 怎么下结论 / 事前预期 / 口径
+studies/20261125_cn_menu_overfit/publish35.py,.py,11282,2,函数数,f / main
+studies/20261125_cn_menu_overfit/results.md,.md,11022,6613,字符数,35 · 精简菜单有没有减少过拟合 / 结论 / 三种做法的样本外成绩 / 6 条候选在全部 13 年里的过关年数 / 两条主要规则各自固定用在十组上 / 事前写定的三条判断 / 事前预期 / 我的看法 / 没有做的 / 复算
+studies/20261125_cn_menu_overfit/summary.csv,.csv,680,8,数据行数,way / group_years / on_daily / taking_part / passed / gain_bp / tail_bp / worst_tail_bp / shrink_bp / rules_per_group / rule
+studies/20261125_cn_menu_overfit/walk_forward.csv,.csv,41211,720,数据行数,way / group / year / sid / passed / gain_bp / tail_bp / train_gain_bp
+studies/20261125_cn_module96/annual.csv,.csv,2157937,18720,数据行数,group / id / year / books / mean_net_bp / daily_mean_net_bp / gain_bp / candidate_es_bp / daily_es_bp / es_margin_bp / passed
+studies/20261125_cn_module96/audit44.py,.py,3706,1,函数数,audit
+studies/20261125_cn_module96/beta_pairs.csv,.csv,105957,480,数据行数,group / name / book_id / market_id / book_passed / market_passed / book_gain_bp / market_gain_bp / market_minus_book_net_bp / fee_saving_bp / impact_saving_bp / financing_saving_bp / stock_pnl_change_bp / book_paired_es_bp / market_paired_es_bp / paired_es_change_bp / market_minus_book_own_es_bp / market_minus_book_difference_es_bp
+studies/20261125_cn_module96/check44.py,.py,8044,5,函数数,read / same / check / recheck_book_tails
+studies/20261125_cn_module96/factor_stats.csv,.csv,1336,10,数据行数,group / name / books / mean_held_stock_csi300_beta / mean_held_stock_book_beta / csi300_beta_p10 / csi300_beta_p90 / mean_book_csi300_return_correlation
+studies/20261125_cn_module96/market44.py,.py,6035,5,函数数,index_prices / market_window / stock_loadings / summarize_factors / run
+studies/20261125_cn_module96/market_validation.csv,.csv,13214,192,数据行数,month / group / book_one_based / id / cash_error_cny / weekend_error_bp
+studies/20261125_cn_module96/market_windows.csv,.csv,22477,154,数据行数,month / issue / first_return / last_return / observations / eligible / factor_daily_sd / min_beta / max_beta / prices_sha256
+studies/20261125_cn_module96/picks.csv,.csv,5423,10,数据行数,group / name / id / period / schedule / action / weekend / beta / beta_factor / books / mean_net_bp / daily_mean_net_bp / gain_bp / years_passed / worst_year / worst_year_own_es_bp / worst_year_daily_es_bp / worst_year_es_margin_bp / min_annual_es_margin_bp / min_annual_gain_bp / paired_es_bp / full_own_es_bp / full_daily_es_bp / qualifie
+studies/20261125_cn_module96/protocol.md,.md,3220,1276,字符数,44 · 错峰、净 beta、周末减险与条带的 96 格
+studies/20261125_cn_module96/results.md,.md,5923,3405,字符数,44 · 四个模块，两种 beta 的同账筛选
+studies/20261125_cn_module96/run44.py,.py,3281,1,函数数,run
+studies/20261125_cn_module96/screen.csv,.csv,356414,1440,数据行数,group / name / id / period / schedule / action / weekend / beta / beta_factor / books / mean_net_bp / daily_mean_net_bp / gain_bp / years_passed / worst_year / worst_year_own_es_bp / worst_year_daily_es_bp / worst_year_es_margin_bp / min_annual_es_margin_bp / min_annual_gain_bp / paired_es_bp / full_own_es_bp / full_daily_es_bp
+studies/20261125_cn_module96/summary44.py,.py,14523,7,函数数,modules / save / summarize_group / summarize / report
+studies/20261125_cn_module96/validation.csv,.csv,26359,384,数据行数,month / group / book_one_based / id / cash_error_cny / weekend_error_bp
+studies/20261125_cn_portfolio_picks/annual.csv,.csv,19811,130,数据行数,group / sid / year / books / daily_mean_cny / rule_mean_cny / daily_tail_cny / rule_tail_cny / gain_bp / tail_gain_bp / saved_bp / linear_saved_bp
+studies/20261125_cn_portfolio_picks/check_picks.py,.py,8110,4,函数数,net_edge / check_pair / build / score
+studies/20261125_cn_portfolio_picks/inputs.json,.json,1368,,,
+studies/20261125_cn_portfolio_picks/picks.csv,.csv,1334,10,数据行数,group / sid / books / joint_years / gain_bp / saved_bp / linear_saved_bp / holding_bp / min_mean_bp / min_tail_bp / weak_tail_year / joint_months / boot_pass
+studies/20261125_cn_portfolio_picks/protocol.md,.md,2676,1152,字符数,十个组合各固定一条交易规则
+studies/20261125_cn_portfolio_picks/report.py,.py,10668,6,函数数,rotate / start / end / cells / bp / main
+studies/20261125_cn_portfolio_picks/results.md,.md,5034,2722,字符数,26 · 十个组合各选一条可解释的对冲规则 / 复算口径
+studies/20261125_cn_random100_grid/attribution.py,.py,12431,8,函数数,fund_intervals / possible / calendar_rows / print_sizes / lower / top_share / holding_cash / main
+studies/20261125_cn_random100_grid/cadence.png,.png,163384,,,
+studies/20261125_cn_random100_grid/case_etf_calendar.csv,.csv,8881,34,数据行数,sample / rank_direction / date / previous / contributing_books / avg_prior_value_per_active_book_cny / all_live_stock_bp_per_book / active_stock_bp_per_book / etf_bp_per_book / active_stock_bp_per_active_book / etf_bp_per_active_book / etf_prior_raw / etf_raw / prior_reference / split / adj_return / prior_sina_close / sina_close / volume
+studies/20261125_cn_random100_grid/case_etf_closes.csv,.csv,684,3,数据行数,date / raw_close / observed_last_minute_price / observed_last_minute_shares / observed_last_minute_turnover_cny / order_books / buys / sells / mean_buy_shares / median_buy_shares / p90_buy_shares / buys_larger_than_last_minute / mean_sell_shares / sells_larger_than_last_minute
+studies/20261125_cn_random100_grid/case_etf_exposure_months.csv,.csv,27987,308,数据行数,month / rule / books / opportunities_per_book / avg_weekend_value_cny / avg_weekend_pct / etf_gross_bp / constant_weekend_gross_bp / timing_size_difference_bp
+studies/20261125_cn_random100_grid/case_etf_windfall_book.csv,.csv,1514,2,数据行数,case / month / book_number / event / period / ww / code / date / next_date / previous_quote / previous_close_qfq / mid_qfq / known_move_1430 / delta / width / prior_delta / phase / quote_number0 / weekend / decision / limit / daily_trade_shares / rule_trade_shares / daily_after_shares / rule_after_shares / share_difference / close_qfq / n
+studies/20261125_cn_random100_grid/case_events.csv,.csv,8864,20,数据行数,case / month / book_number / event / period / ww / code / date / next_date / previous_quote / previous_close_qfq / mid_qfq / known_move_1430 / delta / width / prior_delta / phase / quote_number0 / weekend / decision / limit / daily_trade_shares / rule_trade_shares / daily_after_shares / rule_after_shares / share_difference / close_qfq / n
+studies/20261125_cn_random100_grid/case_holding_cash.csv,.csv,469,4,数据行数,interval / stock_over / stock_under / etf / fees_saved / funding / net / period / ww / etf_on
+studies/20261125_cn_random100_grid/case_mechanism.csv,.csv,897,1,数据行数,period / ww / etf_on / books / stock_bp / over_bp / under_bp / positive_stock_months / positive_over_months / positive_under_months / stock_top5_codes_share / stock_top5_months_share / positive_codes / tail_gain_bp / tail_over_bp / tail_under_bp / tail_etf_bp / tail_funding_bp / tail_net_savings_bp / negative_over_tail_books / negative_un
+studies/20261125_cn_random100_grid/case_mechanism_codes.csv,.csv,49237,963,数据行数,code / over_bp / under_bp / stock_bp / period / ww / etf_on
+studies/20261125_cn_random100_grid/case_mechanism_months.csv,.csv,12451,154,数据行数,month / over_bp / under_bp / stock_bp / etf_bp / gain_bp / period / ww / etf_on
+studies/20261125_cn_random100_grid/case_rally_and_loss.csv,.csv,2127,3,数据行数,case / month / book_number / event / period / ww / code / date / next_date / previous_quote / previous_close_qfq / mid_qfq / known_move_1430 / delta / width / prior_delta / phase / quote_number0 / weekend / decision / limit / daily_trade_shares / rule_trade_shares / daily_after_shares / rule_after_shares / share_difference / close_qfq / n
+studies/20261125_cn_random100_grid/case_settings.csv,.csv,40159,240,数据行数,case / month / book_number / period / ww / etf_on / daily_net_bp / candidate_net_bp / gain_bp / stock_bp / stock_funding_bp / linear_saved_bp / impact_saved_bp / etf_bp / etf_funding_bp / etf_linear_bp / etf_impact_bp
+studies/20261125_cn_random100_grid/case_verification.csv,.csv,483,2,数据行数,month / books / settings / max_daily_error_cny / stock_max_error_cny / stock_funding_max_error_cny / linear_saved_max_error_cny / impact_saved_max_error_cny / etf_max_error_cny / etf_funding_max_error_cny / etf_linear_max_error_cny / etf_impact_max_error_cny
+studies/20261125_cn_random100_grid/cases.py,.py,12316,8,函数数,write / weights / equity / one_event / book_paths / check_grid / windfall / main
+studies/20261125_cn_random100_grid/event_books.py,.py,3018,1,函数数,event_book
+studies/20261125_cn_random100_grid/figure.py,.py,2269,1,函数数,main
+studies/20261125_cn_random100_grid/grid.py,.py,10021,6,函数数,stock_flows / etf_flows / compare / month / check_archive / main
+studies/20261125_cn_random100_grid/grid_reconciliation.csv,.csv,2316,20,数据行数,study / rule / period / ww / etf / books / max_net_error_cny / max_cost_error_cny / max_linear_error_cny
+studies/20261125_cn_random100_grid/grid_summary.csv,.csv,33331,120,数据行数,period / ww / etf / original_ids / net / fee / stock / stock_funding / stock_linear_saved / stock_impact_saved / etf_gross / etf_funding / etf_linear_paid / etf_impact_paid / dual_years / mean_years / tail_years / worst_abs_year / worst_cand_es / same_daily_es / weak_year / min_margin / paired_es / positive_books / positive_months / dual_
+studies/20261125_cn_random100_grid/grid_years.csv,.csv,173073,1560,数据行数,period / ww / etf / year / books / daily_mean / mean_gain / cand_mean / daily_es / cand_es / es_margin / paired_es / passed
+studies/20261125_cn_random100_grid/paired_tail_cash.csv,.csv,378,2,数据行数,period / ww / etf / books / paired_es / stock / stock_funding / stock_linear_saved / stock_impact_saved / etf_gross / etf_funding / etf_linear_paid / etf_impact_paid
+studies/20261125_cn_random100_grid/protocol.md,.md,2236,883,字符数,29 号 · 随机 100 的错峰周期、周末 WW 与创业板 ETF
+studies/20261125_cn_random100_grid/render.py,.py,9099,7,函数数,blocks / content_size / inline / make_table / figure / GridReport / furniture / build
+studies/20261125_cn_random100_grid/results.md,.md,25467,15602,字符数,随机 100 应隔几天调仓 / 改动一个开关，钱从哪里来 / 多少个报价日合适 / 两段涨停行情，贡献了多少 / ETF 能覆盖什么风险 / 两种尾部与交易负荷 / 节前最后一笔订单能否成交 / 如何执行、如何复核 / 附表　30 个周期 × 4 种周末操作
+studies/20261125_cn_random100_grid/score.py,.py,7519,5,函数数,lower5 / write / source_ids / resample_weights / main
+studies/20261125_cn_random100_grid/selected_months.csv,.csv,160238,1232,数据行数,month / period / ww / etf / net / stock / stock_funding / stock_linear_saved / stock_impact_saved / etf_gross / etf_funding / etf_linear_paid / etf_impact_paid / paired_es
+studies/20261125_cn_random100_grid/stress.py,.py,8692,5,函数数,lower5 / overlay / month / summarize / main
+studies/20261125_cn_random100_grid/stress_events.csv,.csv,2024,6,数据行数,period / ww / date / weekend / close / previous_raw / mid / adjusted_return / market_volume / live_books / live_months / original_buy_books / original_sell_books / original_buy_total_cny / original_sell_total_cny / stressed_buy_books / stressed_sell_books / denied_buy_books / denied_buy_cny / base_prior_value_total_cny / stress_prior_valu
+studies/20261125_cn_random100_grid/stress_summary.csv,.csv,1445,9,数据行数,period / ww / scenario / books / gain_bp / net_change_vs_original_bp / changed_books / lower_books / higher_books / dual_years / weak_year / min_margin_bp / failed_years / paired_es_bp / etf_price_change_bp / etf_funding_change_bp / etf_cost_saved_bp
+studies/20261125_cn_random100_grid/stress_verification.csv,.csv,12982,462,数据行数,month / period / ww / books / max_component_error_cny
+studies/20261125_cn_random100_grid/stress_years.csv,.csv,13479,117,数据行数,period / ww / scenario / year / books / gain_bp / net_change_vs_original_bp / daily_es_bp / candidate_es_bp / es_margin_bp / paired_es_bp / passes
+studies/20261125_cn_random100_grid/switches.csv,.csv,11721,151,数据行数,period / ww / etf / ref_period / ref_ww / ref_etf / mean_bp / positive_months / positive_books / paired_es / boot_low / boot_high
+studies/20261125_cn_random100_stock_only/check_choice.py,.py,2685,1,函数数,main
+studies/20261125_cn_random100_stock_only/choose.py,.py,3812,2,函数数,tail / main
+studies/20261125_cn_random100_stock_only/frequency.png,.png,184976,,,
+studies/20261125_cn_random100_stock_only/frequency.py,.py,7752,9,函数数,source / signed / format_table / header / chart / table_page / main
+studies/20261125_cn_random100_stock_only/frequency_table.csv,.csv,3530,30,数据行数,错峰周期（本股有效报价日） / 不查周末_平均净增_bp / 不查周末_净节费_bp / 不查周末_配对尾均_bp / 不查周末_双过年数_共13年 / 周末查WW_平均净增_bp / 周末查WW_净节费_bp / 周末查WW_配对尾均_bp / 周末查WW_双过年数_共13年 / 加查增加的平均净损益_bp / 加查提高的配对尾均_bp
+studies/20261125_cn_random100_stock_only/protocol.md,.md,1080,451,字符数,31 · 随机 100 停用 ETF 后选哪一条规则
+studies/20261125_cn_random100_stock_only/render.py,.py,1019,1,函数数,header
+studies/20261125_cn_random100_stock_only/results.md,.md,5367,2947,字符数,随机 100 停用 ETF 后的推荐 / 每天如何执行 / 为什么换回 15 日，而且要查周末 / 盈利来自普通波动，急涨时会亏在哪里 / 组合亏得最重时，以及跑输每日最多时
+studies/20261125_cn_random100_stock_only/reversal_case.csv,.csv,286,1,数据行数,month / book / code / date / next_date / pre_signal_change / delta / daily_order_shares / rule_order_shares / shares_vs_daily / next_return / pnl_cny / pnl_bp
+studies/20261125_cn_random100_stock_only/stock_only.csv,.csv,29659,541,数据行数,sid / source / gain_bp / saved_bp / joint_years / min_margin_bp
+studies/20261125_cn_random50_wednesday/protocol.md,.md,1699,666,字符数,33 · 随机 50 的周三名单是否需要按代码偶数位选
+studies/20261125_cn_reversal_factor/attribution.csv,.csv,10502,60,数据行数,group / sid / variant / gain / saved / fin / stock / market / lag1 / lag2_5 / lag6_10 / lag11_20 / limit / resid / factors / rest / x_lag1 / x_lag2_5 / x_lag6_10 / x_lag11_20 / share / month_r2
+studies/20261125_cn_reversal_factor/check45.py,.py,5459,4,函数数,earlier / second / direct / main
+studies/20261125_cn_reversal_factor/direct_check.csv,.csv,3303,130,数据行数,month / group / books / gap_cny
+studies/20261125_cn_reversal_factor/factor45.py,.py,4544,4,函数数,prices / factors / month / main
+studies/20261125_cn_reversal_factor/factor_check.csv,.csv,151,3,数据行数,variant / signal_gap / return_gap / left_out_differs
+studies/20261125_cn_reversal_factor/factor_returns_half_past_two.csv,.csv,216014,3372,数据行数,date / lag1 / lag2_5 / lag6_10 / lag11_20 / stocks / left_out
+studies/20261125_cn_reversal_factor/factor_returns_no_limit.csv,.csv,217116,3372,数据行数,date / lag1 / lag2_5 / lag6_10 / lag11_20 / stocks / left_out
+studies/20261125_cn_reversal_factor/factor_returns_registered.csv,.csv,215933,3372,数据行数,date / lag1 / lag2_5 / lag6_10 / lag11_20 / stocks / left_out
+studies/20261125_cn_reversal_factor/factor_years.csv,.csv,2040,12,数据行数,variant / factor / mean_daily_bp / positive_days / years_positive / worst_year / worst_year_bp / 2013 / 2014 / 2015 / 2016 / 2017 / 2018 / 2019 / 2020 / 2021 / 2022 / 2023 / 2024 / 2025 / 2026 / left_out_per_day
+studies/20261125_cn_reversal_factor/next_day.csv,.csv,230,8,数据行数,previous_excess / stock_days / next_excess_bp
+studies/20261125_cn_reversal_factor/protocol.md,.md,4962,2011,字符数,45 · 把股票仓差损益归因到反转因子 / 归因什么 / 因子怎么建 / 怎么归因 / 报告什么 / 对账 / 怎么下结论 / 事前预期 / 没有做的
+studies/20261125_cn_reversal_factor/publish45.py,.py,17753,6,函数数,f / span / pct / main
+studies/20261125_cn_reversal_factor/reconciliation.csv,.csv,364,10,数据行数,group / books / stock_gap_cny / market_gap_cny
+studies/20261125_cn_reversal_factor/results.md,.md,20263,13254,字符数,45 · 把股票仓差损益归因到反转因子 / 结论 / 怎么归因的 / 事前登记口径的结果 / 因子本身的表现 / 事后口径的结果 / 同账差额最差 5%（事后口径） / 把净增写成一行（事后口径） / 事前预期对照 / 按事前写定的规则下结论 / 我的看法 / 对账 / 没有做的
+studies/20261125_cn_reversal_factor/stability.csv,.csv,27995,420,数据行数,group / sid / variant / part / mean / months_positive / month_std / worst_month / worst_month_bp
+studies/20261125_cn_reversal_factor/summary45.py,.py,5571,4,函数数,books / factor_years / next_day / main
+studies/20261125_cn_reversal_factor/tail.csv,.csv,7276,60,数据行数,group / sid / variant / books / gain / saved / fin / market / lag1 / lag2_5 / lag6_10 / lag11_20 / limit / resid / factors
+studies/20261125_cn_reversal_factor/windows.csv,.csv,1860,154,数据行数,month / days
+studies/20261125_cn_reversal_split/check43.py,.py,3322,3,函数数,caches / direct / loops
+studies/20261125_cn_reversal_split/direct_check.csv,.csv,3433,130,数据行数,month / group / books / gap_cny
+studies/20261125_cn_reversal_split/identity.txt,.txt,11,,,
+studies/20261125_cn_reversal_split/market_days.csv,.csv,223,14,数据行数,year / days / big / big_up
+studies/20261125_cn_reversal_split/market_stats.csv,.csv,128,4,数据行数,autocorrelation / 0.087883
+studies/20261125_cn_reversal_split/monthly.csv,.csv,288918,3080,数据行数,group / sid / month / gain / saved / fin / stock / market / common / specific / mean_gap / drift
+studies/20261125_cn_reversal_split/parts.csv,.csv,3137,20,数据行数,group / sid / gain / saved / fin / stock / market / common / specific / market_0 / market_1 / market_2 / market_3 / excess_0 / excess_1 / excess_2 / excess_3 / mean_gap / drift
+studies/20261125_cn_reversal_split/protocol.md,.md,4755,1938,字符数,43 · 股票仓差损益拆成大盘、组合共同和个股三部分 / 拆什么 / 报告什么 / 对账 / 怎么下结论 / 事前预期 / 没有做的
+studies/20261125_cn_reversal_split/publish43.py,.py,19899,4,函数数,f / span / main
+studies/20261125_cn_reversal_split/reconciliation.csv,.csv,360,10,数据行数,group / books / net_gap_cny / cost_gap_cny
+studies/20261125_cn_reversal_split/results.md,.md,23497,15290,字符数,43 · 股票仓差损益拆成大盘、组合共同和个股三部分 / 结论 / 怎么拆的 / 平均值 / 稳定性 / 同账差额最差 5% / 大盘部分从哪里来 / 个股超出大盘的部分 / 事后补充：把大盘部分去掉会怎样 / 事前预期对照 / 按事前写定的规则下结论 / 我的看法 / 对账 / 没有做的
+studies/20261125_cn_reversal_split/split43.py,.py,6368,6,函数数,roster_market / level / trace / fold / month / main
+studies/20261125_cn_reversal_split/stability.csv,.csv,6613,80,数据行数,group / sid / part / mean / months_positive / month_std / worst_month / worst_month_bp / years_positive / worst_year / worst_year_bp / book_std
+studies/20261125_cn_reversal_split/summary43.py,.py,4907,3,函数数,books / market_days / main
+studies/20261125_cn_reversal_split/tail.csv,.csv,1965,20,数据行数,group / sid / books / gain / saved / fin / stock / market / common / specific / months / top_year / top_year_share
+studies/20261125_cn_reversal_split/without_market.csv,.csv,1383,20,数据行数,group / sid / gain / paired_es / no_market_gain / no_market_es / no_basket_gain / no_basket_es
+studies/20261125_cn_reversal_split/yearly.csv,.csv,19429,260,数据行数,group / sid / year / gain / saved / fin / stock / market / common / specific
+studies/20261125_cn_rule_parameters/combinations.csv,.csv,59261,297,数据行数,参数代表ID / 对应原ID数 / 对应原ID / 组内历史结果数 / 大类 / 结构 / 主检查时钟 / 主动作 / 适用股票或范围 / 入选占比 / 其余股票 / 周期 / 周期单位 / 错峰安排 / 缺口或带型 / 买入半宽 / 卖出半宽 / WW倍数 / 额外检查时点 / 额外检查动作 / 条件与阈值 / 受阻后处理覆盖
+studies/20261125_cn_rule_parameters/normalize.py,.py,17058,12,函数数,Parameters / read / write / number / band / ww / fill / periodic / single / normal / verify_grids / main
+studies/20261125_cn_rule_parameters/parameters.csv,.csv,127783,332,数据行数,原规则ID / 大类 / 结构 / 主检查时钟 / 主动作 / 适用股票或范围 / 入选占比 / 其余股票 / 周期 / 周期单位 / 错峰安排 / 缺口或带型 / 买入半宽 / 卖出半宽 / WW倍数 / 额外检查时点 / 额外检查动作 / 条件与阈值 / 受阻后处理覆盖 / 原规则名 / 原操作说明 / 同历史结果在池代表ID / 同参数在池代表ID
+studies/20261125_cn_rule_parameters/portfolio_defaults.csv,.csv,1597,10,数据行数,组合 / 其余股票参照ID / 参照规则
+studies/20261125_cn_rule_parameters/protocol.md,.md,791,292,字符数,38 · 332 项纯股票设置的参数化目录
+studies/20261125_cn_rule_parameters/results.md,.md,5122,2488,字符数,38 · 纯股票对冲规则参数表 / 怎样读一行 / 五组可以直接相乘的排列
+studies/20261125_cn_rule_parameters/structures.csv,.csv,8760,21,数据行数,大类 / 结构 / 原ID数 / 已测参数组合数 / 组内历史结果数 / 主检查时钟 / 主动作 / 适用股票或范围 / 入选占比 / 其余股票 / 周期 / 周期单位 / 错峰安排 / 缺口或带型 / 买入半宽 / 卖出半宽 / WW倍数 / 额外检查时点 / 额外检查动作 / 条件与阈值 / 受阻后处理覆盖
+studies/20261125_cn_sector_corr/annual.csv,.csv,8438,39,数据行数,group / spec / year / rank_pass / random_pass_share / exact_gain_diff_bp / rank_net_es / random_net_es / net_es_diff / rank_daily_gain / random_daily_gain / rank_daily_es / random_daily_es / daily_gain_es_diff / rank_minus_random_es / rank_minus_random_mean / rank_tail_margin_to_daily / random_tail_margin_to_daily
+studies/20261125_cn_sector_corr/months.csv,.csv,21659,462,数据行数,group / spec / month / mean_rank_minus_random_bp / net_fees_saved_bp
+studies/20261125_cn_sector_corr/paired_books.py,.py,4908,3,函数数,random_net / rebuild / main
+studies/20261125_cn_sector_corr/protocol.md,.md,2562,1007,字符数,36 · 信息技术与原材料的同账相关性选股检验
+studies/20261125_cn_sector_corr/results.md,.md,6056,2883,字符数,36 · 同一批股票，按相关性挑比分配随机名单多赚多少 / 两组的同账结果 / 为什么作出不同决定 / 信息技术的两种控制口径 / 复算
+studies/20261125_cn_sector_corr/seeds.csv,.csv,111533,600,数据行数,group / spec / seed / years_passing / rank_net_es / random_net_es / net_es_diff / rank_daily_gain / random_daily_gain / rank_daily_es / random_daily_es / daily_gain_es_diff / rank_minus_random_es / rank_minus_random_mean / rank_tail_margin_to_daily / random_tail_margin_to_daily
+studies/20261125_cn_sector_corr/summarize36.py,.py,7007,8,函数数,es / block_weights / weighted_tails / bootstrap_es / by_period / collect / summarize / main
+studies/20261125_cn_sector_corr/summary.csv,.csv,1661,3,数据行数,group / spec / books / max_reconcile_cny / exact_gain_diff_bp / exact_random_gain_daily_bp / months_rank_ahead / random_seeds_passing_13 / rank_years_passing / years_rank_es_ahead / rank_fee_advantage_bp / random_seeds_with_better_rank_es / rank_es_minus_random_seed_p025 / rank_es_minus_random_seed_p975 / rank_net_es / random_net_es / net
+studies/20261125_cn_simple_menu/menu.csv,.csv,678,7,数据行数,sid / rule / role / operation / rationale
+studies/20261125_cn_simple_menu/picks.csv,.csv,1361,10,数据行数,group / sid / books / passed_years / gain_bp / saved_bp / weak_year / min_tail_bp / paired_es_bp / worst_year / worst_own_es_bp / same_year_daily_es_bp / qualified / best_candidate_years
+studies/20261125_cn_simple_menu/protocol.md,.md,2501,1022,字符数,34 · 精简纯股票对冲菜单
+studies/20261125_cn_simple_menu/results.md,.md,6104,2995,字符数,34 · 十个组合精简后的纯股票对冲规则 / 十组现在用什么 / 四种实际做法 / 删掉哪些选择，代价多少 / 复核
+studies/20261125_cn_simple_menu/screen.csv,.csv,7197,60,数据行数,group / sid / books / passed_years / gain_bp / saved_bp / weak_year / min_tail_bp / paired_es_bp / worst_year / worst_own_es_bp / same_year_daily_es_bp
+studies/20261125_cn_simple_menu/select_rules.py,.py,2732,2,函数数,summarize / main
+studies/20261125_cn_stock_only_picks/buckets.csv,.csv,1489,36,数据行数,group / next_move / over_bp / under_bp / total_bp
+studies/20261125_cn_stock_only_picks/case_books.csv,.csv,4371,18,数据行数,group / case / month / book_number / gain_cny / gain_bp / linear_saved_cny / impact_saved_cny / stock_cny / over_cny / under_cny / funding_cny / daily_net_cny / rule_net_cny / stocks_positive / stocks_negative / stock_under2 / stock_2to5 / stock_5to9 / stock_9up
+studies/20261125_cn_stock_only_picks/case_events.csv,.csv,6228,18,数据行数,group / case / month / book_number / code / name / rule / date / weekday / weekend / prev_date / next_date / prev_close / mid_1430 / close / next_close / move_to_1430_pct / next_move_pct / delta / ww_width / limit / rule_gap_before / daily_trade_shares / rule_trade_shares / gap_shares / gap_value_cny / interval_cny / interval_bp / share_o
+studies/20261125_cn_stock_only_picks/case_stocks.csv,.csv,6454,54,数据行数,group / case / month / book_number / rank / code / name / rule / stock_cny / over_cny / under_cny / days_over / days_under / from_moves_9up_cny
+studies/20261125_cn_stock_only_picks/ledgers32.py,.py,4462,7,函数数,place / stores / ledger / es / weighted_es / resample / metrics
+studies/20261125_cn_stock_only_picks/metrics.csv,.csv,5060,30,数据行数,group / role / sid / rule / gain_bp / saved_bp / years_passed / min_mean_gain_bp / min_tail_margin_bp / weak_year / abs_worst_year / abs_rule_es_bp / abs_daily_es_bp / paired_es_bp / months_gain_positive / boot_pass
+studies/20261125_cn_stock_only_picks/picks.csv,.csv,1762,10,数据行数,group / key / qualifying / other / other_rule / other_gain_bp / other_saved_bp / other_min_tail_bp / other_weak_year / other_min_mean_bp / pick / pick_rule / pick_gain_bp / pick_saved_bp / pick_min_tail_bp / pick_weak_year / pick_min_mean_bp / most_years_any
+studies/20261125_cn_stock_only_picks/protocol.md,.md,4799,1988,字符数,32 · 不用 ETF，十个组合各重新推荐一条规则 / 范围和门槛 / 合格者里怎么选 / 报告什么 / 案例 / 回放 / 事前预期 / 口径
+studies/20261125_cn_stock_only_picks/publish32.py,.py,25442,7,函数数,f / wan / month / reason / trade / case_text / main
+studies/20261125_cn_stock_only_picks/reconciliation.csv,.csv,443,9,数据行数,group / sid / books / daily_gap_cny / rule_gap_cny
+studies/20261125_cn_stock_only_picks/replay32.py,.py,12708,11,函数数,sleeve / one / bucket / parts / net_edge / ranks / correlation / book_beta / choice / books / main
+studies/20261125_cn_stock_only_picks/report32.py,.py,12162,7,函数数,stack / reconcile / metrics / attribution / book_paths / tape / cases
+studies/20261125_cn_stock_only_picks/results.md,.md,46992,25233,字符数,32 · 不用 ETF，十个组合各重新推荐一条规则 / 结论 / 推荐表 / 怎么选的 / 去掉 ETF 的代价 / 和 26 号名单对照 / 每条规则的证据有多强 / 赚的是什么钱 / 同账最差 5% 亏在哪 / 逐组说明和案例 / 随机 50 · R20-496 / 随机 100 · R21-287 / 高成交额 100 · R20-495 / 低成交额 100 · R21-287 / 高波动 100 · R20-496 / 低波动 100 · R20-440 / 工业 50 · 沿用每日 / 信息技术 50 · R20-468 / 原材料 50 · R20-462 / 可选消费 50 · R20-347 / 事前预期 / 我的看法 / 核对与没有做的 / 复算
+studies/20261125_cn_stock_only_picks/select32.py,.py,4978,3,函数数,annual / choose / main
+studies/20261125_cn_stock_only_picks/shared.csv,.csv,522,15,数据行数,sid / group_years / groups_all_13 / rule
+studies/20261125_cn_stock_only_picks/shuffle.csv,.csv,2071,36,数据行数,group / path / saved_bp / stock_bp / over_bp / under_bp / gain_bp
+studies/20261125_cn_stock_only_picks/sources.csv,.csv,2062,9,数据行数,group / sid / gain_bp / tail_gain_bp / linear_saved_bp / tail_linear_saved_bp / impact_saved_bp / tail_impact_saved_bp / stock_bp / tail_stock_bp / over_bp / tail_over_bp / under_bp / tail_under_bp / funding_bp / tail_funding_bp / positive_gain_months / positive_stock_months / positive_over_months / positive_under_months / tail_books_over
+studies/20261125_cn_stock_only_picks/universe.csv,.csv,106273,497,数据行数,sid / stage / rule / instruction
+studies/20261125_cn_stock_only_picks/walk_forward.csv,.csv,7760,180,数据行数,key / group / year / sid / passed / gain_bp / tail_gain_bp
+studies/20261125_cn_uniform_grid/grid.csv,.csv,4752,64,数据行数,grid_id / period / due / weekend / due_operation / weekend_operation / historical_id
+studies/20261125_cn_uniform_grid/grid39.py,.py,7408,7,函数数,cell_id / previous_name / make_menu / destination / stock_cash / reference_cash / run
+studies/20261125_cn_uniform_grid/protocol.md,.md,1883,740,字符数,39 · 十组合共用的纯股票全因子网格
+studies/20261125_cn_weekend_risk_half/alignment41.py,.py,2435,1,函数数,alignment
+studies/20261125_cn_weekend_risk_half/annual.csv,.csv,311357,3120,数据行数,group / rule / year / books / mean_net_bp / daily_net_bp / mean_gain_bp / own_es_bp / daily_es_bp / tail_margin_bp / passed
+studies/20261125_cn_weekend_risk_half/audit41.py,.py,9431,5,函数数,edge / reference / daily_error / all_contracts / audit
+studies/20261125_cn_weekend_risk_half/check41.py,.py,4468,3,函数数,read / equal / check
+studies/20261125_cn_weekend_risk_half/daily_validation.csv,.csv,5168,154,数据行数,month / contracts / max_error_cny
+studies/20261125_cn_weekend_risk_half/greedy.cu,.cu,9505,,,
+studies/20261125_cn_weekend_risk_half/pairs.csv,.csv,14812,120,数据行数,group / random / high / random_years / high_years / random_gain_bp / high_gain_bp / high_minus_random_net_bp / high_vs_random_positive_months / months / random_weekend_es_bp / high_weekend_es_bp / weekend_es_change_bp / weeks_used / weeks_total
+studies/20261125_cn_weekend_risk_half/picks.csv,.csv,2716,10,数据行数,name / id / operation / qualified / books / chosen_net_bp / daily_net_bp / chosen_gain_bp / comparison_basis / max_daily_error_cny / group / random / high / random_years / high_years / random_gain_bp / high_gain_bp / high_minus_random_net_bp / high_vs_random_positive_months / months / random_weekend_es_bp / high_weekend_es_bp / weekend_es
+studies/20261125_cn_weekend_risk_half/protocol.md,.md,2551,1008,字符数,41 · 两种初始排班与逐只重排的周末对冲
+studies/20261125_cn_weekend_risk_half/results.md,.md,4604,2525,字符数,41 · 高波动股票优先排周五是否有帮助
+studies/20261125_cn_weekend_risk_half/run41.py,.py,9117,8,函数数,overnight_prices / daily_path / first_weekends / phases / make_inputs / covariance / replay / run
+studies/20261125_cn_weekend_risk_half/screen.csv,.csv,19618,240,数据行数,group / rule / years_passed / mean_net_bp / gain_bp / smallest_annual_mean_gain_bp / smallest_tail_margin_bp / weekend_es_bp / eligible
+studies/20261125_cn_weekend_risk_half/summary41.py,.py,11319,5,函数数,es / name / save / summarize / report
+studies/20261125_cn_weekend_risk_half/validation.csv,.csv,8138,80,数据行数,month / group / book_zero_based / rule / parts_error_cny / weekend_error_bp / stock_daily_error_cny / max_extra_orders / stops_below_cap / weekends / blocked_orders
+studies/20261125_cn_weekend_risk_half/weekday_alignment.csv,.csv,9295,160,数据行数,group / period / arm / stage / regular_slots / weekend_slots / share
+studies/20261126_cn_beta_holdout/beta49.py,.py,2995,2,函数数,score_group / main
+studies/20261126_cn_beta_holdout/frozen.csv,.csv,1970,10,数据行数,group / name / training_id / book_id / market_id / off_id / off_gain_bp / off_paired_es_bp / off_passed / book_gain_bp / book_paired_es_bp / book_passed / market_gain_bp / market_paired_es_bp / market_passed / market_minus_book_gain_bp / market_minus_book_paired_es_change_bp
+studies/20261126_cn_beta_holdout/pairs.csv,.csv,78874,480,数据行数,group / name / book_id / market_id / off_id / off_gain_bp / off_paired_es_bp / off_passed / book_gain_bp / book_paired_es_bp / book_passed / market_gain_bp / market_paired_es_bp / market_passed / market_minus_book_gain_bp / market_minus_book_paired_es_change_bp
+studies/20261126_cn_beta_holdout/protocol.md,.md,1260,521,字符数,49 · 历史留出段的账本 beta 与沪深 300 beta
+studies/20261126_cn_beta_holdout/results.md,.md,3403,1946,字符数,49 · 账本 beta 与沪深 300 beta 在历史留出期的表现 / 固定早年选定的周期、排班、调仓动作和周末开关
+studies/20261126_cn_check_to_delta/delta61.py,.py,5350,5,函数数,engine / month / reconcile / tabulate / main
+studies/20261126_cn_check_to_delta/metrics.csv,.csv,26737,180,数据行数,group / setting / span / gain / saved / paired_es / years / years_passed / min_tail_margin / orders_per_stock / ratio / tail_saved / tail_fin / tail_market / tail_factors / tail_limit / tail_resid / mean_market / mean_factors / mean_limit / mean_resid
+studies/20261126_cn_check_to_delta/protocol.md,.md,2760,1237,字符数,61 · 检查日直接全部回 Delta / 四种设置 / 怎么判断 / 对账 / 事前预期 / 局限
+studies/20261126_cn_check_to_delta/publish61.py,.py,9433,6,函数数,f / span / main
+studies/20261126_cn_check_to_delta/reconciliation.csv,.csv,1847,60,数据行数,month / group / setting / books / gap_cny
+studies/20261126_cn_check_to_delta/results.md,.md,9404,5584,字符数,61 · 检查日直接全部回 Delta / 结论 / 十组平均 / 各组合 / 事前预期对照 / 我的看法 / 对账 / 局限
+studies/20261126_cn_check_weekday/day57.py,.py,1586,2,函数数,month / main
+studies/20261126_cn_check_weekday/market_weekdays.csv,.csv,328,5,数据行数,day / days / mean_bp / sd_pct / share_of_squares / next_day_corr / big_days / next_after_big_pct
+studies/20261126_cn_check_weekday/market_years.csv,.csv,2533,70,数据行数,year / day / days / next_day_corr / product_bp / sd_pct
+studies/20261126_cn_check_weekday/protocol.md,.md,2375,972,字符数,57 · 每周一次的检查放在星期几有没有区别 / 比较什么 / 报告什么 / 对账 / 怎么下结论 / 事前预期 / 局限
+studies/20261126_cn_check_weekday/reconciliation.csv,.csv,243,10,数据行数,group / books / gap_cny
+studies/20261126_cn_check_weekday/report57.py,.py,13431,5,函数数,f / tail / tables / market_days / main
+studies/20261126_cn_check_weekday/results.md,.md,8848,5437,字符数,57 · 每周一次的检查放在星期几有没有区别 / 结论 / 平均净增 / 同账差额最差 5% / 13 个起息年的过关年数 / 大盘按星期几的特征 / 事后补充：分起息年 / 我的看法 / 事前预期对照 / 对账 / 局限
+studies/20261126_cn_check_weekday/weekdays.csv,.csv,3176,60,数据行数,group / period / day / gain / saved / paired_es / years_passed / vs_last / months_above_last
+studies/20261126_cn_check_weekday/years.csv,.csv,18233,780,数据行数,group / year / day / gain
+studies/20261126_cn_check_weekday/years57.py,.py,2699,3,函数数,gains / market / main
+studies/20261126_cn_gamma_checks/gamma60.py,.py,3021,4,函数数,speed / threshold / month / main
+studies/20261126_cn_gamma_checks/metrics.csv,.csv,6053,120,数据行数,group / span / setting / gain / saved / paired_es / years_passed / orders_per_stock
+studies/20261126_cn_gamma_checks/protocol.md,.md,3258,1386,字符数,60 · 每周查几次按每只股票的 Gamma 定 / 理论 / 四种设置 / 报告什么 / 对账 / 怎么下结论 / 事前预期 / 局限
+studies/20261126_cn_gamma_checks/report60.py,.py,8257,5,函数数,f / tail / tables / better / main
+studies/20261126_cn_gamma_checks/results.md,.md,6093,4371,字符数,60 · 每周查几次按每只股票的 Gamma 定 / 结论 / 周三被查到的占比 / 训练期 / 留出期 / 全样本 / 事前预期对照 / 对账 / 局限
+studies/20261126_cn_gamma_checks/shares.csv,.csv,160,10,数据行数,group / wednesday_share_high
+studies/20261126_cn_interval_placebo/interval62.py,.py,3925,3,函数数,month / tabulate / main
+studies/20261126_cn_interval_placebo/metrics.csv,.csv,35653,240,数据行数,group / interval / own / span / gain / saved / paired_es / years / years_passed / min_tail_margin / orders_per_stock / ratio / tail_saved / tail_fin / tail_market / tail_factors / tail_limit / tail_resid / mean_market / mean_factors / mean_limit / mean_resid
+studies/20261126_cn_interval_placebo/protocol.md,.md,3152,1337,字符数,62 · 各组自己的间隔是不是真的更好 / 做法 / 怎么判断 / 对账 / 事前预期 / 局限
+studies/20261126_cn_interval_placebo/publish62.py,.py,12974,6,函数数,f / better / main
+studies/20261126_cn_interval_placebo/reconciliation.csv,.csv,45620,1540,数据行数,month / group / interval / books / gap_cny
+studies/20261126_cn_interval_placebo/results.md,.md,9690,5720,字符数,62 · 各组自己的间隔是不是真的更好 / 结论 / 三种给法 / 十组统一用同一个间隔 / 各组合 / 逐年门槛有多薄 / 事前预期对照 / 我的看法 / 对账 / 局限
+studies/20261126_cn_low_gamma_check/low61.py,.py,2822,5,函数数,quartiles / settings / month / main
+studies/20261126_cn_low_gamma_check/metrics.csv,.csv,10420,240,数据行数,group / span / setting / gain / paired_es / years_passed / orders_per_stock
+studies/20261126_cn_low_gamma_check/protocol.md,.md,3313,1397,字符数,61 · 周三只查低偏差速度的股票：单独验证 / 三个推论 / 设置 / 怎么下结论 / 事前预期 / 对账 / 局限
+studies/20261126_cn_low_gamma_check/report61.py,.py,6694,5,函数数,f / tail / tables / better / main
+studies/20261126_cn_low_gamma_check/results.md,.md,7604,5731,字符数,61 · 周三只查低偏差速度的股票：单独验证 / 结论 / 训练期 / 留出期 / 全样本 / 局限
+studies/20261126_cn_macro_states/effect.csv,.csv,19801,270,数据行数,group / span / setting / gain / paired_es / years_passed / captured / cost / tail_room / gain_room / edge
+studies/20261126_cn_macro_states/metrics.csv,.csv,50283,330,数据行数,group / period / setting / span / gain / saved / paired_es / years / years_passed / min_tail_margin / orders_per_stock / ratio / tail_saved / tail_fin / tail_market / tail_factors / tail_limit / tail_resid / mean_market / mean_factors / mean_limit / mean_resid
+studies/20261126_cn_macro_states/pooled.csv,.csv,1616,27,数据行数,span / setting / gain / paired_es / captured / cost / edge / years_passed
+studies/20261126_cn_macro_states/protocol.md,.md,4254,1766,字符数,56 · 用宏观状态决定周三查不查 / 底层和两个端点 / 八个状态变量 / 怎么评 / 事前预期 / 局限
+studies/20261126_cn_macro_states/publish56.py,.py,14398,5,函数数,f / span / main
+studies/20261126_cn_macro_states/random56.py,.py,2587,2,函数数,run / tabulate
+studies/20261126_cn_macro_states/random_draws.csv,.csv,8789,240,数据行数,group / seed / span / gain / paired_es / years_passed
+studies/20261126_cn_macro_states/results.md,.md,13726,7395,字符数,56 · 用宏观状态决定周三查不查 / 结论 / 八个状态变量 / 十组平均 / 随机对照有多大的波动 / 各组合 / 按事前写定的标准判断 / 事前预期对照 / 我的看法 / 对账 / 局限
+studies/20261126_cn_macro_states/states.csv,.csv,463910,3372,数据行数,date / RV / TREND / CORR / LIMIT / VIX / NQ / FX / EPU / high_RV / high_TREND / high_CORR / high_LIMIT / high_VIX / high_NQ / high_FX / high_EPU / high_RAND
+studies/20261126_cn_macro_states/states56.py,.py,4223,5,函数数,before / variables / high / month / main
+studies/20261126_cn_macro_states/summary56.py,.py,4690,2,函数数,books / main
+studies/20261126_cn_overseas_trigger/base_check.csv,.csv,248,10,数据行数,group / books / base_gap_cny
+studies/20261126_cn_overseas_trigger/effect.csv,.csv,6923,120,数据行数,group / setting / span / d_gain / d_paired_es / d_years / d_factors / d_market / d_orders
+studies/20261126_cn_overseas_trigger/link.csv,.csv,4355,60,数据行数,source / span / group / days / slope / r2 / big_days / same_day_bp / next_day_bp / next_day_slope
+studies/20261126_cn_overseas_trigger/metrics.csv,.csv,22727,150,数据行数,group / period / setting / span / gain / saved / paired_es / years / years_passed / min_tail_margin / orders_per_stock / ratio / tail_saved / tail_fin / tail_market / tail_factors / tail_limit / tail_resid / mean_market / mean_factors / mean_limit / mean_resid
+studies/20261126_cn_overseas_trigger/overseas55.py,.py,4341,6,函数数,index / overnight / triggers / pools / month / main
+studies/20261126_cn_overseas_trigger/pool_returns.csv,.csv,340796,3372,数据行数,date / r50 / r100 / large / small / highvol / lowvol / C03 / C08 / C02 / C04
+studies/20261126_cn_overseas_trigger/protocol.md,.md,3989,1677,字符数,55 · 信息技术与外围市场：外围大幅波动时加查一次 / 时间怎么对齐 / 先看假设本身 / 规则 / 怎么判断 / 事前预期 / 局限
+studies/20261126_cn_overseas_trigger/publish55.py,.py,11918,5,函数数,f / span / main
+studies/20261126_cn_overseas_trigger/results.md,.md,9767,4965,字符数,55 · 信息技术与外围市场：外围大幅波动时加查一次 / 结论 / 信息技术是否更受外围影响 / 触发日有多少 / 四种触发相对一周查两次的变化 / 按事前写定的标准判断 / 事前预期对照 / 我的看法 / 对账 / 局限
+studies/20261126_cn_overseas_trigger/summary55.py,.py,5461,3,函数数,link / books / main
+studies/20261126_cn_overseas_trigger/triggers.csv,.csv,214970,3372,数据行数,date / nasdaq / XN / semis / XS / local / XC / XR
+studies/20261126_cn_picks_factor/attribution.csv,.csv,6360,36,数据行数,group / rule / role / variant / gain / saved / fin / stock / market / lag1 / lag2_5 / lag6_10 / lag11_20 / factors / limit / resid / share / month_r2 / months_factors_positive / x_lag1 / x_lag2_5 / x_lag6_10 / x_lag11_20
+studies/20261126_cn_picks_factor/books47.py,.py,11813,7,函数数,parse / edge / holds / replay / index_loadings / month / main
+studies/20261126_cn_picks_factor/limit_effect.csv,.csv,2562,18,数据行数,group / on / off / variant / gain / stock / saved / fin / market / factors / limit / resid / lag1 / lag2_5 / lag6_10 / lag11_20 / factor_share_of_stock
+studies/20261126_cn_picks_factor/protocol.md,.md,4184,1863,字符数,47 · 反转因子能不能解释 44 号的十组推荐 / 归因哪些规则 / 怎么做 / 对账 / 报告什么 / 怎么下结论 / 事前预期 / 局限
+studies/20261126_cn_picks_factor/publish47.py,.py,14075,6,函数数,f / span / pct / main
+studies/20261126_cn_picks_factor/reconciliation.csv,.csv,438,9,数据行数,group / books / daily_gap_cny / rule_gap_cny / identity_gap_cny
+studies/20261126_cn_picks_factor/results.md,.md,12126,6955,字符数,47 · 反转因子能不能解释 44 号的十组推荐 / 结论 / 九个入选规则的净增拆成一行 / 开净 beta 限额少掉的是什么 / 同账差额最差 5% / 事前预期对照 / 我的看法 / 对账 / 局限
+studies/20261126_cn_picks_factor/summary47.py,.py,5333,3,函数数,load / table / main
+studies/20261126_cn_picks_factor/tail.csv,.csv,3372,36,数据行数,group / rule / role / variant / books / gain / saved / fin / market / factors / limit / resid
+studies/20261126_cn_protection_dial/budgets.csv,.csv,321,10,数据行数,group / budget_10 / budget_15 / budget_20 / budget_30
+studies/20261126_cn_protection_dial/check54.py,.py,3602,3,函数数,lots / book / main
+studies/20261126_cn_protection_dial/dial54.py,.py,5312,4,函数数,replay / inputs / month / main
+studies/20261126_cn_protection_dial/earlier_check.csv,.csv,365,10,数据行数,group / books / weekend_gap_cny / twice_gap_cny
+studies/20261126_cn_protection_dial/metrics.csv,.csv,43592,270,数据行数,group / period / setting / days / band / span / gain / saved / paired_es / years / years_passed / min_tail_margin / orders_per_stock / ratio / tail_saved / tail_fin / tail_market / tail_factors / tail_limit / tail_resid / mean_market / mean_factors / mean_limit / mean_resid
+studies/20261126_cn_protection_dial/picks.csv,.csv,1797,10,数据行数,group / period / setting / met_budget / common / train_own_gain / train_own_paired_es / train_own_years_passed / train_common_gain / train_common_paired_es / train_common_years_passed / holdout_own_gain / holdout_own_paired_es / holdout_own_years_passed / holdout_common_gain / holdout_common_paired_es / holdout_common_years_passed / all_o
+studies/20261126_cn_protection_dial/protocol.md,.md,3648,1469,字符数,54 · 同一种保护，按组合取不同的力度 / 底层和九档力度 / 怎么选 / 检验什么 / 对账 / 事前预期 / 局限
+studies/20261126_cn_protection_dial/publish54.py,.py,11174,6,函数数,f / span / label / main
+studies/20261126_cn_protection_dial/reconciliation.csv,.csv,5054,40,数据行数,month / group / weekend_vs_53 / twice_vs_53 / loop_1x0.5 / loop_1x1 / loop_1x2 / loop_2x0.5 / loop_2x1 / loop_2x2 / loop_3x0.5 / loop_3x1 / loop_3x2
+studies/20261126_cn_protection_dial/results.md,.md,14039,9525,字符数,54 · 同一种保护，按组合取不同的力度 / 结论 / 九档力度的全样本平均 / 训练期 / 留出期 / 各组各选与统一一档 / 预算换一个数 / 事前预期对照 / 我的看法 / 对账 / 局限
+studies/20261126_cn_protection_dial/single.csv,.csv,158,9,数据行数,setting / ok / gain
+studies/20261126_cn_protection_dial/summary54.py,.py,5288,3,函数数,books / choose / main
+studies/20261126_cn_protection_theory/chart53.py,.py,3604,1,函数数,main
+studies/20261126_cn_protection_theory/check53.py,.py,5370,5,函数数,lots / clip / normal / book / main
+studies/20261126_cn_protection_theory/effect.csv,.csv,25717,240,数据行数,group / setting / span / expected / d_gain / d_paired_es / d_tail_market / d_tail_limit / d_tail_resid / d_mean_factors / d_mean_market / d_saved / d_years / d_min_tail_margin / orders
+studies/20261126_cn_protection_theory/frontier.png,.png,327322,,,
+studies/20261126_cn_protection_theory/metrics.csv,.csv,41140,270,数据行数,group / period / setting / span / gain / saved / paired_es / years / years_passed / min_tail_margin / orders_per_stock / ratio / tail_saved / tail_fin / tail_market / tail_factors / tail_limit / tail_resid / mean_market / mean_factors / mean_limit / mean_resid
+studies/20261126_cn_protection_theory/picks.csv,.csv,1398,10,数据行数,group / period / setting / qualified / train_years_passed / train_gain / train_paired_es / train_ratio / holdout_gain / holdout_paired_es / holdout_ratio / holdout_years_passed / all_years_passed / weekend_train_gain / weekend_train_paired_es / weekend_train_years / weekend_holdout_gain / weekend_holdout_paired_es / weekend_holdout_years
+studies/20261126_cn_protection_theory/protocol.md,.md,5479,2324,字符数,53 · 从理论出发的第二批尾部保护 / 底层 / 八种新设置和它们的理论依据 / 怎么选和怎么评 / 对账 / 事前预期 / 局限
+studies/20261126_cn_protection_theory/publish53.py,.py,17357,5,函数数,f / span / main
+studies/20261126_cn_protection_theory/reconciliation.csv,.csv,4623,40,数据行数,month / group / weekend_vs_52 / loop_W / loop_SM / loop_SB / loop_E / loop_J / loop_U / loop_D / loop_W2 / loop_WED
+studies/20261126_cn_protection_theory/results.md,.md,19705,12157,字符数,53 · 从理论出发的第二批尾部保护 / 结论 / 八种新设置和理论依据 / 训练期 / 留出期 / 十组入选和留出期检验 / 每种新保护相对周末检查改变了什么 / 预期适合的组合是否更有效 / 为什么是周末 / 事前预期对照 / 我的看法 / 对账 / 局限
+studies/20261126_cn_protection_theory/shield53.py,.py,8757,8,函数数,call_delta / replay / half_past_two / inputs / run / month / setup / main
+studies/20261126_cn_protection_theory/summary53.py,.py,5754,2,函数数,books / main
+studies/20261126_cn_protection_theory/weekday.csv,.csv,313,7,数据行数,today / days / stock_slope / share_reversing / market_slope
+studies/20261126_cn_protection_theory/weekday53.py,.py,1870,2,函数数,main
+studies/20261126_cn_protection_theory/weekend_check.csv,.csv,253,10,数据行数,group / books / weekend_vs_52_cny
+studies/20261126_cn_risk_twice/metrics.csv,.csv,18150,120,数据行数,group / period / setting / span / gain / saved / paired_es / years / years_passed / min_tail_margin / orders_per_stock / ratio / tail_saved / tail_fin / tail_market / tail_factors / tail_limit / tail_resid / mean_market / mean_factors / mean_limit / mean_resid
+studies/20261126_cn_risk_twice/protocol.md,.md,2306,977,字符数,58 · 周三和周末都按风险贡献选股 / 规则 / 怎么判断 / 对账 / 事前预期 / 局限
+studies/20261126_cn_risk_twice/publish58.py,.py,6974,3,函数数,f / main
+studies/20261126_cn_risk_twice/reconciliation.csv,.csv,843,30,数据行数,month / group / books / gap_cny
+studies/20261126_cn_risk_twice/results.md,.md,6669,4165,字符数,58 · 周三和周末都按风险贡献选股 / 结论 / 十组平均 / 各组合 / 事前预期对照 / 我的看法 / 对账 / 局限
+studies/20261126_cn_risk_twice/risk58.py,.py,5259,4,函数数,month / reconcile / tabulate / main
+studies/20261126_cn_schedule_pairs/holdout.csv,.csv,2066,10,数据行数,group / name / training_id / id_sync / id_stagger / sync_gain_bp / stagger_gain_bp / stagger_minus_sync_bp / sync_paired_es_bp / stagger_paired_es_bp / sync_passed_years / stagger_passed_years / stock_pnl_change_bp / fee_saving_bp / impact_saving_bp / financing_saving_bp
+studies/20261126_cn_schedule_pairs/pairs.csv,.csv,111202,720,数据行数,group / name / period / action / weekend / beta_factor / id_sync / gain_bp_sync / paired_es_bp_sync / years_passed_sync / id_stagger / gain_bp_stagger / paired_es_bp_stagger / years_passed_stagger / stagger_minus_sync_gain_bp / stagger_minus_sync_paired_es_bp
+studies/20261126_cn_schedule_pairs/protocol.md,.md,1304,516,字符数,48 · 同周期的随机错峰与同步调仓
+studies/20261126_cn_schedule_pairs/results.md,.md,3099,1748,字符数,48 · 同步还是错峰 / 用早年定好其他参数，再看后五年
+studies/20261126_cn_schedule_pairs/schedule48.py,.py,4636,3,函数数,pair_grid / holdout / main
+studies/20261126_cn_stock_cost_band/band59.py,.py,2910,3,函数数,cost_ratio / month / main
+studies/20261126_cn_stock_cost_band/metrics.csv,.csv,4483,90,数据行数,group / span / setting / gain / saved / paired_es / years_passed / orders_per_stock
+studies/20261126_cn_stock_cost_band/multiples.csv,.csv,398,10,数据行数,group / cost_multiple / width_multiple / width_p10 / width_p90
+studies/20261126_cn_stock_cost_band/protocol.md,.md,3476,1461,字符数,59 · 带宽按每只股票自己的交易成本定 / 理论 / 三种设置 / 报告什么 / 对账 / 怎么下结论 / 事前预期 / 局限
+studies/20261126_cn_stock_cost_band/reconciliation.txt,.txt,11,,,
+studies/20261126_cn_stock_cost_band/report59.py,.py,8808,6,函数数,f / tail / reconcile / tables / better / main
+studies/20261126_cn_stock_cost_band/results.md,.md,6347,4508,字符数,59 · 带宽按每只股票自己的交易成本定 / 结论 / 各组的成本和带宽倍数 / 训练期 / 留出期 / 全样本 / 事前预期对照 / 对账 / 局限
+studies/20261126_cn_tail_protection/chart52.py,.py,3635,1,函数数,main
+studies/20261126_cn_tail_protection/check52.py,.py,5643,4,函数数,engine / lots / single / main
+studies/20261126_cn_tail_protection/frontier.png,.png,319769,,,
+studies/20261126_cn_tail_protection/guard52.py,.py,10946,7,函数数,market_state / replay / inputs / run / month / setup / main
+studies/20261126_cn_tail_protection/metrics.csv,.csv,36692,240,数据行数,group / period / setting / span / gain / saved / paired_es / years / years_passed / min_tail_margin / orders_per_stock / ratio / tail_saved / tail_fin / tail_market / tail_factors / tail_limit / tail_resid / mean_market / mean_factors / mean_limit / mean_resid
+studies/20261126_cn_tail_protection/picks.csv,.csv,1793,10,数据行数,group / period / setting / qualified / train_years_passed / train_gain / train_paired_es / train_ratio / holdout_gain / holdout_paired_es / holdout_ratio / holdout_years_passed / all_gain / all_paired_es / all_years_passed / none_holdout_gain / none_holdout_paired_es / none_worst_part / none_tail_market / none_tail_limit / none_tail_resid
+studies/20261126_cn_tail_protection/protocol.md,.md,5351,2318,字符数,52 · 各组合的尾部保护规则 / 固定的底层规则 / 八种设置 / 怎么选 / 报告什么 / 对账 / 事前预期 / 局限
+studies/20261126_cn_tail_protection/publish52.py,.py,16975,5,函数数,f / span / main
+studies/20261126_cn_tail_protection/reconciliation.csv,.csv,13491,130,数据行数,month / group / daily / old_N / old_B / old_R / engine_W / loop_L / loop_G / loop_M / loop_WL
+studies/20261126_cn_tail_protection/results.md,.md,19782,12196,字符数,52 · 各组合的尾部保护规则 / 结论 / 八种设置 / 训练期全表 / 留出期全表 / 十组入选和留出期检验 / 每种保护改变了什么 / 无保护时尾部亏在哪一层 / 事前预期对照 / 我的看法 / 对账 / 局限
+studies/20261126_cn_tail_protection/summary52.py,.py,5296,5,函数数,books / tail / metrics / choose / main
+studies/20261126_cn_time_split/picks.csv,.csv,1684,10,数据行数,group / name / id / period / schedule / action / weekend / beta / beta_factor / train_qualified / train_books / test_books / train_gain_bp / test_gain_bp / mean_years / tail_years / both_years / weakest_tail_year / weakest_tail_margin_bp / test_paired_tail_bp
+studies/20261126_cn_time_split/protocol.md,.md,1418,531,字符数,46 · 十个对冲组合的历史留出检验
+studies/20261126_cn_time_split/results.md,.md,3812,2026,字符数,46 · 前七年选规则，后五年还能否守住每日对冲的门槛
+studies/20261126_cn_time_split/split46.py,.py,6571,7,函数数,split_dates / read_books / annual_scores / train / evaluate / save / main
+studies/20261126_cn_time_split/test_years.csv,.csv,3978,50,数据行数,group / id / year / books / gain_bp / candidate_es_bp / daily_es_bp / es_margin_bp / both_passed
+studies/20261126_cn_time_split/training_dates.csv,.csv,3790,83,数据行数,month / issue / latest_liquidation / test_starts / included
+studies/20261126_cn_variance_ratio/chart51.py,.py,4591,4,函数数,frame / ratios / gains / main
+studies/20261126_cn_variance_ratio/curves.csv,.csv,65339,600,数据行数,variant / group / k / vr_total / vr_market / vr_specific / vr_gamma / first_order_bp / path_bp / fee_saved_bp / net_first_bp / net_path_bp / daily_gamma_loss_bp
+studies/20261126_cn_variance_ratio/eras.csv,.csv,42865,360,数据行数,variant / group / era / k / vr_total / vr_market / vr_specific / vr_gamma / first_order_bp / path_bp / fee_saved_bp / net_first_bp / net_path_bp / daily_gamma_loss_bp
+studies/20261126_cn_variance_ratio/limits51.py,.py,2456,2,函数数,stock / main
+studies/20261126_cn_variance_ratio/limits_check.csv,.csv,10306,200,数据行数,month / group / k / engine_bp / engine_no_limits_bp / path_all_days_bp / path_limit_aware_bp
+studies/20261126_cn_variance_ratio/net_gain.png,.png,366545,,,
+studies/20261126_cn_variance_ratio/optimum.csv,.csv,4046,40,数据行数,group / variant / basis / max_bp / k_max / k_90 / interior / at_5 / at_10 / at_15 / at_20 / at_30 / daily_gamma_loss_bp
+studies/20261126_cn_variance_ratio/protocol.md,.md,4185,1732,字符数,51 · 方差比与理论上的最优对冲间隔 / 理论 / 测什么 / 用回测检验 / 怎么定最优间隔 / 事前预期 / 局限
+studies/20261126_cn_variance_ratio/publish51.py,.py,19091,5,函数数,f / span / rng / main
+studies/20261126_cn_variance_ratio/ratio51.py,.py,8611,7,函数数,squares / hedge / hedge_limits / tradable / contracts / month / main
+studies/20261126_cn_variance_ratio/results.md,.md,16532,9292,字符数,51 · 方差比与理论上的最优对冲间隔 / 结论 / 方差比 / 理论预测的净收益和最优间隔 / 用回测检验 / 分时期 / 事前预期对照 / 按事前写定的规则下结论 / 我的看法 / 对账与说明 / 局限
+studies/20261126_cn_variance_ratio/summary51.py,.py,6007,4,函数数,saved / curves / backtest / main
+studies/20261126_cn_variance_ratio/validation.csv,.csv,10195,80,数据行数,group / k / real_gain_bp / real_stock_bp / real_linear_saved_bp / real_impact_saved_bp / real_funding_bp / real_paired_es_bp / real_gain_sd_bp / variant / first_own_bp / path_own_bp / fee_own_bp / first_order_bp / path_bp / fee_saved_bp
+studies/20261126_cn_variance_ratio/variance_ratio.png,.png,325537,,,
+studies/20261126_cn_weekend_beta_size/annual.csv,.csv,898713,9900,数据行数,group / id / fold / year / books / gain_bp / candidate_es_bp / daily_es_bp / es_margin_bp / passed
+studies/20261126_cn_weekend_beta_size/audit50.py,.py,3464,1,函数数,audit
+studies/20261126_cn_weekend_beta_size/check50.py,.py,3899,3,函数数,rows / close / main
+studies/20261126_cn_weekend_beta_size/freeze50.py,.py,1664,1,函数数,main
+studies/20261126_cn_weekend_beta_size/grid.png,.png,163726,,,
+studies/20261126_cn_weekend_beta_size/picks.csv,.csv,4106,11,数据行数,group / name / factor / id / base_id / cap_pct / max_names / beta / trigger_pct / target_pct / train_gain_bp / train_passed / test_gain_bp / test_passed / full_gain_bp / full_passed / test_paired_es_bp / test_weekend_es_bp / selected_per_week / filled_per_week / cap_hit_rate / beta_days_per_book / mean_abs_gap_pct / fee_saving_bp / impact
+studies/20261126_cn_weekend_beta_size/protocol.md,.md,2222,895,字符数,50 · 周末加查数量与净 beta 限额的联合定参
+studies/20261126_cn_weekend_beta_size/report50.py,.py,13620,6,函数数,tradeoffs / figure / beta_label / write_report / main
+studies/20261126_cn_weekend_beta_size/results.md,.md,7417,4432,字符数,50 · 周末加查数量与净 beta 触发线 / 早年选定参数在后五年的表现 / 多给名额的边际效果 / 净 beta 触发线和回补幅度 / 原 13 年门槛下的结果
+studies/20261126_cn_weekend_beta_size/run50.py,.py,4627,1,函数数,run
+studies/20261126_cn_weekend_beta_size/screen.csv,.csv,101912,396,数据行数,group / name / factor / id / base_id / cap_pct / max_names / beta / trigger_pct / target_pct / train_gain_bp / train_passed / test_gain_bp / test_passed / full_gain_bp / full_passed / test_paired_es_bp / test_weekend_es_bp / selected_per_week / filled_per_week / cap_hit_rate / beta_days_per_book / mean_abs_gap_pct / fee_saving_bp / impact
+studies/20261126_cn_weekend_beta_size/summary50.py,.py,7341,3,函数数,best / describe_group / main
+studies/20261126_cn_weekend_beta_size/tradeoffs.csv,.csv,2022,14,数据行数,dimension / before / after / pairs / change_test_gain_bp / change_test_paired_es_bp / change_test_weekend_es_bp / change_cost_saved_bp / change_filled_per_week / change_beta_days_per_book / change_mean_abs_gap_pct / improved_test_gain_bp / improved_test_paired_es_bp / improved_test_weekend_es_bp
+studies/20261126_cn_weekend_beta_size/train_frozen.csv,.csv,355,11,数据行数,group / id / eligible / train_gain_bp
+studies/20261126_cn_weekend_beta_size/validation.csv,.csv,18484,216,数据行数,month / group / book_one_based / id / cash_error_cny / week_error_bp / statistics_error
+studies/hedging_20261123/paired_theory.md,.md,10506,4458,字符数,相对逐股每日 delta 对冲的风险与费用 / 决策问题 / 命题一：相对损益的恒等式 / 命题二：给定个股偏离，ETF 应该对冲多少？ / 命题三：少调 H 天会多承担多少风险？ / 命题四：为何少调能省手续费？ / 本次历史检验登记（看结果前） / 在同一到期评价日选择动作的追加检验 / 部分 ETF 对冲的解析解
+studies/hedging_20261123/portfolio_methods/anniversary.py,.py,16537,12,函数数,prepare / open_positions / date_table / verify_delta / verify_exit / budgets / scopes / terminal_rows / block12 / independently_check_stress / run / main
+studies/hedging_20261123/portfolio_methods/calendar_risk.py,.py,11044,14,函数数,budgets / load_book / phase_checks / month_number / monthly_weights / iid_weights / weighted_tail / tail / Distribution / stress_probabilities / metrics / assess / select
+studies/hedging_20261123/portfolio_methods/lagged_execution.py,.py,3860,2,函数数,order / contract_results
+studies/hedging_20261123/portfolio_methods/sector_policy.py,.py,9058,9,函数数,load_inputs / draw_books / legacy_budget_draws / allocation / legacy / run / phase_ranges / main
+studies/hedging_20261123/README.md,.md,682,390,字符数,保留的四个模块
+studies/hedging_20261123/split_policy.py,.py,9781,8,函数数,contract_results / stock_draws / aggregate / tail_mean / perturbed_assignment / summarize / run / main

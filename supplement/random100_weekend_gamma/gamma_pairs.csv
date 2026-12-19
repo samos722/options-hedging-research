@@ -1,0 +1,4 @@
+cap,paired_net_bp,relative_weekend_es_change_bp,gross_weekend_es_change_bp,fee_tax_change_bp,impact_change_bp,total_cost_change_bp,paired_winning_months,paired_winning_years
+10,0.186329499,-0.092603293,-0.019250812,-0.066204039,-0.089115479,-0.155319518,81,6
+25,0.006563637,-0.184518293,-0.034182584,-0.181867413,-0.124556182,-0.306423595,83,7
+50,0.239361204,-0.252911579,-0.039294678,-0.330186594,-0.140424714,-0.470611308,81,7

@@ -279,3 +279,8 @@ data_ext2/
 /report/exports/*.pdf
 /report/exports/*.pptx
 /report/historical_editions/*.pdf
+
+/supplement/*/monthly/
+/supplement/*/zero/
+/report/
+/archive/
